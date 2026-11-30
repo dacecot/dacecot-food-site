@@ -998,7 +998,7 @@ ${marketStyles}
 <div class="hours"><strong>Thursday–Sunday, 10 am–6 pm</strong><br>Opens December 3.<br><strong>December 5 and 12:</strong> Saturday hours 9 am–6 pm for market shopping and pre-order pickup.</div>
 <div class="actions"><a class="market-button" href="#shop">Explore our pasta shapes</a><a class="market-button secondary" href="#preorder">Pre-order for pickup</a></div>
 </div>
-<img class="photo" src="images/market/pasta-market-hero.webp" alt="Da Cecot fresh pasta and tiramisù in their market packaging" fetchpriority="high">
+<img class="photo" src="images/market/pasta-market-products.webp" alt="Da Cecot fresh pasta and tiramisù in their market packaging" fetchpriority="high">
 </section>
 <div class="strip"><strong>Christmas &amp; New Year’s take-home menus</strong><a href="#holiday">Holiday pre-orders close December 18 →</a></div>
 <section class="market-section" id="shop">

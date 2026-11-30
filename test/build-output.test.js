@@ -243,20 +243,15 @@ test('the cancel page for existing bookings is still served', () => {
 });
 
 /* ---------------------------------------------------------------
-   pasta-shop.html — the closure reached the pickup picker
+   pasta-shop.html — email pre-orders
    --------------------------------------------------------------- */
 
 const closed = hours.closedDates(content);
 
-test('the pickup picker does NOT carry the no-reservation days', () => {
-  const cfg = embedded(pastaShop, 'pickup-hours');
-  assert.ok(!('noRes' in cfg), 'a private event would stop pasta pickups on a day the doors are open');
-});
-
-test('the pasta-shop pickup picker was built with the same list', () => {
-  const cfg = embedded(pastaShop, 'pickup-hours');
-  assert.deepStrictEqual(cfg.closed, closed,
-    'pickups can still be booked on a day the doors are shut');
+test('the market page directs pre-orders to email and omits the retired pickup picker', () => {
+  assert.ok(pastaShop.includes('mailto:inquiries@dacecotfood.com'));
+  assert.ok(!pastaShop.includes('id="pickup-hours"'));
+  assert.ok(!pastaShop.includes('data-order-modal'));
 });
 
 /* ---------------------------------------------------------------

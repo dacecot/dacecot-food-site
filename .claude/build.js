@@ -929,6 +929,28 @@ pages.push(page({
     </section>`
 }));
 
+const marketStyles = `<style>
+.market-content{--paper:#faf3e3;--olive:#414628;--gold:#eac36a;--ink:#30271d;--red:#883b27;--rule:#cec2a9;background:var(--paper);color:var(--ink);line-height:1.55}
+.market-content h1,.market-content h2,.market-content h3{font-family:Georgia,serif;font-weight:400;line-height:1.08;margin:0;color:inherit}
+.market-content h1{font-size:clamp(3rem,7vw,6rem);margin:.2em 0}.market-content h2{font-size:clamp(2rem,4.5vw,3.4rem)}.market-content h3{font-size:1.5rem}
+.market-content p{margin:.6em 0}.market-hero{display:grid;grid-template-columns:1fr 1fr;background:var(--olive);color:var(--paper)}
+.market-content .intro{padding:clamp(28px,6vw,90px)}.market-content .photo{min-height:280px;display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.market-content .eyebrow,.market-content .size{font-size:.85rem;font-weight:700}.market-content .hours{margin-top:18px;padding-top:14px;border-top:1px solid #a19f7a}
+.market-content .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}.market-button{display:inline-block;padding:.7em .9em;background:var(--gold);color:var(--ink);font-weight:700}
+.market-button.secondary{background:transparent;border:1px solid currentColor;color:inherit}.market-content .strip{padding:12px 6%;background:var(--red);color:var(--paper);display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
+.market-section{max-width:1200px;margin:auto;padding:clamp(32px,6vw,70px) 6%}.market-content .grid,.market-content .orders,.market-content .pantry{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:25px;margin-top:23px}
+.market-content .pantry{grid-template-columns:repeat(3,minmax(0,1fr))}.market-content .item{border-top:1px solid var(--rule);padding:16px 0}.market-content .item img{display:block;width:100%;height:210px;object-fit:cover;margin-bottom:12px}
+.market-content .item figure{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}.market-content .order{background:#efe5cf}.market-content .preorder{background:var(--paper)}.market-content .preorder .market-button{margin-top:15px}.market-content .contact{background:var(--olive);color:var(--paper)}
+@media(max-width:680px){.market-hero,.market-content .grid,.market-content .orders,.market-content .pantry{grid-template-columns:1fr}.market-content .photo{min-height:210px}.market-content .item img{height:175px}}
+.market-catalogue-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:22px 0}
+.market-catalogue-links a{display:block;color:var(--ink);text-decoration:none}
+.market-catalogue-links a:hover,.market-catalogue-links a:focus-visible{text-decoration:underline}
+.market-catalogue-links img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;margin-bottom:9px}
+.market-catalogue-links span{font-family:Georgia,serif;font-size:clamp(1.15rem,2.4vw,1.8rem)}
+.market-catalogue-photo{width:100%;max-height:420px;object-fit:cover}
+@media(max-width:620px){.market-catalogue-links{grid-template-columns:1fr}.market-catalogue-links img{aspect-ratio:4/3;object-position:center}}
+</style>`;
+
 /* ---------- PASTA SHOP ---------- */
 pages.push(page({
   slug: 'pasta-shop',
@@ -941,20 +963,7 @@ pages.push(page({
   ],
   body: `${breadcrumb([{ slug: 'index', label: 'Home' }, { slug: 'pasta-shop', label: 'Pasta & Market' }])}
 
-<style>
-.market-content{--paper:#faf3e3;--olive:#414628;--gold:#eac36a;--ink:#30271d;--red:#883b27;--rule:#cec2a9;background:var(--paper);color:var(--ink);line-height:1.55}
-.market-content h1,.market-content h2,.market-content h3{font-family:Georgia,serif;font-weight:400;line-height:1.08;margin:0;color:inherit}
-.market-content h1{font-size:clamp(3rem,7vw,6rem);margin:.2em 0}.market-content h2{font-size:clamp(2rem,4.5vw,3.4rem)}.market-content h3{font-size:1.5rem}
-.market-content p{margin:.6em 0}.market-hero{display:grid;grid-template-columns:1fr 1fr;background:var(--olive);color:var(--paper)}
-.market-content .intro{padding:clamp(28px,6vw,90px)}.market-content .photo{min-height:280px;background:#95713e url('images/raw-pasta/tagliatelle.jpg') center/cover}
-.market-content .eyebrow,.market-content .size{font-size:.85rem;font-weight:700}.market-content .hours{margin-top:18px;padding-top:14px;border-top:1px solid #a19f7a}
-.market-content .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}.market-button{display:inline-block;padding:.7em .9em;background:var(--gold);color:var(--ink);font-weight:700}
-.market-button.secondary{background:transparent;border:1px solid currentColor;color:inherit}.market-content .strip{padding:12px 6%;background:var(--red);color:var(--paper);display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
-.market-section{max-width:1200px;margin:auto;padding:clamp(32px,6vw,70px) 6%}.market-content .grid,.market-content .orders,.market-content .pantry{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:25px;margin-top:23px}
-.market-content .pantry{grid-template-columns:repeat(3,minmax(0,1fr))}.market-content .item{border-top:1px solid var(--rule);padding:16px 0}.market-content .item img{display:block;width:100%;height:210px;object-fit:cover;margin-bottom:12px}
-.market-content .item figure{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}.market-content .order{background:#efe5cf}.market-content .preorder{background:var(--paper)}.market-content .preorder .market-button{margin-top:15px}.market-content .contact{background:var(--olive);color:var(--paper)}
-@media(max-width:680px){.market-hero,.market-content .grid,.market-content .orders,.market-content .pantry{grid-template-columns:1fr}.market-content .photo{min-height:210px}.market-content .item img{height:175px}}
-</style>
+${marketStyles}
 <div class="market-content">
 <section class="market-hero" id="market">
 <div class="intro">
@@ -964,16 +973,18 @@ pages.push(page({
 <div class="hours"><strong>Thursday–Sunday, 10 am–6 pm</strong><br>Opens December 3.<br><strong>December 5 and 12:</strong> Saturday hours 9 am–6 pm for market shopping and pre-order pickup.</div>
 <div class="actions"><a class="market-button" href="#shop">Explore our pasta shapes</a><a class="market-button secondary" href="#preorder">Pre-order for pickup</a></div>
 </div>
-<div class="photo" role="img" aria-label="Da Cecot fresh tagliatelle"></div>
+<img class="photo" src="images/market/pasta-market-hero.webp" alt="Da Cecot fresh pasta and tiramisù in their market packaging" fetchpriority="high">
 </section>
 <div class="strip"><strong>Christmas &amp; New Year’s take-home menus</strong><a href="#holiday">Holiday pre-orders close December 18 →</a></div>
 <section class="market-section" id="shop">
 <h2>Our Pasta Shapes</h2><p>Bring your items to the front counter to check out.</p><p>Made in our pastificio. The market selection rotates, and specialty shapes can be requested for pickup.</p>
+<div class="market-catalogue-links">
+<a href="long-pasta.html"><img loading="lazy" src="images/market/long-pasta.webp" alt=""><span>Long Pasta →</span></a>
+<a href="short-pasta.html"><img loading="lazy" src="images/market/short-pasta.webp" alt=""><span>Short Pasta →</span></a>
+<a href="filled-pasta.html"><img loading="lazy" src="images/market/filled-pasta.webp" alt=""><span>Ravioli &amp; Filled Pasta →</span></a>
+</div>
 <div class="grid">
-<article class="item"><img loading="lazy" src="images/raw-pasta/tagliatelle.jpg" alt="Da Cecot tagliatelle"><h3>Long pasta</h3><span class="size">250 g packs</span><p>Tagliatelle, spaghetti, and bucatini.</p></article>
-<article class="item"><img loading="lazy" src="images/raw-pasta/caserecce.jpg" alt="Da Cecot caserecce"><h3>Short pasta</h3><span class="size">250 g packs</span><p>Rigatoni, radiatori, caserecce, and fusilli.</p></article>
-<article class="item"><h3>Gnocchi & lasagna sheets</h3><span class="size">500 g gnocchi · 250 g lasagna sheets</span><p>Potato gnocchi and thin lasagna sheets for layering at home.</p></article>
-<article class="item"><img loading="lazy" src="images/food/fresh-ravioli.jpg" alt="Da Cecot fresh ravioli"><h3>Filled pasta</h3><span class="size">Sold by the portion</span><p>Ricotta and spinach balanzoni, and pumpkin cappellacci.</p></article>
+<article class="item"><h3>Gnocchi &amp; lasagna sheets</h3><span class="size">500 g gnocchi · 250 g lasagna sheets</span><p>Potato gnocchi and thin lasagna sheets for layering at home.</p></article>
 <article class="item"><figure><img loading="lazy" src="images/sauces/sauce-plase.jpg" alt="Da Cecot Plasé sauce"><img loading="lazy" src="images/sauces/sauce-ragu.jpg" alt="Da Cecot Bolognese ragù"></figure><h3>House sauces</h3><span class="size">8 oz containers</span><p>Try Plasé with radiatori or Bolognese ragù with tagliatelle.</p></article>
 <article class="item"><img loading="lazy" src="images/food/lasagna.jpg" alt="Da Cecot lasagna"><h3>Takeaway</h3><p>Ask what’s available to take home, from focaccia sandwiches to lasagna to reheat.</p></article>
 </div>
@@ -993,6 +1004,7 @@ pages.push(page({
 <section class="market-section" id="social-caffe">
 <h2>Social Caffè</h2>
 <p><strong>Thursdays and Fridays from 10 am.</strong> Come by for coffee while the Pasta Market is open.</p>
+<p>AdaptAbilities collaborates with us on Social Caffè and helps package fresh pasta for the market.</p>
 
 </section>
 <section class="contact" id="visit"><div class="market-section"><h2>Visit the market</h2><p><strong>Da Cecot Family Kitchen</strong><br>8137 104 St NW, Edmonton</p><p><strong>December 28–30:</strong> Pasta Market, takeaway, and pre-order meal pickup.</p><div class="actions"><a class="market-button" href="tel:+18258884218">Call (825) 888-4218</a><a class="market-button secondary" href="mailto:inquiries@dacecotfood.com">Email Da Cecot</a></div></div></section>
@@ -1055,6 +1067,60 @@ pages.push(page({
 
 `
 }));
+
+const marketCatalogues = [
+  {
+    slug: 'long-pasta',
+    title: 'Long Pasta',
+    photo: 'images/raw-pasta/tagliatelle.jpg',
+    size: 'Fresh pasta · 250 g packs',
+    sections: [
+      ['Market selection', 'Tagliatelle, spaghetti, and bucatini. Availability rotates.'],
+      ['Hand-cut · Pre-order', 'Pappardelle.']
+    ]
+  },
+  {
+    slug: 'short-pasta',
+    title: 'Short Pasta',
+    photo: 'images/raw-pasta/caserecce.jpg',
+    size: 'Fresh pasta · 250 g packs',
+    sections: [
+      ['Market selection', 'Rigatoni, radiatori, caserecce, and fusilli. Availability rotates.'],
+      ['Specialty shapes · Pre-order', 'Orecchiette, garganelli, busiate, and trofie.']
+    ]
+  },
+  {
+    slug: 'filled-pasta',
+    title: 'Ravioli &amp; Filled Pasta',
+    photo: 'images/food/fresh-ravioli.jpg',
+    size: 'Sold by the portion',
+    sections: [
+      ['Rotating market selection', 'Ricotta and spinach balanzoni and pumpkin cappellacci.'],
+      ['By pre-order', 'Traditional tortellini (150 g, meat filling contains pork). Ask about agnolotti del plin and culurgiones.']
+    ]
+  }
+];
+
+for (const catalogue of marketCatalogues) {
+  const sections = catalogue.sections.map(([title, text]) =>
+    `<article class="item"><h2>${title}</h2><p>${text}</p></article>`).join('');
+  pages.push(page({
+    slug: catalogue.slug,
+    active: 'pasta-shop',
+    title: `${catalogue.title} | Da Cecot Pasta &amp; Market`,
+    description: 'Explore fresh pasta from Da Cecot’s pastificio on Whyte Avenue in Edmonton.',
+    ogImage: catalogue.photo,
+    body: `${marketStyles}
+<div class="market-content"><section class="market-section">
+<p><a href="pasta-shop.html#shop">← Back to Our Pasta Shapes</a></p>
+<h1>${catalogue.title}</h1><p class="size">${catalogue.size}</p>
+<div class="grid"><div>${sections}<p>Ask us which shapes are made with egg dough or vegan semolina dough.</p>
+<a class="market-button" href="mailto:inquiries@dacecotfood.com?subject=Pasta%20Market%20Inquiry">Ask about availability</a></div>
+<img class="market-catalogue-photo" src="${catalogue.photo}" alt="Da Cecot fresh pasta"></div>
+</section></div>`
+  }));
+}
+
 
 /* ---------- PARTNERSHIPS ---------- */
 pages.push(page({

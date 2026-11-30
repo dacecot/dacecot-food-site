@@ -949,7 +949,32 @@ const marketStyles = `<style>
 .market-catalogue-links span{font-family:Georgia,serif;font-size:clamp(1.15rem,2.4vw,1.8rem)}
 .market-catalogue-photo{width:100%;max-height:420px;object-fit:cover}
 @media(max-width:620px){.market-catalogue-links{grid-template-columns:1fr}.market-catalogue-links img{aspect-ratio:4/3;object-position:center}}
+
+.market-hero{align-items:center;padding:clamp(18px,3vw,44px);gap:clamp(14px,3vw,40px)}
+.market-content .intro{padding:clamp(14px,4vw,48px)}
+.market-content .photo{width:100%;height:clamp(340px,53vw,650px);object-fit:contain;background:#344027;border-radius:5px}
+.dough-guide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0 9px}
+.dough-guide article{border:1px solid var(--rule);padding:17px;background:#fffaf0}
+.market-content .dough-guide h2{font-size:clamp(1.35rem,2.6vw,2rem)}
+.catalogue-heading{display:grid;grid-template-columns:1.25fr 1fr;align-items:center;gap:26px;margin-bottom:24px}
+.catalogue-heading .market-catalogue-photo{max-height:225px;border-radius:5px}
+.pasta-shape-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:13px;margin:16px 0 34px}
+.pasta-shape{border:1px solid var(--rule);background:#fffaf0;overflow:hidden}
+.pasta-shape div:last-child{padding:13px}
+.pasta-shape p{font-size:.9rem}
+.pasta-shape-art{aspect-ratio:4/3;background-color:#f7efdf;background-repeat:no-repeat}
+.pasta-shape-art.short{background-image:url('images/market/short-shape-art.webp');background-size:400% 200%}
+.pasta-shape-art.long,.pasta-shape-art.filled{background-image:url('images/market/long-filled-shape-art.webp');background-size:300% 300%}
+.catalogue-group h2{font-size:clamp(1.55rem,3vw,2.45rem)}
+@media(max-width:680px){.dough-guide,.catalogue-heading{grid-template-columns:1fr}.market-content .photo{height:auto;max-height:560px}.market-content .intro{padding:18px 5px}.pasta-shape-grid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}}
 </style>`;
+
+const pastaDoughGuide = `
+<div class="dough-guide" aria-label="Fresh pasta dough ingredients">
+  <article><h2 lang="it">Pasta fresca all’uovo</h2><p><strong>Fresh egg pasta</strong></p><p>Soft wheat flour, durum wheat semolina, and eggs.</p></article>
+  <article><h2 lang="it">Pasta fresca senza uova</h2><p><strong>Fresh egg-free pasta</strong></p><p>Durum wheat semolina and water.</p></article>
+</div>
+<p><strong>No additives in either dough.</strong> Both doughs contain wheat. Ask us which dough we’re using for a particular shape.</p>`;
 
 /* ---------- PASTA SHOP ---------- */
 pages.push(page({
@@ -977,7 +1002,9 @@ ${marketStyles}
 </section>
 <div class="strip"><strong>Christmas &amp; New Year’s take-home menus</strong><a href="#holiday">Holiday pre-orders close December 18 →</a></div>
 <section class="market-section" id="shop">
-<h2>Our Pasta Shapes</h2><p>Bring your items to the front counter to check out.</p><p>Made in our pastificio. The market selection rotates, and specialty shapes can be requested for pickup.</p>
+<h2>Our Pasta Shapes</h2>
+${pastaDoughGuide}
+<p>The market selection rotates. Please bring your items to the front counter to check out.</p>
 <div class="market-catalogue-links">
 <a href="long-pasta.html"><img loading="lazy" src="images/market/long-pasta.webp" alt=""><span>Long Pasta →</span></a>
 <a href="short-pasta.html"><img loading="lazy" src="images/market/short-pasta.webp" alt=""><span>Short Pasta →</span></a>
@@ -1070,40 +1097,68 @@ ${marketStyles}
 
 const marketCatalogues = [
   {
-    slug: 'long-pasta',
-    title: 'Long Pasta',
-    photo: 'images/raw-pasta/tagliatelle.jpg',
-    size: 'Fresh pasta · 250 g packs',
-    sections: [
-      ['Market selection', 'Tagliatelle, spaghetti, and bucatini. Availability rotates.'],
-      ['Hand-cut · Pre-order', 'Pappardelle.']
+    slug: 'long-pasta', art: 'long', title: 'Long Pasta',
+    photo: 'images/raw-pasta/tagliatelle.jpg', size: 'Fresh pasta · 250 g packs',
+    groups: [
+      ['Market selection', [
+        ['Tagliatelle', 'Flat ribbons for ragù and hearty sauces.', 0],
+        ['Spaghetti', 'Slender strands that pair well with tomato sauce.', 1],
+        ['Bucatini', 'Thicker strands with a hollow centre.', 2]
+      ]],
+      ['Hand-cut · Pre-order', [['Pappardelle', 'Wide ribbons cut by hand.', 3]]]
     ]
   },
   {
-    slug: 'short-pasta',
-    title: 'Short Pasta',
-    photo: 'images/raw-pasta/caserecce.jpg',
-    size: 'Fresh pasta · 250 g packs',
-    sections: [
-      ['Market selection', 'Rigatoni, radiatori, caserecce, and fusilli. Availability rotates.'],
-      ['Specialty shapes · Pre-order', 'Orecchiette, garganelli, busiate, and trofie.']
+    slug: 'short-pasta', art: 'short', title: 'Short Pasta',
+    photo: 'images/raw-pasta/caserecce.jpg', size: 'Fresh pasta · 250 g packs',
+    groups: [
+      ['Market selection', [
+        ['Rigatoni', 'Ridged tubes for chunky sauces.', 0],
+        ['Radiatori', 'Ruffled ridges that catch sauce.', 1],
+        ['Caserecce', 'Short folds with a groove down the middle.', 2],
+        ['Fusilli', 'Spirals that hold sauce between the turns.', 3]
+      ]],
+      ['Specialty shapes · Pre-order', [
+        ['Orecchiette', 'Small cups shaped like ears.', 4],
+        ['Garganelli', 'Ridged tubes rolled on the diagonal.', 5],
+        ['Busiate', 'Long corkscrews that pair well with pesto.', 6],
+        ['Trofie', 'Slender twists with tapered ends.', 7]
+      ]]
     ]
   },
   {
-    slug: 'filled-pasta',
-    title: 'Ravioli &amp; Filled Pasta',
-    photo: 'images/food/fresh-ravioli.jpg',
-    size: 'Sold by the portion',
-    sections: [
-      ['Rotating market selection', 'Ricotta and spinach balanzoni and pumpkin cappellacci.'],
-      ['By pre-order', 'Traditional tortellini (150 g, meat filling contains pork). Ask about agnolotti del plin and culurgiones.']
+    slug: 'filled-pasta', art: 'filled', title: 'Ravioli &amp; Filled Pasta',
+    photo: 'images/food/fresh-ravioli.jpg', size: 'Sold by the portion',
+    groups: [
+      ['Rotating market selection', [
+        ['Balanzoni', 'Ricotta and spinach filling.', 4],
+        ['Cappellacci', 'Hat-shaped pasta with pumpkin filling.', 5]
+      ]],
+      ['By pre-order', [
+        ['Traditional tortellini', '150 g portion. Meat filling contains pork.', 6],
+        ['Agnolotti del Plin', 'Small filled pasta with a pinched seam. Ask about the filling.', 7],
+        ['Culurgiones', 'Braided filled pasta. Ask about the filling.', 8]
+      ]]
     ]
   }
 ];
 
+function pastaShapeCards(catalogue, shapes) {
+  const columns = catalogue.art === 'short' ? 4 : 3;
+  const rows = catalogue.art === 'short' ? 2 : 3;
+  return shapes.map(([name, description, position]) => {
+    const x = (position % columns) * 100 / (columns - 1);
+    const y = Math.floor(position / columns) * 100 / (rows - 1);
+    return `<article class="pasta-shape">
+      <div class="pasta-shape-art ${catalogue.art}" aria-hidden="true" style="background-position:${x}% ${y}%"></div>
+      <div><h3>${name}</h3><p>${description}</p></div>
+    </article>`;
+  }).join('');
+}
+
 for (const catalogue of marketCatalogues) {
-  const sections = catalogue.sections.map(([title, text]) =>
-    `<article class="item"><h2>${title}</h2><p>${text}</p></article>`).join('');
+  const groups = catalogue.groups.map(([title, shapes]) =>
+    `<section class="catalogue-group"><h2>${title}</h2><div class="pasta-shape-grid">${pastaShapeCards(catalogue, shapes)}</div></section>`).join('');
   pages.push(page({
     slug: catalogue.slug,
     active: 'pasta-shop',
@@ -1113,14 +1168,14 @@ for (const catalogue of marketCatalogues) {
     body: `${marketStyles}
 <div class="market-content"><section class="market-section">
 <p><a href="pasta-shop.html#shop">← Back to Our Pasta Shapes</a></p>
-<h1>${catalogue.title}</h1><p class="size">${catalogue.size}</p>
-<div class="grid"><div>${sections}<p>Ask us which shapes are made with egg dough or vegan semolina dough.</p>
-<a class="market-button" href="mailto:inquiries@dacecotfood.com?subject=Pasta%20Market%20Inquiry">Ask about availability</a></div>
-<img class="market-catalogue-photo" src="${catalogue.photo}" alt="Da Cecot fresh pasta"></div>
+<div class="catalogue-heading"><div><h1>${catalogue.title}</h1><p class="size">${catalogue.size}</p></div>
+<img class="market-catalogue-photo" src="${catalogue.photo}" alt="Fresh pasta from Da Cecot"></div>
+${pastaDoughGuide}
+${groups}
+<a class="market-button" href="mailto:inquiries@dacecotfood.com?subject=Pasta%20Market%20Inquiry">Ask about availability</a>
 </section></div>`
   }));
 }
-
 
 /* ---------- PARTNERSHIPS ---------- */
 pages.push(page({

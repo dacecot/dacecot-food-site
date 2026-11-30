@@ -29,7 +29,7 @@
   <link rel="apple-touch-icon" href="favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="css/styles.min.css?v=1796022532726">
+  <link rel="stylesheet" href="css/styles.min.css?v=1796023428120">
   <!-- Vercel Web Analytics (cookieless). va() queues events until the script loads. -->
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script defer src="/_vercel/insights/script.js"></script>
@@ -96,13 +96,61 @@
 .market-catalogue-links span{font-family:Georgia,serif;font-size:clamp(1.15rem,2.4vw,1.8rem)}
 .market-catalogue-photo{width:100%;max-height:420px;object-fit:cover}
 @media(max-width:620px){.market-catalogue-links{grid-template-columns:1fr}.market-catalogue-links img{aspect-ratio:4/3;object-position:center}}
+
+.market-hero{align-items:center;padding:clamp(18px,3vw,44px);gap:clamp(14px,3vw,40px)}
+.market-content .intro{padding:clamp(14px,4vw,48px)}
+.market-content .photo{width:100%;height:clamp(340px,53vw,650px);object-fit:contain;background:#344027;border-radius:5px}
+.dough-guide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0 9px}
+.dough-guide article{border:1px solid var(--rule);padding:17px;background:#fffaf0}
+.market-content .dough-guide h2{font-size:clamp(1.35rem,2.6vw,2rem)}
+.catalogue-heading{display:grid;grid-template-columns:1.25fr 1fr;align-items:center;gap:26px;margin-bottom:24px}
+.catalogue-heading .market-catalogue-photo{max-height:225px;border-radius:5px}
+.pasta-shape-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:13px;margin:16px 0 34px}
+.pasta-shape{border:1px solid var(--rule);background:#fffaf0;overflow:hidden}
+.pasta-shape div:last-child{padding:13px}
+.pasta-shape p{font-size:.9rem}
+.pasta-shape-art{aspect-ratio:4/3;background-color:#f7efdf;background-repeat:no-repeat}
+.pasta-shape-art.short{background-image:url('images/market/short-shape-art.webp');background-size:400% 200%}
+.pasta-shape-art.long,.pasta-shape-art.filled{background-image:url('images/market/long-filled-shape-art.webp');background-size:300% 300%}
+.catalogue-group h2{font-size:clamp(1.55rem,3vw,2.45rem)}
+@media(max-width:680px){.dough-guide,.catalogue-heading{grid-template-columns:1fr}.market-content .photo{height:auto;max-height:560px}.market-content .intro{padding:18px 5px}.pasta-shape-grid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}}
 </style>
 <div class="market-content"><section class="market-section">
 <p><a href="pasta-shop.html#shop">← Back to Our Pasta Shapes</a></p>
-<h1>Short Pasta</h1><p class="size">Fresh pasta · 250 g packs</p>
-<div class="grid"><div><article class="item"><h2>Market selection</h2><p>Rigatoni, radiatori, caserecce, and fusilli. Availability rotates.</p></article><article class="item"><h2>Specialty shapes · Pre-order</h2><p>Orecchiette, garganelli, busiate, and trofie.</p></article><p>Ask us which shapes are made with egg dough or vegan semolina dough.</p>
-<a class="market-button" href="mailto:inquiries@dacecotfood.com?subject=Pasta%20Market%20Inquiry">Ask about availability</a></div>
-<img class="market-catalogue-photo" src="images/raw-pasta/caserecce.jpg" alt="Da Cecot fresh pasta"></div>
+<div class="catalogue-heading"><div><h1>Short Pasta</h1><p class="size">Fresh pasta · 250 g packs</p></div>
+<img class="market-catalogue-photo" src="images/raw-pasta/caserecce.jpg" alt="Fresh pasta from Da Cecot"></div>
+
+<div class="dough-guide" aria-label="Fresh pasta dough ingredients">
+  <article><h2 lang="it">Pasta fresca all’uovo</h2><p><strong>Fresh egg pasta</strong></p><p>Soft wheat flour, durum wheat semolina, and eggs.</p></article>
+  <article><h2 lang="it">Pasta fresca senza uova</h2><p><strong>Fresh egg-free pasta</strong></p><p>Durum wheat semolina and water.</p></article>
+</div>
+<p><strong>No additives in either dough.</strong> Both doughs contain wheat. Ask us which dough we’re using for a particular shape.</p>
+<section class="catalogue-group"><h2>Market selection</h2><div class="pasta-shape-grid"><article class="pasta-shape">
+      <div class="pasta-shape-art short" aria-hidden="true" style="background-position:0% 0%"></div>
+      <div><h3>Rigatoni</h3><p>Ridged tubes for chunky sauces.</p></div>
+    </article><article class="pasta-shape">
+      <div class="pasta-shape-art short" aria-hidden="true" style="background-position:33.333333333333336% 0%"></div>
+      <div><h3>Radiatori</h3><p>Ruffled ridges that catch sauce.</p></div>
+    </article><article class="pasta-shape">
+      <div class="pasta-shape-art short" aria-hidden="true" style="background-position:66.66666666666667% 0%"></div>
+      <div><h3>Caserecce</h3><p>Short folds with a groove down the middle.</p></div>
+    </article><article class="pasta-shape">
+      <div class="pasta-shape-art short" aria-hidden="true" style="background-position:100% 0%"></div>
+      <div><h3>Fusilli</h3><p>Spirals that hold sauce between the turns.</p></div>
+    </article></div></section><section class="catalogue-group"><h2>Specialty shapes · Pre-order</h2><div class="pasta-shape-grid"><article class="pasta-shape">
+      <div class="pasta-shape-art short" aria-hidden="true" style="background-position:0% 100%"></div>
+      <div><h3>Orecchiette</h3><p>Small cups shaped like ears.</p></div>
+    </article><article class="pasta-shape">
+      <div class="pasta-shape-art short" aria-hidden="true" style="background-position:33.333333333333336% 100%"></div>
+      <div><h3>Garganelli</h3><p>Ridged tubes rolled on the diagonal.</p></div>
+    </article><article class="pasta-shape">
+      <div class="pasta-shape-art short" aria-hidden="true" style="background-position:66.66666666666667% 100%"></div>
+      <div><h3>Busiate</h3><p>Long corkscrews that pair well with pesto.</p></div>
+    </article><article class="pasta-shape">
+      <div class="pasta-shape-art short" aria-hidden="true" style="background-position:100% 100%"></div>
+      <div><h3>Trofie</h3><p>Slender twists with tapered ends.</p></div>
+    </article></div></section>
+<a class="market-button" href="mailto:inquiries@dacecotfood.com?subject=Pasta%20Market%20Inquiry">Ask about availability</a>
 </section></div>
   </main>
 
@@ -140,6 +188,6 @@
   </footer>
 
   <button class="back-to-top" aria-label="Back to top">↑</button>
-  <script src="js/main.js?v=1796022532726"></script>
+  <script src="js/main.js?v=1796023428120"></script>
 </body>
 </html>

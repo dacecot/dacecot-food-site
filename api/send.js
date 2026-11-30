@@ -311,6 +311,8 @@ module.exports = async (req, res) => {
   } catch (e) { console.error('order capture failed (non-blocking)', e && e.message); }
 
   const subject = String(data._subject || 'New message — da Cecot Food').slice(0, 200);
+  const isNatale = subject === 'Natale da Cecot registration';
+  const recipient = isNatale ? 'inquiries@dacecotfood.com' : TO;
   const formName = subject.replace(/\s*[—–-]\s*da Cecot.*$/i, '').trim() || 'website enquiry';
 
   // ---- Build the STORE notification (unchanged behaviour) ----
@@ -348,7 +350,7 @@ module.exports = async (req, res) => {
 
   // ---- Send the store notification (this is the critical one) ----
   const storeRes = await sendEmail(key, {
-    to: TO,
+    to: recipient,
     subject,
     html: storeHtml,
     text: storeText,
@@ -545,7 +547,7 @@ module.exports = async (req, res) => {
       subject: subjectLine,
       html: custHtml,
       text: custText,
-      replyTo: TO
+      replyTo: recipient
     });
     customerConfirmation = custRes.ok ? 'sent' : ('failed:' + custRes.status);
   }

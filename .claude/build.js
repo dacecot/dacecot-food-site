@@ -988,55 +988,8 @@ pages.push(page({
   ],
   body: `${breadcrumb([{ slug: 'index', label: 'Home' }, { slug: 'pasta-shop', label: 'Pasta & Market' }])}
 
-${marketStyles}
-<div class="market-content">
-<section class="market-hero" id="market">
-<div class="intro">
-<p class="eyebrow">Pasta &amp; Market · Whyte Avenue</p>
-<h1>Il Mercato<br>dei Ricordi</h1>
-<p>Fresh pasta made in our pastificio, and a few things we grew up finding in Italian kitchens.</p>
-<div class="hours"><strong>Thursday–Sunday, 10 am–6 pm</strong><br>Opens December 3.<br><strong>December 5 and 12:</strong> Saturday hours 9 am–6 pm for market shopping and pre-order pickup.</div>
-<div class="actions"><a class="market-button" href="#shop">Explore our pasta shapes</a><a class="market-button secondary" href="#preorder">Pre-order for pickup</a></div>
-</div>
-<img class="photo" src="images/market/pasta-market-products.webp" alt="Da Cecot fresh pasta and tiramisù in their market packaging" fetchpriority="high">
-</section>
-<div class="strip"><strong>Christmas &amp; New Year’s take-home menus</strong><a href="#holiday">Holiday pre-orders close December 18 →</a></div>
-<section class="market-section" id="shop">
-<h2>Our Pasta Shapes</h2>
-${pastaDoughGuide}
-<p>The market selection rotates. Please bring your items to the front counter to check out.</p>
-<div class="market-catalogue-links">
-<a href="long-pasta.html"><img loading="lazy" src="images/market/long-pasta.webp" alt=""><span>Long Pasta →</span></a>
-<a href="short-pasta.html"><img loading="lazy" src="images/market/short-pasta.webp" alt=""><span>Short Pasta →</span></a>
-<a href="filled-pasta.html"><img loading="lazy" src="images/market/filled-pasta.webp" alt=""><span>Ravioli &amp; Filled Pasta →</span></a>
-</div>
-<div class="grid">
-<article class="item"><h3>Gnocchi &amp; lasagna sheets</h3><span class="size">500 g gnocchi · 250 g lasagna sheets</span><p>Potato gnocchi and thin lasagna sheets for layering at home.</p></article>
-<article class="item"><figure><img loading="lazy" src="images/sauces/sauce-plase.jpg" alt="Da Cecot Plasé sauce"><img loading="lazy" src="images/sauces/sauce-ragu.jpg" alt="Da Cecot Bolognese ragù"></figure><h3>House sauces</h3><span class="size">8 oz containers</span><p>Try Plasé with radiatori or Bolognese ragù with tagliatelle.</p></article>
-<article class="item"><img loading="lazy" src="images/food/lasagna.jpg" alt="Da Cecot lasagna"><h3>Takeaway</h3><p>Ask what’s available to take home, from focaccia sandwiches to lasagna to reheat.</p></article>
-</div>
-</section>
-<section class="order" id="bottega"><div class="market-section">
-<h2>The Bottega Shelf</h2>
-<p>A rotating selection of Italian pantry favourites that remind us of home.</p>
-<div class="pantry"><article class="item"><h3>Taralli</h3><p>Crunchy rings for an aperitivo or a snack.</p></article>
-<article class="item"><h3>Italian jams</h3><p>For breakfast, or alongside a cheese board.</p></article>
-<article class="item"><h3>Olive oil</h3><p>For finishing pasta or dipping bread.</p></article></div>
-</div></section>
-<section class="order preorder" id="preorder"><div class="market-section">
-<h2>Pre-order for pickup</h2><div class="orders"><div><h3>Specialty pasta</h3><p>Traditional tortellini (150 g), hand-cut pappardelle, orecchiette, garganelli, busiate, and trofie. Ask about specialty filled pasta, including agnolotti del plin and culurgiones.</p></div>
-<div id="holiday"><h3>Holiday meals</h3><p><strong>Order by December 18.</strong></p><p>Christmas pickup · December 24, 10 am–3 pm<br>New Year’s pickup · December 30, 10 am–3 pm</p></div></div>
-<a class="market-button" href="mailto:inquiries@dacecotfood.com?subject=Pasta%20Market%20Pre-Order">Ask about a pre-order</a>
-</div></section>
-<section class="market-section" id="social-caffe">
-<h2>Social Caffè</h2>
-<p><strong>Thursdays and Fridays from 10 am.</strong> Come by for coffee while the Pasta Market is open.</p>
-<p>AdaptAbilities collaborates with us on Social Caffè and helps package fresh pasta for the market.</p>
-
-</section>
-<section class="contact" id="visit"><div class="market-section"><h2>Visit the market</h2><p><strong>Da Cecot Family Kitchen</strong><br>8137 104 St NW, Edmonton</p><p><strong>December 28–30:</strong> Pasta Market, takeaway, and pre-order meal pickup.</p><div class="actions"><a class="market-button" href="tel:+18258884218">Call (825) 888-4218</a><a class="market-button secondary" href="mailto:inquiries@dacecotfood.com">Email Da Cecot</a></div></div></section>
-</div>
-    <section class="section section--olive" aria-labelledby="shop-wholesale-h">
+${fs.readFileSync(path.join(ROOT, '.claude', 'market-content.html'), 'utf8')}
+    <section class="section section--olive" id="wholesale" aria-labelledby="shop-wholesale-h">
       <div class="container">
         <div class="text-center narrow reveal" style="margin-bottom:40px;">
           <span class="label">For Professional Kitchens</span>

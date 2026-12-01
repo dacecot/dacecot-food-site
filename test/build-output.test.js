@@ -466,6 +466,23 @@ test('Pasta & Market pages use the site fonts, not their own', () => {
   });
 });
 
+test('Pasta & Market page is built from the site design, with its photos as files', () => {
+  const html = read('pasta-shop.html');
+  assert.ok(html.indexOf('data:image/') === -1,
+    'pasta-shop.html inlines photos as base64: the page weighed 1.7 MB and could not be cached or lazy-loaded');
+  assert.ok(Buffer.byteLength(html) < 150 * 1024,
+    'pasta-shop.html is ' + Math.round(Buffer.byteLength(html) / 1024) + ' KB; most pages are 11-30 KB');
+  assert.ok(/<section class="hero hero--page hero--dark"[^>]*aria-labelledby="market-h1"/.test(html),
+    'pasta-shop.html does not open with the site page hero (hero--page hero--dark) like the other pages');
+  assert.ok(!/class="market-top"/.test(html), 'pasta-shop.html still carries its own duplicate brand bar under the site header');
+  assert.ok(!/--olive:#434829|--cream:#FAF3E3|--brick:/i.test(html),
+    'pasta-shop.html redefines the site palette with its own colours');
+  assert.ok((html.match(/class="btn btn--/g) || []).length >= 8, 'pasta-shop.html buttons are not the site .btn pills');
+  const srcs = [...html.matchAll(/(?:src="|url\(')(images\/market\/[^"')]+)/g)].map((m) => m[1]);
+  assert.ok(srcs.length >= 20, 'expected the market photos as images/market files, found ' + srcs.length);
+  srcs.forEach((s) => assert.ok(fs.existsSync(path.join(ROOT, s)), s + ' is referenced but missing'));
+});
+
 if (failures.length) {
   console.error('\n' + failures.length + ' FAILED, ' + passed + ' passed\n');
   failures.forEach((f) => console.error('  ✗ ' + f.name + '\n      ' + f.message));

@@ -455,6 +455,17 @@ test('past date pills are removed on load, judged by Edmonton\'s date', () => {
     'if the required pill is the one removed, nothing enforces "pick a date" any more');
 });
 
+test('Pasta & Market pages use the site fonts, not their own', () => {
+  ['pasta-shop.html', 'short-pasta.html', 'long-pasta.html', 'filled-pasta.html'].forEach((f) => {
+    const html = read(f);
+    assert.ok(html.indexOf('data:font/') === -1,
+      f + ' embeds its own font files: duplicate copies of Inter/Playfair the site already loads, hundreds of KB per visit');
+    assert.ok(!/@font-face/.test(html), f + ' declares its own @font-face, so its type drifts from the rest of the site');
+    assert.ok(!/font-family:\s*Georgia/.test(html) && !/"Playfair Display",Georgia/.test(html),
+      f + ' sets headings in a hard-coded font instead of var(--serif), the site heading font');
+  });
+});
+
 if (failures.length) {
   console.error('\n' + failures.length + ' FAILED, ' + passed + ' passed\n');
   failures.forEach((f) => console.error('  ✗ ' + f.name + '\n      ' + f.message));

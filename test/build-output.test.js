@@ -579,6 +579,62 @@ test('a build dated after the banner end date leaves the banner out', () => {
   }
 });
 
+/* ---------------------------------------------------------------
+   Restaurant hours and Pasta & Market hours are two sets (Erika, 2026-12-01).
+   The market opens Mon/Tue when the restaurant is shut, and the restaurant
+   serves dinner after the market closes, so the failure to catch is one set
+   shown (or sent to Google) under the other's name. Expected values come from
+   content.json, so Erika's own edits in /admin keep this green.
+   --------------------------------------------------------------- */
+const RAW = JSON.parse(read('content.json'));
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const expectRows = (prefix) => [1, 2, 3, 4, 5, 6, 0].map((dow) => {
+  const w = hours.parseDay(RAW[prefix + DAYS[dow]] != null ? RAW[prefix + DAYS[dow]] : require('../lib/cms/schema').defaults[prefix + DAYS[dow]]);
+  return DAYS[dow] + ' ' + (w.length ? w.map(hours.fmtRange).join(' · ') : 'Closed');
+});
+const tableAfter = (html, id) => {
+  const at = html.indexOf('id="' + id + '"');
+  assert.ok(at > -1, 'no #' + id + ' heading');
+  const t = html.slice(html.indexOf('<table>', at), html.indexOf('</table>', at));
+  return [...t.matchAll(/<tr><th>([^<]+)<\/th><td>([^<]+)<\/td><\/tr>/g)].map((m) => m[1] + ' ' + m[2]).filter((r) => !/Pasta Classes/.test(r));
+};
+
+test('the two sets really differ in content.json (otherwise the tests below prove nothing)', () => {
+  assert.notDeepStrictEqual(expectRows('hours'), expectRows('market'));
+});
+
+['index.html', 'visit-us.html'].forEach((page) => {
+  test(page + ' shows the restaurant and the Pasta & Market hours in their own tables', () => {
+    const html = read(page);
+    assert.deepStrictEqual(tableAfter(html, 'hours-restaurant'), expectRows('hours'));
+    assert.deepStrictEqual(tableAfter(html, 'hours-market'), expectRows('market'));
+  });
+});
+
+test('Google gets the restaurant hours on the Restaurant and the market hours on its Store department', () => {
+  const spec = (prefix) => [0, 1, 2, 3, 4, 5, 6].flatMap((dow) => hours.parseDay(RAW[prefix + DAYS[dow]] != null ? RAW[prefix + DAYS[dow]] : require('../lib/cms/schema').defaults[prefix + DAYS[dow]])
+    .map((w) => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: [['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][dow]], opens: String(Math.floor(w[0] / 60)).padStart(2, '0') + ':' + String(w[0] % 60).padStart(2, '0'), closes: String(Math.floor(w[1] / 60)).padStart(2, '0') + ':' + String(w[1] % 60).padStart(2, '0') })));
+  ['index.html', 'visit-us.html'].forEach((page) => {
+    const r = ldBlocks(read(page)).flatMap((b) => b['@graph'] || [b]).find((b) => [].concat(b['@type']).includes('Restaurant'));
+    assert.ok(r, page + ' has no Restaurant JSON-LD');
+    assert.deepStrictEqual(r.openingHoursSpecification, spec('hours'), page + ': Restaurant hours');
+    assert.ok(r.department && r.department['@type'] === 'Store', page + ': no Pasta & Market department');
+    assert.deepStrictEqual(r.department.openingHoursSpecification, spec('market'), page + ': market hours');
+  });
+});
+
+test('the homepage and the Pasta & Market page print the market hours from the data, not old typed text', () => {
+  const summary = hours.summary(content, 'market');
+  assert.ok(summary.length > 10);
+  assert.ok(read('index.html').includes('<strong>' + summary + '</strong>'), 'homepage market block');
+  const shop = read('pasta-shop.html');
+  assert.ok(/<p class="market-hours">([^<]*)<\/p>/.exec(shop)[1].startsWith(summary), 'Pasta & Market hero line');
+  assert.ok(!shop.includes('{{MARKET_HOURS}}'), 'unfilled slot');
+  ['index.html', 'pasta-shop.html', 'visit-us.html'].forEach((p) => {
+    assert.ok(!/Thursday–Sunday from 10 am|Thursday–Sunday, 10 am–6 pm|Available 10 am to 6 pm/.test(read(p)), p + ' still prints the old market hours');
+  });
+});
+
 if (failures.length) {
   console.error('\n' + failures.length + ' FAILED, ' + passed + ' passed\n');
   failures.forEach((f) => console.error('  ✗ ' + f.name + '\n      ' + f.message));

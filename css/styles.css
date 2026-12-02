@@ -1378,6 +1378,9 @@ h1 + p, h2 + p, h3 + p { margin-top: 20px; }
 .visit__list a:hover { color: var(--gold); }
 .visit__hours { margin: 26px 0 30px; }
 .visit__hours h3 { font-size: 1.2rem; margin-bottom: 12px; color: var(--cream); }
+.visit__hours-sub { font-family: 'Inter', sans-serif; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; opacity: 0.75; margin: 18px 0 4px; }
+.visit__hours h3 + .visit__hours-sub { margin-top: 0; }
+.visit__hours-note { margin-top: 10px; opacity: 0.78; font-size: 0.92em; }
 .visit__hours table, .hours-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
 .visit__hours th { text-align: left; font-weight: 600; padding: 7px 0; white-space: nowrap; }
 .visit__hours td { text-align: right; opacity: 0.9; padding: 7px 0; }

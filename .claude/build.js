@@ -212,26 +212,48 @@ function footer() {
   <script src="js/main.js?v=${VERSION}"></script>`;
 }
 
+/* Erika's Pasta & Market page, with its hours line filled from the CMS
+   (market set) instead of typed into the HTML. */
+function marketContent() {
+  const html = fs.readFileSync(path.join(ROOT, '.claude', 'market-content.html'), 'utf8');
+  if (html.indexOf('{{MARKET_HOURS}}') < 0) throw new Error('.claude/market-content.html lost its {{MARKET_HOURS}} slot');
+  return html.split('{{MARKET_HOURS}}').join(MARKET_SUMMARY + '.' + (MARKET_NOTE ? ' ' + MARKET_NOTE : ''));
+}
+
 /* ---- opening hours — single source of truth (CMS-editable) ---- */
 const hours = require('../lib/cms/hours');
 const HOURS_SPEC = hours.jsonLdSpec(content);
+// The Pasta & Market counter keeps its own hours (lib/cms/hours.js, set 'market').
+const MARKET_SPEC = hours.jsonLdSpec(content, 'market');
+const MARKET_SUMMARY = hours.summary(content, 'market');
+const MARKET_NOTE = esc0(content.get('marketNote') || '');
+function esc0(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+if (!MARKET_SUMMARY) throw new Error('Pasta & Market hours are closed every day — the market page would show no hours');
 const FIRST_SUNDAY_CLOSED = content.bool('firstSundayClosed');
 
 // Visible Hours table (homepage + Visit Us) rendered from the same data.
+// Two tables (Erika, 2026-12-01): the restaurant and the Pasta & Market keep
+// different days and hours, so one table would be wrong for one of them.
 function hoursTable() {
-  const rows = hours.displayRows(content)
+  const rows = (set) => hours.displayRows(content, set)
     .map(r => `                <tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('\n');
-  return `<table>
-${rows}
+  return `<h4 class="visit__hours-sub" id="hours-restaurant">Restaurant</h4>
+              <table>
+${rows('restaurant')}
                 <tr><th>Sunday Pasta Classes</th><td>5 – 9 PM</td></tr>
-              </table>${FIRST_SUNDAY_CLOSED ? `
+              </table>
+              <h4 class="visit__hours-sub" id="hours-market">Pasta &amp; Market</h4>
+              <table>
+${rows('market')}
+              </table>${MARKET_NOTE ? `
+              <p class="visit__hours-note">${MARKET_NOTE}</p>` : ''}${FIRST_SUNDAY_CLOSED ? `
               <p style="margin-top:14px; opacity:0.78; font-size:0.92em;"><em>First Sunday of every month: closed.</em></p>` : ''}`;
 }
 
 /* ---- Pickup hours by weekday (0=Sun … 6=Sat), minutes-from-midnight ranges.
    Derived from the CMS hours — edit them in /admin, not here. Consumed
    client-side by the Pasta Shop order modal and the reservation time picker. */
-const PICKUP_HOURS = hours.windows(content);
+const PICKUP_HOURS = hours.windows(content, 'market'); // collected at the market counter
 /* Dates the restaurant is shut outright (lib/cms/hours.js). Embedded in the
    reservation and pickup pickers below so both refuse the day; api/send.js
    re-checks on submit, because a page left open overnight still carries
@@ -307,6 +329,17 @@ function restaurantSchema(extra) {
     address: POSTAL_ADDRESS,
     areaServed: ['Millwoods', 'Terwillegar', 'Chappelle', 'Heritage Valley', 'Edmonton'],
     openingHoursSpecification: HOURS_SPEC,
+    // The market counter, with its own hours, so Google does not read the
+    // restaurant's Monday/Tuesday closure as the market's.
+    department: {
+      '@type': 'Store',
+      '@id': BASE + '/pasta-shop.html#market',
+      name: 'da Cecot Pasta & Market',
+      url: BASE + '/pasta-shop.html',
+      telephone: NAP.phone,
+      address: POSTAL_ADDRESS,
+      openingHoursSpecification: MARKET_SPEC
+    },
     acceptsReservations: 'True',
     award: 'Winner — Canadian Choice Award 2026, Italian Restaurants',
     menu: BASE + '/menu.html',
@@ -458,7 +491,7 @@ pages.push(page({
         <div class="text-center narrow reveal" style="margin-bottom:54px;">
           <span class="label" style="color:var(--terracotta);">Il Mercato dei Ricordi</span>
           <h2 id="take-h">Pasta &amp; Market</h2>
-          <p>Fresh pasta from our pastificio, house-made sauces, and Italian pantry favourites that remind us of home.</p><p><strong>Thursday–Sunday, 10 am–6 pm</strong><br>Early openings December 5 and 12, 9 am–6 pm.</p>
+          <p>Fresh pasta from our pastificio, house-made sauces, and Italian pantry favourites that remind us of home.</p><p><strong>${MARKET_SUMMARY}</strong>${MARKET_NOTE ? `<br>${MARKET_NOTE}` : ''}</p>
         </div>
         <div class="offer-grid reveal" data-stagger>
           <a class="offer-card" href="pasta-shop.html">
@@ -1057,7 +1090,7 @@ pages.push(page({
   ],
   body: `${breadcrumb([{ slug: 'index', label: 'Home' }, { slug: 'pasta-shop', label: 'Pasta & Market' }])}
 
-${fs.readFileSync(path.join(ROOT, '.claude', 'market-content.html'), 'utf8')}
+${marketContent()}
     <section class="section section--olive" id="wholesale" aria-labelledby="shop-wholesale-h">
       <div class="container">
         <div class="text-center narrow reveal" style="margin-bottom:40px;">

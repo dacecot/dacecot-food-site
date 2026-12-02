@@ -269,10 +269,17 @@ module.exports = async (req, res) => {
     } catch (e) { console.error('class schedule check failed (allowing through)', e && e.message); }
   }
 
-  // Thursday drop-in: the Thursday must be one the form offers right now — not
-  // past, and not on "Thursdays with no drop-in" (lib/classes/dropin.js, the same
-  // list the page pills come from). Catches a page left open from before a
-  // Thursday was cancelled. Fails open like the other guards.
+  // Thursday drop-in: the date must be one the form offers right now — one of
+  // the dates Erika listed, not past (lib/classes/dropin.js, the same list the
+  // page pills come from). Catches a page left open from before a date was
+  // removed. A drop-in form with no date at all (every listed date has passed)
+  // is refused too. Fails open like the other guards.
+  if (/pasta drop-in reservation/i.test(String(data._subject || '')) && !String(data.drop_in_date || '').trim()) {
+    return res.status(400).json({
+      success: false,
+      error: 'Please pick a drop-in date. If none are showing, new dates are coming soon — call or email us and we will let you know.'
+    });
+  }
   if (String(data.drop_in_date || '').trim()) {
     try {
       const content = require('../lib/cms/content');
@@ -280,7 +287,7 @@ module.exports = async (req, res) => {
       if (!dropin.isBookable(data.drop_in_date, dropin.fromContent(content))) {
         return res.status(409).json({
           success: false,
-          error: 'The drop-in is not running that Thursday — please refresh the page and pick another Thursday.'
+          error: 'The drop-in is not running that day — please refresh the page and pick one of the dates shown.'
         });
       }
     } catch (e) { console.error('drop-in date check failed (allowing through)', e && e.message); }

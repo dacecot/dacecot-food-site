@@ -188,20 +188,31 @@ test('the fully-booked Sundays configured in the CMS reached the page', () => {
     configured.length + ' Sundays are marked full in the CMS but ' + fullOnPage.length + ' render that way');
 });
 
-// Thursday drop-in pills (Haruun, 2026-12-01: runs Dec 3 and 10, off Dec 24, Dec 31 and
-// Jan 7). Read off the built page; the skip list comes from content.json.
-test('drop-in pills: Thursdays only, none on the skip list, six of them', () => {
+// Thursday drop-in (Haruun, 2026-12-01): only the dates Erika lists, nothing
+// generated; Dec 3, 10, 17 now, off Dec 24 onward and through February.
+test('drop-in pills are exactly the listed upcoming dates, and none Dec 24 – Feb', () => {
   const R = require('../lib/orders/reservations');
   const values = [...classes.matchAll(/name="drop_in_date" value="([^"]+)"/g)].map((m) => m[1]);
-  assert.strictEqual(values.length, 6, 'expected 6 drop-in Thursdays on the page, found ' + values.length);
   const isos = values.map((v) => R.parseDate(v));
-  isos.forEach((iso, i) => assert.strictEqual(new Date(iso + 'T00:00:00Z').getUTCDay(), 4, values[i] + ' is not a Thursday'));
-  const skipped = content.list('dropInBlackoutDates').map((d) => R.parseDate(d));
-  ['2026-12-24', '2026-12-31', '2027-01-07'].forEach((iso) => assert.ok(skipped.includes(iso), iso + ' missing from dropInBlackoutDates'));
-  skipped.forEach((iso) => assert.ok(!isos.includes(iso), 'skipped Thursday ' + iso + ' is still a pill'));
   const today = R.todayISO();
-  ['2026-12-03', '2026-12-10'].filter((iso) => iso >= today)
+  const listed = [...new Set(content.list('dropInDates').map((d) => R.parseDate(d)).filter((d) => d && d >= today))].sort();
+  assert.deepStrictEqual(isos, listed, 'page pills ' + JSON.stringify(isos) + ' are not the listed dates ' + JSON.stringify(listed));
+  assert.ok(!isos.some((x) => x >= '2026-12-24' && x < '2027-03-01'), 'a drop-in date between Dec 24 and Feb is on the page');
+  ['2026-12-03', '2026-12-10', '2026-12-17'].filter((iso) => iso >= today)
     .forEach((iso) => assert.ok(isos.includes(iso), iso + ' should be bookable but has no pill'));
+  const none = /<p class="dropin-none" data-dropin-none( hidden)?>New drop-in dates are coming soon/.exec(classes);
+  assert.ok(none, 'no "new drop-in dates coming soon" line on the page');
+  const booking = /<div class="booking"[^>]*data-dropin-booking>/.exec(classes);
+  assert.ok(booking, 'drop-in booking card not marked');
+  assert.strictEqual(!!none[1], isos.length > 0, 'the coming-soon line must show exactly when there are no dates');
+  assert.strictEqual(/ hidden/.test(booking[0]), isos.length === 0, 'the form must hide exactly when there are no dates');
+  const js = read('js/main.js');
+  assert.ok(/\[data-dropin-booking\][^]*dropBooking\.hidden = true[^]*none\.hidden = false/.test(js), 'main.js no longer swaps in the coming-soon line once every date has passed');
+});
+
+test('Sunday class box: "not recommended for kids", no longer "Adults only (18+)"', () => {
+  assert.ok(classes.indexOf('Adults only (18+)') < 0, 'still says Adults only (18+)');
+  assert.ok(/Not recommended for kids — families, <a href="mailto:inquiries@dacecotfood\.com[^"]*">ask about a Sunday lunch class<\/a>/.test(classes), 'softened kids line missing');
 });
 
 // Kids (Haruun, 2026-12-01): evening classes not recommended for kids; families

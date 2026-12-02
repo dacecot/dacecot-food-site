@@ -97,9 +97,10 @@ function datePills(name, dates, required) {
   }).join('\n                ');
 }
 
-// The next 6 drop-in Thursdays, minus any on "Thursdays with no drop-in" in the
-// site manager (lib/classes/dropin.js — api/send.js checks the same list).
+// Only the dates Erika lists in the site manager ("Thursday drop-in dates"),
+// nothing generated (lib/classes/dropin.js — api/send.js checks the same list).
 const DROP_IN_DATES = require('../lib/classes/dropin').fromContent(content).map((d) => d.label);
+const DROPIN_NONE = `<p class="dropin-none" data-dropin-none${DROP_IN_DATES.length ? ' hidden' : ''}>New drop-in dates are coming soon. Call <a href="tel:+18258884218">(825) 888-4218</a> or email <a href="mailto:inquiries@dacecotfood.com?subject=Pasta%20Drop-In%20Dates">inquiries@dacecotfood.com</a> to hear when they are set.</p>`;
 
 /* Interactive booking calendar — JS in main.js hydrates it (weekday-only, blocks first weekday of month if set). */
 function bookingCalendar({ weekday, blockFirst = false, weeks = 8, start, name, prompt }) {
@@ -182,7 +183,7 @@ const hubFaqs = [
 ];
 const hubCards = [
   { slug: 'sunday-pasta-classes', t: 'Pasta Classes', img: 'images/general/erica/erika-class.jpg', d: 'Sunday classes (La Domenica) and Thursday drop-ins (Pasta With Erika) — learn traditional pasta making and the joy of creating something by hand.' },
-  { slug: 'sunday-pasta-classes', href: 'sunday-pasta-classes.html#drop-in', t: 'Public Pasta Drop-In', img: IMG.greenpasta, d: `A relaxed Thursday pasta lab — drop in any Thursday between 5–8 PM and make, cook, and eat your own pasta at your own pace. ${DROP_IN_PRICE} per person, no experience needed.` },
+  { slug: 'sunday-pasta-classes', href: 'sunday-pasta-classes.html#drop-in', t: 'Public Pasta Drop-In', img: IMG.greenpasta, d: `A relaxed Thursday pasta lab — drop in on select Thursdays between 5–8 PM and make, cook, and eat your own pasta at your own pace. ${DROP_IN_PRICE} per person, no experience needed.` },
   { slug: 'private-events', t: 'Private Events &amp; Pop-Up Restaurants', img: IMG.dining, d: 'Celebrate your special occasion at da Cecot or bring the da Cecot experience to your venue.' }
 ];
 pages.push(page({
@@ -296,7 +297,7 @@ ${expHero('spc-h1', 'La Domenica Da Cecot', 'Pasta · Amore · Condivisione — 
       <div class="container">
         <div class="text-center reveal" style="margin-bottom:14px;"><h2 id="spc-incl-h">Booking information</h2></div>
         <div class="info-grid reveal">
-          <div><h3>${CLASS_PRICE} per guest</h3><p>Adults only (18+).</p></div>
+          <div><h3>${CLASS_PRICE} per guest</h3><p>Not recommended for kids — families, <a href="${FAMILY_MAILTO}">ask about a Sunday lunch class</a>.</p></div>
           <div><h3>5:00 – 8:30 PM</h3><p>Every Sunday, year-round.</p></div>
           <div><h3>Up to ${CLASS_MAX} guests</h3><p>Small classes — ${CLASS_MAX} seats max per Sunday.</p></div>
           <div><h3>Please note</h3><p>Closed the first Sunday of each month.</p></div>
@@ -362,10 +363,11 @@ ${expHero('spc-h1', 'La Domenica Da Cecot', 'Pasta · Amore · Condivisione — 
         <div class="text-center">
           <span class="label">Also on Thursdays</span>
           <h2 id="drop-how-h">Pasta With Erika — Thursday Drop-In</h2>
-          <p>A relaxed, hands-on pasta lab with Erika. Drop in any Thursday between 5–8 PM and make, cook, and eat your own traditional Italian pasta at your own pace — ${DROP_IN_PRICE} per person, no experience needed. Pick a Thursday so we can have a station ready, or call <a href="tel:+18258884218">(825) 888-4218</a>.</p>
+          <p>A relaxed, hands-on pasta lab with Erika. Drop in on one of the Thursdays below, between 5–8 PM, and make, cook, and eat your own traditional Italian pasta at your own pace — ${DROP_IN_PRICE} per person, no experience needed. Pick a Thursday so we can have a station ready, or call <a href="tel:+18258884218">(825) 888-4218</a>.</p>
           ${FAMILY_NOTE}
         </div>
-        <div class="booking" style="margin-top:32px;">
+        ${DROPIN_NONE}
+        <div class="booking" style="margin-top:32px;"${DROP_IN_DATES.length ? '' : ' hidden'} data-dropin-booking>
           <form data-formsubmit data-subject="Pasta Drop-In Reservation — da Cecot" aria-label="Thursday pasta drop-in reservation request">
             <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
             <fieldset class="date-picker">

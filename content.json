@@ -37,7 +37,7 @@
   "hoursThu": "11:00-15:00, 16:30-20:00",
   "hoursFri": "11:00-15:00, 16:30-21:00",
   "hoursSat": "11:00-15:00, 17:00-21:00",
-  "hoursSun": "closed",
+  "hoursSun": "11:00-15:00, 17:00-21:00",
   "marketMon": "10:00-15:00",
   "marketTue": "10:00-15:00",
   "marketWed": "closed",
@@ -55,9 +55,9 @@
   "classStart": "5:00 PM",
   "classEnd": "9:00 PM",
   "totalCapacity": 0,
-  "dropInBlackoutDates": [
-    "Thursday, December 24, 2026",
-    "Thursday, December 31, 2026",
-    "Thursday, January 7, 2027"
+  "dropInDates": [
+    "Thursday, December 3, 2026",
+    "Thursday, December 10, 2026",
+    "Thursday, December 17, 2026"
   ]
 }

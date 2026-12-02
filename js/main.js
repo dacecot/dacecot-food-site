@@ -435,6 +435,14 @@
           if (next) next.required = true;
         }
       });
+      // Drop-in runs only on dates Erika lists; once every listed date has
+      // passed, swap the form for the "new dates coming soon" line.
+      var dropBooking = document.querySelector('[data-dropin-booking]');
+      if (dropBooking && !document.querySelector('.date-pill input[name="drop_in_date"]')) {
+        dropBooking.hidden = true;
+        var none = document.querySelector('[data-dropin-none]');
+        if (none) none.hidden = false;
+      }
     })();
 
     /* ---- Sunday class: live availability ticker + 1st/2nd choice ---- */

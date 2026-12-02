@@ -1838,3 +1838,7 @@ body.nav-open { overflow: hidden; }
 
 /* Kids note under the evening class intros (pasta classes page) */
 .family-note { margin-top: 14px; font-size: 0.95rem; font-style: italic; }
+
+/* Drop-in with no upcoming dates (dates are only the ones Erika lists) */
+[data-dropin-booking][hidden], .dropin-none[hidden] { display: none !important; }
+.dropin-none { margin: 28px auto 0; max-width: 560px; padding: 18px 22px; border: 1px solid currentColor; border-radius: 10px; text-align: center; font-weight: 600; }

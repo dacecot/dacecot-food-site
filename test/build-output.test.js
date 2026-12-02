@@ -234,7 +234,7 @@ test('kids: Sunday not recommended (family lunch via inquiries@), Thursday welco
   assert.ok(/inquiries@dacecotfood\.com/.test(t) && /Sunday lunch/.test(t), 'FAQ kids answer lacks the family lunch class');
   assert.ok(/welcome at the Thursday drop-in with their parents/.test(t), 'FAQ kids answer does not welcome kids on Thursday');
   const ev = ldBlocks(classes).find((b) => b['@type'] === 'Event' && /Sunday/.test(b.name));
-  assert.ok(ev && JSON.stringify(ev).indexOf('"startTime":"17:00"') > -1, 'Sunday class schema should start at 17:00 (the class is 5–8:30 PM)');
+  assert.ok(ev && JSON.stringify(ev).indexOf('"startTime":"17:00"') > -1, 'Sunday class schema should start at 17:00 (the class is 5–9 PM)');
 });
 
 // What the Sunday price includes (Haruun, 2026-12-01). Protein only through
@@ -247,7 +247,7 @@ const includedChecks = (html, label, wantProtein) => {
   assert.ok(q, label + ': no "What is included" FAQ in the schema');
   const t = q.acceptedAnswer.text;
   const price = asMoney(PRICES.CLASS_PRICE_CENTS);
-  [price + ' Sunday class', 'welcome glass of prosecco', 'appetizer board shared family style', 'cooked and served to you for dinner', 'Dessert is not included.']
+  [price + ' Sunday class', 'welcome glass of prosecco', 'an apron to use', 'appetizer board shared family style', 'cooked and served to you for dinner', 'Dessert is not included.']
     .forEach((w) => assert.ok(t.indexOf(w) > -1, label + ': FAQ schema answer is missing "' + w + '"'));
   assert.strictEqual(t.indexOf(PROTEIN) > -1, wantProtein, label + ': FAQ schema protein line should be ' + (wantProtein ? 'there' : 'gone'));
   const vis = html.indexOf('>What is included in a pasta class?</button>');
@@ -259,6 +259,25 @@ test('"What is included": prosecco, board, pasta dinner, no dessert; protein thr
   const R = require('../lib/orders/reservations');
   includedChecks(classes, 'today', R.todayISO() <= '2026-12-31');
   assert.ok(/\[data-show-until\][^]*today > until[^]*removeChild/.test(read('js/main.js')), 'main.js no longer removes [data-show-until] text after its day');
+});
+
+// Haruun, 2026-12-01: Sunday class is 5–9 PM; no recipes are handed out; the
+// "closed first Sunday" wording only while that rule is switched on.
+test('Sunday class: 5–9 PM everywhere, no recipe hand-out claim', () => {
+  assert.ok(classes.indexOf('8:30') < 0, 'the classes page still says 8:30');
+  ['api/send.js', 'lib/orders/mailer.js'].forEach((f) => assert.ok(read(f).indexOf('8:30') < 0, f + ' still tells guests the class ends at 8:30'));
+  assert.ok(classes.indexOf('5:00 – 9:00 PM') > -1 && /Sunday classes \([^)]*5–9 PM\)/.test(classes), 'the classes page does not say 5–9 PM');
+  assert.ok(/Sunday Pasta Classes<\/th>\s*<td>5 – 9 PM<\/td>/.test(read('visit-us.html')), 'Visit Us class row is not 5 – 9 PM');
+  assert.ok(!/recipes? (to take home|you take home|handed out)|take (the )?recipes? home/i.test(classes), 'the classes page promises recipes to take home');
+});
+test('"closed the first Sunday" shows only when the rule is on, and never beside a first-Sunday pill', () => {
+  const on = content.bool('firstSundayClosed');
+  const says = /closed the first Sunday/i.test(classes);
+  assert.strictEqual(says, on, 'page ' + (says ? 'says' : 'does not say') + ' closed first Sundays while the rule is ' + (on ? 'on' : 'off'));
+  const R = require('../lib/orders/reservations');
+  const firstSundayPill = [...classes.matchAll(/name="class_date" value="([^"]+)"/g)]
+    .map((m) => R.parseDate(m[1])).some((iso) => iso && Number(iso.slice(8)) <= 7);
+  assert.ok(!(says && firstSundayPill), 'the page says first Sundays are closed but offers one');
 });
 test('a build dated January 1, 2027 has no protein line', () => {
   const os = require('os');

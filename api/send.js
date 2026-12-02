@@ -442,12 +442,12 @@ module.exports = async (req, res) => {
           '<tr><td style="background:#f9f7ef;border:1px solid #e7e0cf;border-left:4px solid #ad5217;border-radius:8px;padding:16px 18px">' +
             '<p style="margin:0;font-size:12px;font-weight:700;color:#3F512E;text-transform:uppercase;letter-spacing:1px">You\'re booked in for</p>' +
             '<p style="margin:3px 0 0;font-size:18px;font-weight:700;color:#4a1e18">' + esc(classFirst) + '</p>' +
-            '<p style="margin:3px 0 0;font-size:13px;color:#555">5:00 – 8:30 PM</p>' +
+            '<p style="margin:3px 0 0;font-size:13px;color:#555">5:00 – 9:00 PM</p>' +
             backupHtml +
           '</td></tr>' +
         '</table>';
       classText =
-        '\nYou\'re booked in for: ' + classFirst + ' (5:00-8:30 PM)\n' +
+        '\nYou\'re booked in for: ' + classFirst + ' (5:00-9:00 PM)\n' +
         (classSecond
           ? 'Backup date (your 2nd choice): ' + classSecond +
             '\nIf the class on your 1st choice cannot run, we will move you to this date and email you.\n'

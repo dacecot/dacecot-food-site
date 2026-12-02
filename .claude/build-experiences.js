@@ -271,22 +271,23 @@ const KIDS_THURSDAY_NOTE = '<p class="family-note">Kids are welcome at the Thurs
 const PROTEIN_UNTIL = '2026-12-31';
 const PROTEIN_ON = require('../lib/orders/reservations').todayISO() <= PROTEIN_UNTIL;
 const PROTEIN_LINE = 'Through December 31, 2026, a protein is included with your pasta.';
-const INCLUDED_A = `Your ${CLASS_PRICE} Sunday class includes a welcome glass of prosecco, an appetizer board shared family style, hands-on instruction with all ingredients and equipment, and the pasta you make in class — cooked and served to you for dinner.`;
+const FIRST_SUNDAY_CLOSED = content.bool('firstSundayClosed');
+const INCLUDED_A = `Your ${CLASS_PRICE} Sunday class includes a welcome glass of prosecco, an appetizer board shared family style, hands-on instruction with all ingredients and equipment, an apron to use, and the pasta you make in class — cooked and served to you for dinner.`;
 const classFaqs = [
   { q: 'Do I need any cooking experience?', a: 'Not at all. Our Sunday pasta classes are beginner-friendly and fully guided. Whether you have never touched a rolling pin or you cook every night, our team walks you through every step from dough to plate.' },
   { q: 'What is included in a pasta class?',
     a: `${INCLUDED_A}${PROTEIN_ON ? ' ' + PROTEIN_LINE : ''} Dessert is not included.`,
     html: `${INCLUDED_A}${PROTEIN_ON ? ` <span data-show-until="${PROTEIN_UNTIL}">${PROTEIN_LINE}</span>` : ''} Dessert is not included.` },
-  { q: 'How long is a class and how many people can attend?', a: 'Classes run about 2.5 to 3 hours and are capped at 12 guests so everyone gets personal attention. They run every Sunday evening — except the first Sunday of each month, when we are closed. See the booking form for upcoming dates.' },
+  { q: 'How long is a class and how many people can attend?', a: `Sunday classes run from 5 to 9 PM and are capped at ${CLASS_MAX} guests so everyone gets personal attention. They run every Sunday evening${FIRST_SUNDAY_CLOSED ? ' — except the first Sunday of each month, when we are closed' : ''}. See the booking form for upcoming dates.` },
   { q: 'Can I come on my own or book for a couple?', a: `Both work beautifully. Sunday classes are ${CLASS_PRICE} per guest, the Thursday drop-in is ${DROP_IN_PRICE} per person, and solo guests are always welcome — most leave with new friends.` },
-  { q: 'Can I bring my kids to a pasta class?', a: `Kids are welcome at the Thursday drop-in with their parents. The Sunday evening class (5–8:30 PM) is not recommended for kids — for a family class, email ${FAMILY_EMAIL} and we will schedule a Sunday lunch pasta class for your family.` },
+  { q: 'Can I bring my kids to a pasta class?', a: `Kids are welcome at the Thursday drop-in with their parents. The Sunday evening class (5–9 PM) is not recommended for kids — for a family class, email ${FAMILY_EMAIL} and we will schedule a Sunday lunch pasta class for your family.` },
   { q: 'Can I buy a pasta class as a gift?', a: 'Yes — a pasta class makes a memorable gift. Reach out at (825) 888-4218 or info@dacecotfood.com and we will help you arrange it.' }
 ];
 pages.push(page({
   slug: 'sunday-pasta-classes',
   active: 'sunday-pasta-classes',
   title: 'Pasta Classes | da Cecot, Edmonton — Sunday Classes & Thursday Drop-In',
-  description: `Pasta classes at da Cecot on Whyte Avenue: La Domenica Sunday classes (${CLASS_PRICE}/guest, 5–8:30 PM) and Pasta With Erika Thursday drop-in (${DROP_IN_PRICE}/guest, 5–8 PM). Reserve online.`,
+  description: `Pasta classes at da Cecot on Whyte Avenue: La Domenica Sunday classes (${CLASS_PRICE}/guest, 5–9 PM) and Pasta With Erika Thursday drop-in (${DROP_IN_PRICE}/guest, 5–8 PM). Reserve online.`,
   ogImage: IMG.pastawine,
   schema: [
     breadcrumbSchema(trail('Pasta Classes').map((t, i) => i === 2 ? { slug: 'sunday-pasta-classes', label: t.label } : t)),
@@ -312,9 +313,9 @@ ${expHero('spc-h1', 'La Domenica Da Cecot', 'Pasta · Amore · Condivisione — 
         <div class="text-center reveal" style="margin-bottom:14px;"><h2 id="spc-incl-h">Booking information</h2></div>
         <div class="info-grid reveal">
           <div><h3>${CLASS_PRICE} per guest</h3><p>Not recommended for kids — families, <a href="${FAMILY_MAILTO}">ask about a Sunday lunch class</a>.</p></div>
-          <div><h3>5:00 – 8:30 PM</h3><p>Every Sunday, year-round.</p></div>
+          <div><h3>5:00 – 9:00 PM</h3><p>Every Sunday, year-round.</p></div>
           <div><h3>Up to ${CLASS_MAX} guests</h3><p>Small classes — ${CLASS_MAX} seats max per Sunday.</p></div>
-          <div><h3>Please note</h3><p>Closed the first Sunday of each month.</p></div>
+          ${FIRST_SUNDAY_CLOSED ? '<div><h3>Please note</h3><p>Closed the first Sunday of each month.</p></div>' : '<div><h3>Dinner included</h3><p>Welcome prosecco, an appetizer board, and the pasta you make, served for dinner.</p></div>'}
         </div>
       </div>
     </section>
@@ -323,7 +324,7 @@ ${expHero('spc-h1', 'La Domenica Da Cecot', 'Pasta · Amore · Condivisione — 
       <div class="container narrow reveal">
         <div class="text-center">
           <h2 id="spc-book-h">Book your class spot</h2>
-          <p>Classes are ${CLASS_PRICE} per guest, run every Sunday from 5–8:30 PM, and are capped at ${CLASS_MAX} guests. Pick the Sunday you'd like below — and a backup Sunday too, so we can move you rather than cancel you if a class can't run. Prefer to talk to us? Call <a href="tel:+18258884218">(825) 888-4218</a>.</p>
+          <p>Classes are ${CLASS_PRICE} per guest, run every Sunday from 5–9 PM, and are capped at ${CLASS_MAX} guests. Pick the Sunday you'd like below — and a backup Sunday too, so we can move you rather than cancel you if a class can't run. Prefer to talk to us? Call <a href="tel:+18258884218">(825) 888-4218</a>.</p>
           ${FAMILY_NOTE}
         </div>
         <div class="booking" style="margin-top:32px;">
@@ -334,8 +335,7 @@ ${expHero('spc-h1', 'La Domenica Da Cecot', 'Pasta · Amore · Condivisione — 
               <div class="date-picker__grid">
                 ${schedulePills('class_date', CLASS_SCHEDULE, true)}
               </div>
-              <p class="date-picker__note">Closed the first Sunday of each month.</p>
-            </fieldset>
+${FIRST_SUNDAY_CLOSED ? '              <p class="date-picker__note">Closed the first Sunday of each month.</p>\n' : ''}            </fieldset>
             <fieldset class="date-picker date-picker--alt" style="margin-top:20px;">
               <legend class="date-picker__legend">2nd choice — your backup <span style="font-weight:400;opacity:0.7;">(optional, but recommended)</span></legend>
               <div class="date-picker__grid" data-second-choice>

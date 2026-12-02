@@ -30,10 +30,28 @@
       body: opts.body ? JSON.stringify(opts.body) : undefined
     }).then(function (r) { return r.json().then(function (j) { return { status: r.status, body: j }; }); });
   }
-  function toast(msg, kind) {
+  // A refused save stays up long enough to read (sticky = 12 s, or until the next
+  // toast); before 2026-12-01 every message vanished after 3.2 s, which is how
+  // a refused hours edit looked like "it just didn't save".
+  function toast(msg, kind, sticky) {
     var t = document.getElementById('toast');
     t.textContent = msg; t.className = 'toast ' + (kind || ''); t.hidden = false;
-    clearTimeout(toast._t); toast._t = setTimeout(function () { t.hidden = true; }, 3200);
+    clearTimeout(toast._t); toast._t = setTimeout(function () { t.hidden = true; }, sticky ? 12000 : 3200);
+  }
+  // The server names the field it refused (api/admin/content.js → { field }):
+  // put the sentence under that field and take her to it.
+  function clearFieldErrors() {
+    Array.prototype.forEach.call(document.querySelectorAll('.field-error'), function (el) { el.parentNode.removeChild(el); });
+    Array.prototype.forEach.call(document.querySelectorAll('.field--error'), function (el) { el.classList.remove('field--error'); });
+  }
+  function showFieldError(key, msg) {
+    var input = document.getElementById('f-' + key);
+    var wrap = input && input.closest('.field');
+    if (!wrap) return;
+    wrap.classList.add('field--error');
+    wrap.appendChild(h('p', { class: 'field-error', role: 'alert', text: msg }));
+    input.focus();
+    wrap.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
 
   /* ---------- boot ---------- */
@@ -427,13 +445,25 @@
     group.fields.forEach(function (f) { if (state.dirty[f.key]) patch[f.key] = state.content[f.key]; });
     if (!Object.keys(patch).length) { toast('Nothing to save.', ''); return; }
     btn.disabled = true; btn.textContent = 'Saving…';
+    clearFieldErrors();
     api('content', { method: 'POST', csrf: true, body: { content: patch } }).then(function (r) {
       if (r.status === 200 && r.body.ok) {
         state.content = Object.assign(state.content, r.body.content); state.base = JSON.parse(JSON.stringify(state.content)); state.dirty = {};
+        // Show what was stored: hours typed "12pm-4pm" come back as "12:00-16:00",
+        // so a reading she did not mean is visible in the field at once.
+        group.fields.forEach(function (f) {
+          if (!(f.key in patch) || f.type !== 'hours') return;
+          var el = document.getElementById('f-' + f.key);
+          if (el) el.value = state.content[f.key] == null ? '' : state.content[f.key];
+        });
         refreshDirty();
         var live = state.store === 'github';
         toast(live ? 'Saved! Your site is updating (about a minute).' : 'Saved!', 'ok');
-      } else { toast(r.body.error || 'Could not save.', 'err'); }
+      } else {
+        var msg = (r.body && r.body.error) || 'Could not save.';
+        if (r.body && r.body.field) showFieldError(r.body.field, msg);
+        toast(msg, 'err', true);
+      }
     }).catch(function () { toast('Network error while saving.', 'err'); })
       .finally(function () { btn.disabled = false; btn.textContent = 'Save changes'; });
   }

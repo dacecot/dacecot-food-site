@@ -65,9 +65,11 @@ const money = (n) => '$' + (Number.isInteger(n) ? String(n) : n.toFixed(2));
 const EVERY_PAGE_FOR_CLAIMS = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'));
 const ldBlocks = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
 
-test('the menu page shows the six menus Erika named, in her order', () => {
+// Erika's six (2026-12-01), with Coffee split out of Drinks into its own card
+// (Haruun, 2026-12-01: "two cards for drinks and one for coffee").
+test('the menu page shows the menus Erika named, in her order, with Coffee its own card', () => {
   const names = [...menu.matchAll(/<div class="menu-slot[^"]*">\s*<h3>([^<]+)<\/h3>/g)].map((m) => m[1]);
-  assert.deepStrictEqual(names, ['Pasta Menu', 'Drinks Menu', 'Dessert Menu', 'Appetizer Menu', 'Food Menu', 'Holiday Menu']);
+  assert.deepStrictEqual(names, ['Pasta Menu', 'Drinks Menu', 'Coffee Menu', 'Dessert Menu', 'Appetizer Menu', 'Food Menu', 'Holiday Menu']);
 });
 
 test('every menu PDF the page links exists, and a coming-soon menu links nothing', () => {

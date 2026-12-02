@@ -547,8 +547,9 @@ pages.push(page({
 }));
 
 /* ---------- MENU ---------- */
-/* Six menu slots, named the way Erika asked (2026-12-01): Pasta, Drinks,
-   Dessert, Appetizer, Food, Holiday. A slot with `board` is printed on this
+/* Menu slots, named the way Erika asked (2026-12-01): Pasta, Drinks,
+   Dessert, Appetizer, Food, Holiday — with Coffee split out of Drinks into
+   its own card (Haruun, same day). A slot with `board` is printed on this
    page as text with prices (from .claude/menu-data.js, which also feeds the
    schema.org Menu JSON-LD) and offers its PDF from /menus. A slot with `href`
    links elsewhere. A slot with neither reads "Coming soon" and links nothing.
@@ -561,7 +562,8 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const money = (n) => '$' + (Number.isInteger(n) ? String(n) : n.toFixed(2));
 const menuSlots = [
   { name: 'Pasta Menu', d: 'Fresh pasta with your choice of sauce, Ravioli della Casa, Sunday specials and lunch combos.', board: MENU.pasta },
-  { name: 'Drinks Menu', d: 'Spritzes, Italian wine by the glass or bottle, grappa and digestivi — plus espresso and coffee.', board: MENU.drinks, extra: MENU.coffee },
+  { name: 'Drinks Menu', d: 'Spritzes, Italian wine by the glass or bottle, grappa and digestivi.', board: MENU.drinks },
+  { name: 'Coffee Menu', d: 'Espresso, cappuccino, Italian hot chocolate and affogato, plus a moka pot to share.', board: MENU.coffee },
   { name: 'Dessert Menu', d: 'Panna cotta, tiramisù, gelato coppe and sorbetto.' },
   { name: 'Appetizer Menu', d: 'Venetian cicchetti, a Friulian charcuterie board and burrata to share.', board: MENU.appetizers },
   { name: 'Food Menu', d: 'The rest of our kitchen, beyond pasta.' },
@@ -680,7 +682,7 @@ ${menuBoardHtml(MENU.appetizers, 'cream', 'To Start')}
 
 ${menuBoardHtml(MENU.drinks, 'linen', 'From the Bar')}
 
-${menuBoardHtml(MENU.coffee, 'cream', 'Part of our Drinks Menu')}
+${menuBoardHtml(MENU.coffee, 'cream', 'Caffè')}
 
     <section class="section section--linen" aria-labelledby="dishes-gallery-h">
       <div class="container">

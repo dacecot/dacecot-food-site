@@ -241,6 +241,10 @@ textarea { min-height: 96px; resize: vertical; }
   background: var(--brown); color: #fff; padding: 12px 20px; border-radius: 10px; box-shadow: var(--shadow); z-index: 50; font-size: 0.92rem;
 }
 .toast.err { background: var(--err); }
+.toast { max-width: min(92vw, 560px); text-align: center; pointer-events: none; } /* never blocks the Save button under it */
+/* A field the server refused (admin.js showFieldError). */
+.field--error input, .field--error textarea { border-color: var(--err); box-shadow: 0 0 0 3px rgba(178, 59, 46, 0.15); }
+.field-error { color: var(--err); font-size: 0.88rem; margin: 6px 0 0; font-weight: 600; }
 .toast.ok { background: var(--olive); }
 
 @media (max-width: 720px) {

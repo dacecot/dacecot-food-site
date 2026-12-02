@@ -457,10 +457,14 @@ test('the cancel page for existing bookings is still served', () => {
 
 const closed = hours.closedDates(content);
 
-test('the market page directs pre-orders to email and omits the retired pickup picker', () => {
+// The pickup picker came back with market ordering (Haruun, 2026-12-01), so a
+// one-off closure must block pickups on it again. Pre-orders (tortellini,
+// filled pasta) still go to email.
+test('the market page keeps pre-orders on email and its pickup picker refuses closed days', () => {
   assert.ok(pastaShop.includes('mailto:inquiries@dacecotfood.com'));
-  assert.ok(!pastaShop.includes('id="pickup-hours"'));
-  assert.ok(!pastaShop.includes('data-order-modal'));
+  const pick = /<script id="pickup-hours" type="application\/json">([^<]*)<\/script>/.exec(pastaShop);
+  assert.ok(pick, 'the market order form has no pickup picker');
+  assert.deepStrictEqual(JSON.parse(pick[1]).closed, closed, 'the pickup picker does not carry the closures');
 });
 
 /* ---------------------------------------------------------------
@@ -660,6 +664,39 @@ test('Pasta & Market items: no grams or prices, icons without a card behind them
   assert.ok(pairAt > -1 && tortAt > pairAt, 'the tortellini row is not below the Gnocchi / Filled pasta pair');
   assert.ok(/<article class="tortellini" aria-labelledby="tortellini-h">[^]*?<h3 id="tortellini-h">Traditional Tortellini<\/h3>/.test(cat), 'the tortellini feature card is gone');
   assert.ok(/\.tortellini-row\{[^}]*justify-content:center/.test(shop), 'the tortellini card is not centred');
+});
+
+// Haruun, 2026-12-01: "make it so they can purchase pasta once again from the
+// Pasta & Market". Every plain fresh-pasta shape opens the order form; the size
+// picks Erika's Square checkout (450 g / 1 kg); pickup only Thu to Sun.
+test('market pasta can be bought again: Order for pickup, size, Square checkout, Thu to Sun pickup', () => {
+  const shop = read('pasta-shop.html');
+  const modals = shop.match(/data-order-modal/g) || [];
+  assert.strictEqual(modals.length, 1, 'pasta-shop.html should carry exactly one order form, found ' + modals.length);
+  const sizes = /<select id="om-size" name="size" data-order-size required>([^]*?)<\/select>/.exec(shop);
+  assert.ok(sizes, 'the order form has no size choice');
+  assert.deepStrictEqual(
+    [...sizes[1].matchAll(/<option value="([^"]+)" data-pay="([^"]+)">/g)].map((m) => m[1] + ' ' + m[2]),
+    ['450 g https://square.link/u/Zni3QXfs', '1 kg https://square.link/u/QJAt0LlI'],
+    'the sizes do not point at the Square checkouts for 450 g and 1 kg');
+  ['Tagliatelle', 'Spaghetti', 'Bucatini', 'Mafalde', 'Rigatoni', 'Fusilli', 'Paccheri', 'Gigli', 'Radiatori', 'Caserecce', 'Fresh Pasta Sheets'].forEach((name) => {
+    const tile = new RegExp('<strong>' + name + '</strong></summary>\\s*<div class="detail">([^]*?)</div></details>').exec(shop);
+    assert.ok(tile, name + ': tile not found');
+    assert.ok(tile[1].includes('data-order-open data-sizes data-product="' + name + '">Order for pickup</button>'), name + ' has no Order for pickup button');
+    assert.ok(!/mailto:/.test(tile[1]), name + ' still sends guests to email instead of the order form');
+  });
+  // Not plain fresh pasta, so not on the per-size Square links.
+  ['Gnocchi', 'Ravioli Ricotta e Spinaci', 'Cappellacci'].forEach((name) => {
+    const tile = new RegExp('<strong>' + name + '</strong></summary>\\s*<div class="detail">([^]*?)</div></details>').exec(shop);
+    assert.ok(tile && !/data-sizes/.test(tile[1]), name + ' is on the fresh-pasta checkout');
+  });
+  const pick = JSON.parse(/<script id="pickup-hours" type="application\/json">([^<]*)<\/script>/.exec(shop)[1]);
+  const market = hours.windows(content, 'market');
+  [1, 2, 3].forEach((d) => assert.deepStrictEqual(pick.hours[d], [], 'pasta pickup offered on weekday ' + d));
+  [4, 5, 6, 0].forEach((d) => assert.deepStrictEqual(pick.hours[d], market[d], 'pasta pickup on weekday ' + d + ' is not the market hours'));
+  const js = fs.readFileSync(path.join(ROOT, 'js', 'main.js'), 'utf8');
+  assert.ok(/omForm\.dataset\.subject = 'Pasta Shop Order: ' \+ item;/.test(js) && /omForm\.dataset\.payUrl = sizePay/.test(js),
+    'main.js no longer names the item by size or picks the checkout from the size');
 });
 
 test('the Experiences hub shows its four cards in one row of four on desktop', () => {

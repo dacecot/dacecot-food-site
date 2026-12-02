@@ -259,6 +259,65 @@ function marketContent() {
   return html.split('{{MARKET_HOURS}}').join(marketHoursHtml()).split('{{HOLIDAY_MENUS}}').join(holidayMenusHtml());
 }
 
+/* Buying market pasta online again (Haruun, 2026-12-01: "make it so they can
+   purchase pasta once again from the Pasta & Market"). The links are Erika's
+   own Square items from the old Pasta Shop. Square prices them by SIZE, not by
+   shape, so every shape's "Order for pickup" button opens this one form with a
+   size choice, and the form sends the guest to the checkout for that size
+   after the order is emailed to inquiries@ (js/main.js, api/send.js).
+   Prices live in Square only: the page names none (Haruun: no prices on the
+   items), so a price change in Square cannot leave the page wrong. */
+const MARKET_SIZES = [
+  { size: '450 g', pay: 'https://square.link/u/Zni3QXfs' },
+  { size: '1 kg',  pay: 'https://square.link/u/QJAt0LlI' },
+];
+const PASTA_PICKUP_DAYS = [4, 5, 6, 0]; // Thu, Fri, Sat, Sun
+function orderFormHtml() {
+  const opts = MARKET_SIZES.map((s) => `<option value="${s.size}" data-pay="${s.pay}">${s.size}</option>`).join('');
+  // Fresh pasta is sold Thursday to Sunday (the page says so; Mon and Tue are
+  // coffee and lunch only, marketNote), so only those days offer pickup times,
+  // inside the market hours.
+  const pastaHours = {};
+  Object.keys(PICKUP_HOURS).forEach((d) => { pastaHours[d] = PASTA_PICKUP_DAYS.includes(Number(d)) ? PICKUP_HOURS[d] : []; });
+  const pick = JSON.stringify({ hours: pastaHours, firstSundayClosed: FIRST_SUNDAY_CLOSED, closed: CLOSED_DATES });
+  return `
+    <div class="order-modal" data-order-modal hidden>
+      <div class="order-modal__backdrop" data-order-close></div>
+      <div class="order-modal__panel" role="dialog" aria-modal="true" aria-labelledby="order-modal-title">
+        <button type="button" class="order-modal__close" data-order-close aria-label="Close">&times;</button>
+        <span class="label" style="color:var(--terracotta);">Order for pickup</span>
+        <h3 id="order-modal-title" data-order-title>Your order</h3>
+        <p class="order-modal__price" data-order-price></p>
+        <form data-formsubmit aria-label="Pasta order">
+          <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+          <input type="hidden" name="item" data-order-product>
+          <div class="form-row">
+            <div class="field" data-size-field><label for="om-size">Size</label><select id="om-size" name="size" data-order-size required>${opts}</select></div>
+            <div class="field"><label for="om-qty">Quantity</label><input type="number" id="om-qty" name="quantity" min="1" value="1" required></div>
+          </div>
+          <div class="field"><label for="om-pickup">Day of pickup</label><input type="date" id="om-pickup" name="pickup_day" required></div>
+          <div class="field">
+            <label for="om-time">Pickup time</label>
+            <select id="om-time" name="pickup_time" required disabled><option value="">Choose a pickup day first…</option></select>
+            <p class="field__hint" data-pickup-note>Pickup times follow the market hours.</p>
+          </div>
+          <script id="pickup-hours" type="application/json">${pick}</script>
+          <div class="field"><label for="om-allergies">Any allergies?</label><input type="text" id="om-allergies" name="allergies" placeholder="Nuts, dairy, none…"></div>
+          <div class="field"><label for="om-notes">Notes <span style="font-weight:400;opacity:0.7;">(optional)</span></label><textarea id="om-notes" name="notes" placeholder="Anything we should know about your order."></textarea></div>
+          <div class="form-row">
+            <div class="field"><label for="om-name">Name</label><input type="text" id="om-name" name="name" autocomplete="name" required></div>
+            <div class="field"><label for="om-phone">Phone</label><input type="tel" id="om-phone" name="phone" autocomplete="tel" required></div>
+          </div>
+          <div class="field"><label for="om-email">Email</label><input type="email" id="om-email" name="email" autocomplete="email" required></div>
+          <button type="submit" class="btn btn--terra" style="width:100%;" data-order-submit>Send My Order</button>
+          <p class="cal__pay-note" data-order-note style="display:none;">After you send this, our secure Square checkout opens so you can pay.</p>
+          <div class="form-success" style="background:rgba(48,99,30,0.12); color:var(--brown); border-color:var(--deep-green);">Grazie! We've got your order. If the Square checkout did not open, the payment link is in your confirmation email.</div>
+          <div class="form-error" style="color:var(--brown);">Something went wrong — please call us at (825) 888-4218 or email inquiries@dacecotfood.com.</div>
+        </form>
+      </div>
+    </div>`;
+}
+
 /* ---- opening hours — single source of truth (CMS-editable) ---- */
 const hours = require('../lib/cms/hours');
 const HOURS_SPEC = hours.jsonLdSpec(content);
@@ -1176,6 +1235,7 @@ pages.push(page({
   body: `${breadcrumb([{ slug: 'index', label: 'Home' }, { slug: 'pasta-shop', label: 'Pasta & Market' }])}
 
 ${marketContent()}
+${orderFormHtml()}
     <section class="section section--olive" id="wholesale" aria-labelledby="shop-wholesale-h">
       <div class="container">
         <div class="text-center narrow reveal" style="margin-bottom:40px;">

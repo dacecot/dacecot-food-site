@@ -350,7 +350,7 @@
           omTime.disabled = true;
           if (omPickNote) omPickNote.textContent = firstSun
             ? "We're closed the first Sunday of every month — please choose another day."
-            : "We're closed that day — please choose another.";
+            : 'No pasta pickup that day. Please choose Thursday to Sunday.';
           return;
         }
         var opts = '<option value="">Select a time</option>';
@@ -367,6 +367,24 @@
         omDay.addEventListener('change', updatePickup);
       }
 
+      /* Market pasta (Haruun, 2026-12-01): one Square checkout per SIZE, so a
+         shape's button ([data-sizes]) shows the size choice, and the chosen
+         size names the item ("Tagliatelle — 450 g") and picks the checkout. */
+      var omSize = orderModal.querySelector('[data-order-size]');
+      var omSizeField = orderModal.querySelector('[data-size-field]');
+      var omBase = '';
+      var applySize = function () {
+        if (!omSize || omSize.disabled) return;
+        var opt = omSize.options[omSize.selectedIndex];
+        if (!opt) return;
+        var item = omBase + ' — ' + opt.value;
+        if (omProduct) omProduct.value = item;
+        omForm.dataset.subject = 'Pasta Shop Order: ' + item;
+        var sizePay = opt.getAttribute('data-pay') || '';
+        if (sizePay) omForm.dataset.payUrl = sizePay; else delete omForm.dataset.payUrl;
+      };
+      if (omSize) omSize.addEventListener('change', applySize);
+
       var openOrder = function (btn) {
         var product = btn.getAttribute('data-product') || 'Order';
         var price = btn.getAttribute('data-price') || '';
@@ -378,6 +396,16 @@
         if (price) omForm.dataset.price = price; else delete omForm.dataset.price;
         if (pay) { omForm.dataset.payUrl = pay; if (omNote) omNote.style.display = ''; if (omSubmit) omSubmit.textContent = 'Proceed to Payment'; }
         else { delete omForm.dataset.payUrl; if (omNote) omNote.style.display = 'none'; if (omSubmit) omSubmit.textContent = 'Send My Order'; }
+        var sized = !!omSize && btn.hasAttribute('data-sizes');
+        omBase = product;
+        if (omSizeField) omSizeField.hidden = !sized;
+        if (omSize) omSize.disabled = !sized;
+        if (sized) {
+          omSize.selectedIndex = 0;
+          applySize();
+          if (omNote) omNote.style.display = '';
+          if (omSubmit) omSubmit.textContent = 'Continue to Payment';
+        }
         omForm.querySelectorAll('.form-success, .form-error').forEach(function (e) { e.classList.remove('show'); });
         updatePickup();
         orderModal.hidden = false;

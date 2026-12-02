@@ -29,7 +29,7 @@
   <link rel="apple-touch-icon" href="favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="css/styles.min.css?v=1796178971076">
+  <link rel="stylesheet" href="css/styles.min.css?v=1796179208762">
   <!-- Vercel Web Analytics (cookieless). va() queues events until the script loads. -->
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script defer src="/_vercel/insights/script.js"></script>
@@ -171,6 +171,7 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
 .tile:hover summary img,.tile[open] summary img{transform:translateY(-5px) scale(1.06)}
 .tile summary strong{font-family:var(--serif);font-size:1.06rem;font-weight:600;letter-spacing:0;line-height:1.25;transition:color .2s ease}
 .tile:hover summary strong,.tile[open] summary strong{color:var(--terracotta)}
+.tile .detail .btn{margin-top:10px}
 .tile .detail{position:absolute;top:100%;left:50%;transform:translateX(-50%);width:230px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:14px;font-size:.85rem;line-height:1.5;text-align:center;overflow-wrap:anywhere}
 .tile .detail p{margin-top:8px}
 .mercato .btn--sm{display:block;width:100%;padding:11px 10px;margin-top:10px;font-size:.66rem;letter-spacing:1.2px;line-height:1.3}
@@ -404,33 +405,33 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
   <div class="container">
 <section class="shape-group reveal" id="long"><h2>Long pasta</h2><div class="tiles"><details class="tile">
     <summary><img src="images/market/market-shape-tagliatelle.webp" alt="" width="192" height="166" loading="lazy" decoding="async"><strong>Tagliatelle</strong></summary>
-    <div class="detail"><span class="pill egg">Egg Dough</span></div></details><details class="tile">
+    <div class="detail"><span class="pill egg">Egg Dough</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-sizes data-product="Tagliatelle">Order for pickup</button></div></details><details class="tile">
     <summary><img src="images/market/market-shape-spaghetti.webp" alt="" width="192" height="182" loading="lazy" decoding="async"><strong>Spaghetti</strong></summary>
-    <div class="detail"><span class="pill egg">Egg Dough</span><a class="btn btn--terra btn--sm" href="mailto:inquiries@dacecotfood.com?subject=Pasta%20Market%20pre-order%20inquiry%3A%20Spaghetti">Ask about a pre-order</a></div></details><details class="tile">
+    <div class="detail"><span class="pill egg">Egg Dough</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-sizes data-product="Spaghetti">Order for pickup</button></div></details><details class="tile">
     <summary><img src="images/market/market-shape-bucatini.webp" alt="" width="189" height="179" loading="lazy" decoding="async"><strong>Bucatini</strong></summary>
-    <div class="detail"><span class="pill vegan">Vegan</span><a class="btn btn--terra btn--sm" href="mailto:inquiries@dacecotfood.com?subject=Pasta%20Market%20pre-order%20inquiry%3A%20Bucatini">Ask about a pre-order</a></div></details><details class="tile">
+    <div class="detail"><span class="pill vegan">Vegan</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-sizes data-product="Bucatini">Order for pickup</button></div></details><details class="tile">
     <summary><img src="images/market/market-shape-mafalde.webp" alt="" width="190" height="127" loading="lazy" decoding="async"><strong>Mafalde</strong></summary>
-    <div class="detail"><span class="pill vegan">Vegan</span><a class="btn btn--terra btn--sm" href="mailto:inquiries@dacecotfood.com?subject=Pasta%20Market%20pre-order%20inquiry%3A%20Mafalde">Ask about a pre-order</a></div></details></div></section>
+    <div class="detail"><span class="pill vegan">Vegan</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-sizes data-product="Mafalde">Order for pickup</button></div></details></div></section>
 <section class="shape-group reveal" id="short"><h2>Short pasta</h2><div class="tiles"><details class="tile">
     <summary><img src="images/market/market-shape-rigatoni.webp" alt="" width="189" height="148" loading="lazy" decoding="async"><strong>Rigatoni</strong></summary>
-    <div class="detail"><span class="pill egg">Egg Dough</span><a class="btn btn--terra btn--sm" href="mailto:inquiries@dacecotfood.com?subject=Pasta%20Market%20pre-order%20inquiry%3A%20Rigatoni">Ask about a pre-order</a></div></details><details class="tile">
+    <div class="detail"><span class="pill egg">Egg Dough</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-sizes data-product="Rigatoni">Order for pickup</button></div></details><details class="tile">
     <summary><img src="images/market/market-shape-fusilli.webp" alt="" width="190" height="168" loading="lazy" decoding="async"><strong>Fusilli</strong></summary>
-    <div class="detail"><span class="pill egg">Egg Dough</span><a class="btn btn--terra btn--sm" href="mailto:inquiries@dacecotfood.com?subject=Pasta%20Market%20pre-order%20inquiry%3A%20Fusilli">Ask about a pre-order</a></div></details><details class="tile">
+    <div class="detail"><span class="pill egg">Egg Dough</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-sizes data-product="Fusilli">Order for pickup</button></div></details><details class="tile">
     <summary><img src="images/market/market-pasta-of-the-month.webp" alt="" width="191" height="158" loading="lazy" decoding="async"><strong>Paccheri</strong></summary>
-    <div class="detail"><span class="pill egg">Egg Dough</span></div></details><details class="tile">
+    <div class="detail"><span class="pill egg">Egg Dough</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-sizes data-product="Paccheri">Order for pickup</button></div></details><details class="tile">
     <summary><img src="images/market/market-shape-gigli.webp" alt="" width="450" height="363" loading="lazy" decoding="async"><strong>Gigli</strong></summary>
-    <div class="detail"><span class="pill egg">Egg Dough</span><a class="btn btn--terra btn--sm" href="mailto:inquiries@dacecotfood.com?subject=Pasta%20Market%20pre-order%20inquiry%3A%20Gigli">Ask about a pre-order</a></div></details><details class="tile">
+    <div class="detail"><span class="pill egg">Egg Dough</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-sizes data-product="Gigli">Order for pickup</button></div></details><details class="tile">
     <summary><img src="images/market/market-shape-radiatori.webp" alt="" width="192" height="175" loading="lazy" decoding="async"><strong>Radiatori</strong></summary>
-    <div class="detail"><span class="pill vegan">Vegan</span></div></details><details class="tile">
+    <div class="detail"><span class="pill vegan">Vegan</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-sizes data-product="Radiatori">Order for pickup</button></div></details><details class="tile">
     <summary><img src="images/market/market-shape-caserecce.webp" alt="" width="192" height="152" loading="lazy" decoding="async"><strong>Caserecce</strong></summary>
-    <div class="detail"><span class="pill vegan">Vegan</span></div></details></div></section>
+    <div class="detail"><span class="pill vegan">Vegan</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-sizes data-product="Caserecce">Order for pickup</button></div></details></div></section>
 <!-- Gnocchi and filled pasta side by side (Haruun, 2026-12-01); Traditional Tortellini sits centred at the bottom as the pre-order feature. -->
 <div class="shape-pair">
 <section class="shape-group reveal" id="gnocchi"><h2>Gnocchi &amp; pasta sheets</h2><div class="tiles"><details class="tile">
     <summary><img src="images/market/market-shape-gnocchi.webp" alt="" width="252" height="160" loading="lazy" decoding="async"><strong>Gnocchi</strong></summary>
     <div class="detail"><span class="pill vegan">Vegan</span><p>Potatoes and flour. No egg. Sold frozen: keep frozen up to 60 days.</p></div></details><details class="tile">
     <summary><img src="images/market/market-shape-fresh-pasta-sheets.webp" alt="" width="240" height="151" loading="lazy" decoding="async"><strong>Fresh Pasta Sheets</strong></summary>
-    <div class="detail"><span class="pill egg">Egg Dough</span><p>Lasagna. Wider or longer on request.</p></div></details></div></section>
+    <div class="detail"><span class="pill egg">Egg Dough</span><p>Lasagna. Wider or longer on request.</p><button type="button" class="btn btn--terra btn--sm" data-order-open data-sizes data-product="Fresh Pasta Sheets">Order for pickup</button></div></details></div></section>
 <section class="shape-group reveal" id="filled"><h2>Filled pasta</h2><div class="tiles"><details class="tile">
     <summary><img src="images/market/market-shape-ravioli-ricotta-e-spinaci.webp" alt="" width="160" height="112" loading="lazy" decoding="async"><strong>Ravioli Ricotta e Spinaci</strong></summary>
     <div class="detail"><span class="pill egg">Egg Dough</span><p><strong>By the portion</strong></p><p>Ricotta and spinach.</p></div></details><details class="tile">
@@ -538,6 +539,42 @@ if (marketHeader) {
 }
 </script>
 
+
+    <div class="order-modal" data-order-modal hidden>
+      <div class="order-modal__backdrop" data-order-close></div>
+      <div class="order-modal__panel" role="dialog" aria-modal="true" aria-labelledby="order-modal-title">
+        <button type="button" class="order-modal__close" data-order-close aria-label="Close">&times;</button>
+        <span class="label" style="color:var(--terracotta);">Order for pickup</span>
+        <h3 id="order-modal-title" data-order-title>Your order</h3>
+        <p class="order-modal__price" data-order-price></p>
+        <form data-formsubmit aria-label="Pasta order">
+          <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+          <input type="hidden" name="item" data-order-product>
+          <div class="form-row">
+            <div class="field" data-size-field><label for="om-size">Size</label><select id="om-size" name="size" data-order-size required><option value="450 g" data-pay="https://square.link/u/Zni3QXfs">450 g</option><option value="1 kg" data-pay="https://square.link/u/QJAt0LlI">1 kg</option></select></div>
+            <div class="field"><label for="om-qty">Quantity</label><input type="number" id="om-qty" name="quantity" min="1" value="1" required></div>
+          </div>
+          <div class="field"><label for="om-pickup">Day of pickup</label><input type="date" id="om-pickup" name="pickup_day" required></div>
+          <div class="field">
+            <label for="om-time">Pickup time</label>
+            <select id="om-time" name="pickup_time" required disabled><option value="">Choose a pickup day first…</option></select>
+            <p class="field__hint" data-pickup-note>Pickup times follow the market hours.</p>
+          </div>
+          <script id="pickup-hours" type="application/json">{"hours":{"0":[[600,1080]],"1":[],"2":[],"3":[],"4":[[600,1080]],"5":[[600,1080]],"6":[[540,1080]]},"firstSundayClosed":false,"closed":["2026-09-15","2026-09-21"]}</script>
+          <div class="field"><label for="om-allergies">Any allergies?</label><input type="text" id="om-allergies" name="allergies" placeholder="Nuts, dairy, none…"></div>
+          <div class="field"><label for="om-notes">Notes <span style="font-weight:400;opacity:0.7;">(optional)</span></label><textarea id="om-notes" name="notes" placeholder="Anything we should know about your order."></textarea></div>
+          <div class="form-row">
+            <div class="field"><label for="om-name">Name</label><input type="text" id="om-name" name="name" autocomplete="name" required></div>
+            <div class="field"><label for="om-phone">Phone</label><input type="tel" id="om-phone" name="phone" autocomplete="tel" required></div>
+          </div>
+          <div class="field"><label for="om-email">Email</label><input type="email" id="om-email" name="email" autocomplete="email" required></div>
+          <button type="submit" class="btn btn--terra" style="width:100%;" data-order-submit>Send My Order</button>
+          <p class="cal__pay-note" data-order-note style="display:none;">After you send this, our secure Square checkout opens so you can pay.</p>
+          <div class="form-success" style="background:rgba(48,99,30,0.12); color:var(--brown); border-color:var(--deep-green);">Grazie! We've got your order. If the Square checkout did not open, the payment link is in your confirmation email.</div>
+          <div class="form-error" style="color:var(--brown);">Something went wrong — please call us at (825) 888-4218 or email inquiries@dacecotfood.com.</div>
+        </form>
+      </div>
+    </div>
     <section class="section section--olive" id="wholesale" aria-labelledby="shop-wholesale-h">
       <div class="container">
         <div class="text-center narrow reveal" style="margin-bottom:40px;">
@@ -631,6 +668,6 @@ if (marketHeader) {
   </footer>
 
   <button class="back-to-top" aria-label="Back to top">↑</button>
-  <script src="js/main.js?v=1796178971076"></script>
+  <script src="js/main.js?v=1796179208762"></script>
 </body>
 </html>

@@ -651,6 +651,15 @@ test('Pasta & Market items: no grams or prices, icons without a card behind them
   assert.ok(/<div class="shape-pair">\s*<section class="shape-group reveal" id="gnocchi">[^]*?<\/section>\s*<section class="shape-group reveal" id="filled"><h2>Filled pasta<\/h2>[^]*?<\/section>\s*<\/div>/.test(cat),
     'Gnocchi and Filled pasta are not paired, or the Filled pasta heading changed');
   assert.ok(!/Market selection and pre-order/.test(shop), 'the "Market selection and pre-order" heading is back');
+  // Haruun, 2026-12-01: bigger icons; Traditional Tortellini is a feature card
+  // centred at the bottom of the catalogue, after the Gnocchi / Filled pair.
+  const basis = /\.tile\{[^}]*flex:0 0 (\d+)px/.exec(shop);
+  assert.ok(basis && Number(basis[1]) >= 170, 'the icons shrank back: tile basis ' + (basis && basis[1]));
+  const pairAt = cat.indexOf('<div class="shape-pair">');
+  const tortAt = cat.indexOf('<div class="tortellini-row');
+  assert.ok(pairAt > -1 && tortAt > pairAt, 'the tortellini row is not below the Gnocchi / Filled pasta pair');
+  assert.ok(/<article class="tortellini" aria-labelledby="tortellini-h">[^]*?<h3 id="tortellini-h">Traditional Tortellini<\/h3>/.test(cat), 'the tortellini feature card is gone');
+  assert.ok(/\.tortellini-row\{[^}]*justify-content:center/.test(shop), 'the tortellini card is not centred');
 });
 
 test('the Experiences hub shows its four cards in one row of four on desktop', () => {

@@ -1835,3 +1835,6 @@ body.nav-open { overflow: hidden; }
 .menu-item__price { font-weight: 600; color: var(--warm-brown); white-space: nowrap; }
 .menu-item__d, .menu-item__sizes { grid-column: 1 / -1; margin: 3px 0 0; font-size: 0.93rem; opacity: 0.85; }
 .menu-item__sizes span { display: inline-block; margin-right: 14px; white-space: nowrap; }
+
+/* Kids note under the evening class intros (pasta classes page) */
+.family-note { margin-top: 14px; font-size: 0.95rem; font-style: italic; }

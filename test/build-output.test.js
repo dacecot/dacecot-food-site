@@ -204,6 +204,25 @@ test('drop-in pills: Thursdays only, none on the skip list, six of them', () => 
     .forEach((iso) => assert.ok(isos.includes(iso), iso + ' should be bookable but has no pill'));
 });
 
+// Kids (Haruun, 2026-12-01): evening classes not recommended for kids; families
+// email inquiries@ for a Sunday lunch class. Under BOTH booking intros + FAQ.
+test('kids note: under the Sunday and Thursday intros, and in the FAQ + FAQ schema', () => {
+  const MAIL = 'mailto:inquiries@dacecotfood.com';
+  const sunday = classes.slice(classes.indexOf('id="spc-book-h"'), classes.indexOf('data-subject="Sunday Pasta Class Booking'));
+  const thursday = classes.slice(classes.indexOf('id="drop-how-h"'), classes.indexOf('data-subject="Pasta Drop-In Reservation'));
+  [['Sunday', sunday], ['Thursday', thursday]].forEach(([n, part]) => {
+    assert.ok(part.length > 0, n + ' booking section not found');
+    assert.ok(/class="family-note"[^]*not recommended for kids[^]*Sunday lunch pasta class/.test(part), n + ' intro has no kids note');
+    assert.ok(part.indexOf(MAIL) > -1, n + ' kids note does not link inquiries@');
+  });
+  const faq = ldBlocks(classes).find((b) => b['@type'] === 'FAQPage');
+  assert.ok(faq, 'no FAQPage schema on the classes page');
+  const kids = faq.mainEntity.find((q) => /kids/i.test(q.name));
+  assert.ok(kids && /inquiries@dacecotfood\.com/.test(kids.acceptedAnswer.text) && /Sunday lunch/.test(kids.acceptedAnswer.text), 'FAQ schema has no kids answer pointing to inquiries@');
+  const ev = ldBlocks(classes).find((b) => b['@type'] === 'Event' && /Sunday/.test(b.name));
+  assert.ok(ev && JSON.stringify(ev).indexOf('"startTime":"17:00"') > -1, 'Sunday class schema should start at 17:00 (the class is 5–8:30 PM)');
+});
+
 test('each full Sunday renders disabled, flagged and labelled', () => {
   const all = pills(classes);
   assert.ok(all.length > 0, 'no date pills on the classes page at all');

@@ -97,18 +97,9 @@ function datePills(name, dates, required) {
   }).join('\n                ');
 }
 
-// Next `count` upcoming dates that fall on `targetDow` (0=Sun..6=Sat), from today.
-// Used for the open-ended Thursday drop-in so its list never goes stale.
-function upcomingWeekdays(targetDow, count) {
-  const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const MO = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  const d = new Date(); d.setHours(0, 0, 0, 0);
-  while (d.getDay() !== targetDow) d.setDate(d.getDate() + 1);
-  const out = [];
-  for (let i = 0; i < count; i++) { out.push(`${WD[d.getDay()]}, ${MO[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`); d.setDate(d.getDate() + 7); }
-  return out;
-}
-const DROP_IN_DATES = upcomingWeekdays(4, 6); // next 6 Thursdays
+// The next 6 drop-in Thursdays, minus any on "Thursdays with no drop-in" in the
+// site manager (lib/classes/dropin.js — api/send.js checks the same list).
+const DROP_IN_DATES = require('../lib/classes/dropin').fromContent(content).map((d) => d.label);
 
 /* Interactive booking calendar — JS in main.js hydrates it (weekday-only, blocks first weekday of month if set). */
 function bookingCalendar({ weekday, blockFirst = false, weeks = 8, start, name, prompt }) {

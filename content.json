@@ -54,5 +54,9 @@
   "classCutoffDaysBefore": 6,
   "classStart": "5:00 PM",
   "classEnd": "9:00 PM",
-  "totalCapacity": 0
+  "totalCapacity": 0,
+  "dropInBlackoutDates": [
+    "Thursday, December 24, 2026",
+    "Thursday, January 7, 2027"
+  ]
 }

@@ -188,6 +188,22 @@ test('the fully-booked Sundays configured in the CMS reached the page', () => {
     configured.length + ' Sundays are marked full in the CMS but ' + fullOnPage.length + ' render that way');
 });
 
+// Thursday drop-in pills (Haruun, 2026-12-01: runs Dec 3 and 10, off Dec 24 and
+// Jan 7). Read off the built page; the skip list comes from content.json.
+test('drop-in pills: Thursdays only, none on the skip list, six of them', () => {
+  const R = require('../lib/orders/reservations');
+  const values = [...classes.matchAll(/name="drop_in_date" value="([^"]+)"/g)].map((m) => m[1]);
+  assert.strictEqual(values.length, 6, 'expected 6 drop-in Thursdays on the page, found ' + values.length);
+  const isos = values.map((v) => R.parseDate(v));
+  isos.forEach((iso, i) => assert.strictEqual(new Date(iso + 'T00:00:00Z').getUTCDay(), 4, values[i] + ' is not a Thursday'));
+  const skipped = content.list('dropInBlackoutDates').map((d) => R.parseDate(d));
+  assert.ok(skipped.includes('2026-12-24') && skipped.includes('2027-01-07'), 'Dec 24 / Jan 7 missing from dropInBlackoutDates');
+  skipped.forEach((iso) => assert.ok(!isos.includes(iso), 'skipped Thursday ' + iso + ' is still a pill'));
+  const today = R.todayISO();
+  ['2026-12-03', '2026-12-10'].filter((iso) => iso >= today)
+    .forEach((iso) => assert.ok(isos.includes(iso), iso + ' should be bookable but has no pill'));
+});
+
 test('each full Sunday renders disabled, flagged and labelled', () => {
   const all = pills(classes);
   assert.ok(all.length > 0, 'no date pills on the classes page at all');

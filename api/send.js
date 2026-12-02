@@ -269,6 +269,23 @@ module.exports = async (req, res) => {
     } catch (e) { console.error('class schedule check failed (allowing through)', e && e.message); }
   }
 
+  // Thursday drop-in: the Thursday must be one the form offers right now — not
+  // past, and not on "Thursdays with no drop-in" (lib/classes/dropin.js, the same
+  // list the page pills come from). Catches a page left open from before a
+  // Thursday was cancelled. Fails open like the other guards.
+  if (String(data.drop_in_date || '').trim()) {
+    try {
+      const content = require('../lib/cms/content');
+      const dropin = require('../lib/classes/dropin');
+      if (!dropin.isBookable(data.drop_in_date, dropin.fromContent(content))) {
+        return res.status(409).json({
+          success: false,
+          error: 'The drop-in is not running that Thursday — please refresh the page and pick another Thursday.'
+        });
+      }
+    } catch (e) { console.error('drop-in date check failed (allowing through)', e && e.message); }
+  }
+
   // Sunday pasta classes have a hard capacity — reject bookings that would
   // overfill the class (the page shows live availability, but never trust it).
   // Capped by BOTH the teaching cap (classMax) and the physical room: a class

@@ -104,7 +104,12 @@
           shownFor = today;
         } else {
           bar.setAttribute('hidden', '');
-          if (announcement) announcement.removeAttribute('hidden');
+          if (announcement) {
+            // Past its last day (data-until), the announcement stays down.
+            var until = announcement.getAttribute('data-until');
+            if (until && today > until) announcement.setAttribute('hidden', '');
+            else announcement.removeAttribute('hidden');
+          }
           shownFor = null;
         }
       }

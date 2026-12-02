@@ -417,7 +417,7 @@
       return fieldWrap(f, h('div', { class: 'thumb' }, [img, upBtn]));
     }
     // text / tel / email / url
-    var input = h('input', { id: 'f-' + f.key, type: (f.type === 'email' ? 'email' : f.type === 'url' ? 'url' : f.type === 'tel' ? 'tel' : 'text'), maxlength: f.maxlength || 300, oninput: function () { markDirty(f.key, input.value); } });
+    var input = h('input', { id: 'f-' + f.key, type: (f.type === 'email' ? 'email' : f.type === 'url' ? 'url' : f.type === 'tel' ? 'tel' : f.type === 'date' ? 'date' : 'text'), maxlength: f.maxlength || 300, oninput: function () { markDirty(f.key, input.value); } });
     input.value = val == null ? '' : val;
     return fieldWrap(f, input);
   }

@@ -98,14 +98,23 @@ function header(active) {
   ).join('\n          ');
   const expActive = EXPERIENCE_PAGES.some(p => p.slug === active);
   const announceUrl = content.url('announcementUrl');
+  // A link to our own site stays in the tab; anything else opens a new one.
+  const OWN_SITE = /^https?:\/\/(www\.)?dacecotfood\.com(\/|$)/i;
+  const announceOwn = OWN_SITE.test(announceUrl);
+  const announceHref = announceOwn ? announceUrl.replace(/^https?:\/\/(www\.)?dacecotfood\.com\/?/i, '') || 'index.html' : announceUrl;
   const announceInner = announceUrl
-    ? `<a href="${announceUrl}" target="_blank" rel="noopener" style="color:#f9f7ef;text-decoration:underline;text-underline-offset:3px;">${content.text('announcementText')}</a>`
+    ? `<a href="${announceHref}"${announceOwn ? '' : ' target="_blank" rel="noopener"'} style="color:#f9f7ef;text-decoration:underline;text-underline-offset:3px;">${content.text('announcementText')}</a>`
     : content.text('announcementText');
   // On a day the doors are shut, the standing announcement (usually "order
   // delivery tonight") is wrong, so the closure notice takes its place.
   const closedToday = CLOSED_DATES.indexOf(BUILD_TODAY) > -1;
-  const announce = (content.bool('announcementEnabled') && String(content.get('announcementText') || '').trim())
-    ? `  <div class="site-banner" id="site-announcement" role="region" aria-label="Announcement"${closedToday ? ' hidden' : ''} style="background:#4a1e18;color:#f9f7ef;text-align:center;padding:9px 16px;font-size:0.9rem;line-height:1.4;font-weight:500;">${announceInner}</div>\n`
+  // An end date ("show it through December") takes the banner down by itself:
+  // left out of any build after that day, and hidden by js/main.js in a page
+  // built before it, from Edmonton's today, the morning after.
+  const announceUntil = String(content.get('announcementUntil') || '').trim();
+  const announceExpired = !!announceUntil && BUILD_TODAY > announceUntil;
+  const announce = (content.bool('announcementEnabled') && String(content.get('announcementText') || '').trim() && !announceExpired)
+    ? `  <div class="site-banner" id="site-announcement" role="region" aria-label="Announcement"${announceUntil ? ` data-until="${announceUntil}"` : ''}${closedToday ? ' hidden' : ''} style="background:#4a1e18;color:#f9f7ef;text-align:center;padding:9px 16px;font-size:0.9rem;line-height:1.4;font-weight:500;">${announceInner}</div>\n`
     : '';
   return `${closureBanner(closedToday)}${announce}  <header class="header">
     <nav class="nav" aria-label="Primary">
@@ -537,47 +546,106 @@ pages.push(page({
     </section>`
 }));
 
-/* ---------- MENU (hub: buttons open PDFs — replace files in /menus to update) ---------- */
-/* The menu cards. `ready: false` renders "Coming soon" and links nothing.
-   Every menu is coming soon at the client's request (2026-09-15). The PDFs are
-   untouched in /menus — to bring one back: restore its `file`, flip
-   `ready: true`, re-run the build. The intro copy, the footnote and the FAQ
-   answer all follow MENUS_READY, so the page never promises a menu it cannot
-   open; test/build-output.test.js holds that pairing in place. */
-const menuCards = [
-  { name: 'Dinner Menu', d: 'Antipasti, handmade pasta, Ravioli Atelier, secondi, desserts, and evening specials.', ready: false },
-  { name: 'Lunch Menu', d: 'Build-your-own pasta &amp; sauce, signature ravioli, focaccia panini, pizza al taglio, and kids’ plates.', ready: false },
-  { name: 'Drink Menu', d: 'Espresso, moka coffee, Italian drinks, and more.', ready: false },
-  { name: 'Dessert Menu', d: 'Panna cotta, tiramisù, gelato coppe, sorbetto — plus our hot &amp; cold drinks.', ready: false },
-  { name: 'Liquor Menu', d: 'Wine, beer, spirits, and Italian aperitivi.', ready: false },
-  { name: 'Kids Menu', d: 'Simple, comforting pasta options made for younger guests.', ready: false }
+/* ---------- MENU ---------- */
+/* Six menu slots, named the way Erika asked (2026-12-01): Pasta, Drinks,
+   Dessert, Appetizer, Food, Holiday. A slot with `board` is printed on this
+   page as text with prices (from .claude/menu-data.js, which also feeds the
+   schema.org Menu JSON-LD) and offers its PDF from /menus. A slot with `href`
+   links elsewhere. A slot with neither reads "Coming soon" and links nothing.
+   To bring Dessert or Food online: add its board to menu-data.js, drop the PDF
+   in /menus, point the slot at it. test/build-output.test.js checks every PDF
+   linked exists, every price on the page matches the data, and that a
+   coming-soon slot links nothing. */
+const MENU = require('./menu-data');
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const money = (n) => '$' + (Number.isInteger(n) ? String(n) : n.toFixed(2));
+const menuSlots = [
+  { name: 'Pasta Menu', d: 'Fresh pasta with your choice of sauce, Ravioli della Casa, Sunday specials and lunch combos.', board: MENU.pasta },
+  { name: 'Drinks Menu', d: 'Spritzes, Italian wine by the glass or bottle, grappa and digestivi — plus espresso and coffee.', board: MENU.drinks, extra: MENU.coffee },
+  { name: 'Dessert Menu', d: 'Panna cotta, tiramisù, gelato coppe and sorbetto.' },
+  { name: 'Appetizer Menu', d: 'Venetian cicchetti, a Friulian charcuterie board and burrata to share.', board: MENU.appetizers },
+  { name: 'Food Menu', d: 'The rest of our kitchen, beyond pasta.' },
+  { name: 'Holiday Menu', d: 'Christmas and New Year’s take-home menus from Pasta &amp; Market. Order by December 18.', href: 'pasta-shop.html#holidays', cta: 'See holiday menus' }
 ];
-const MENUS_READY = menuCards.some((m) => m.ready);
+const MENUS_READY = menuSlots.some((m) => m.board || m.href);
+MENU.boards.forEach((b) => {
+  if (!fs.existsSync(path.join(ROOT, b.pdf))) throw new Error('menu page links ' + b.pdf + ' but the file is missing');
+});
+
+const priceOf = (board, section, item) =>
+  board.sections.find((s) => s.name === section).items.find((i) => i.name === item).price;
+const sauces = MENU.pasta.sections[0].items.filter((i) => !i.name.startsWith('+'));
+const PASTA_FROM = Math.min(...sauces.map((i) => i.price));
+const PASTA_TO = Math.max(...sauces.map((i) => i.price));
+const WINE_FROM = Math.min(...MENU.drinks.sections.filter((s) => /wine/i.test(s.name))
+  .flatMap((s) => s.items).flatMap((i) => i.prices || []).filter((p) => p.size === '5 oz').map((p) => p.price));
+const slotNames = (pred) => menuSlots.filter(pred).map((m) => m.name.replace(' Menu', '')).join(', ').replace(/, ([^,]*)$/, ' and $1');
 
 const menuFaqs = [
-  { q: 'Where can I see the current da Cecot menus?', a: MENUS_READY
-    ? 'Right on our menu page — choose Dinner, Drink, Lunch, Liquor, Dessert, or Kids and the latest menu opens instantly. Menus change with the seasons and our handmade production.'
-    : 'Our menus are being updated — every menu on the menu page is marked “coming soon” and each one goes live there the moment it is ready. In the meantime, call us at (825) 888-4218 and we will tell you exactly what is on today. Menus change with the seasons and our handmade production.' },
-  { q: 'What is the Ravioli Atelier?', a: 'Each week we prepare a small selection of handmade ravioli inspired by regional Italian traditions, seasonal ingredients, and the creativity of our kitchen — available Friday and Saturday evenings in limited quantities. Reservations recommended.' },
+  { q: 'Where can I see the current da Cecot menus?', a: `Right on our menu page. The ${slotNames((m) => m.board)} menus are listed there in full with prices, and each one has a PDF to download. Our Christmas and New Year’s take-home menus are on the Pasta &amp; Market page. ${slotNames((m) => !m.board && !m.href)} menus are coming soon. Menus change with the seasons and our handmade production.` },
+  { q: 'How much does pasta cost at da Cecot?', a: `Fresh pasta with your choice of sauce is ${money(PASTA_FROM)} to ${money(PASTA_TO)}: Plasé tomato sauce is ${money(priceOf(MENU.pasta, 'Choose your sauce', 'Plasé'))}, and the Roman classics (Amatriciana, Carbonara and Gricia) are ${money(priceOf(MENU.pasta, 'Choose your sauce', 'Carbonara'))}. At lunch, from 11:30 AM to 3 PM, pasta with a side is ${money(priceOf(MENU.pasta, 'Lunch', 'Pasta + Side'))}, or ${money(priceOf(MENU.pasta, 'Lunch', 'Pasta + Side + Protein'))} with a protein.` },
+  { q: 'What is Ravioli della Casa?', a: `Seven large handmade ravioli, with a filling that changes — ask your server for today’s. Choose butter and sage or Plasé (${money(priceOf(MENU.pasta, 'Ravioli della Casa', 'Butter and Sage'))}), Salsa al Baffo or stracciatella and pesto (${money(priceOf(MENU.pasta, 'Ravioli della Casa', 'Salsa al Baffo'))}), or Ragù alla Bolognese (${money(priceOf(MENU.pasta, 'Ravioli della Casa', 'Ragù alla Bolognese'))}).` },
+  { q: 'What wine does da Cecot pour?', a: `Italian wine from Friuli-Venezia Giulia and the Veneto — Pinot Grigio, Prosecco, Merlot, Cabernet Sauvignon and Schioppettino — by the 5 oz glass from ${money(WINE_FROM)}, by the 9 oz glass, the 500 mL carafe or the bottle. Spritzes are ${money(priceOf(MENU.drinks, 'Aperitif', 'Padova Spritz'))} and come with chips.` },
   { q: 'Can you accommodate dietary restrictions?', a: 'Yes — we offer a dedicated gluten-free menu and vegan pasta options. Call us ahead at (825) 888-4218 with any questions about ingredients, allergens, or to place a large order in advance.' }
 ];
+
+/* schema.org Menu: what search engines and AI assistants read. Same data as the boards. */
+const offer = (price, name) => Object.assign({ '@type': 'Offer', price: price.toFixed(2), priceCurrency: 'CAD' }, name ? { name } : {});
+const menuSchema = (b) => ({
+  '@context': 'https://schema.org',
+  '@type': 'Menu',
+  name: 'da Cecot ' + b.name,
+  url: `${BASE}/menu.html#${b.id}`,
+  inLanguage: 'en-CA',
+  hasMenuSection: b.sections.map((s) => Object.assign({ '@type': 'MenuSection', name: s.name }, s.note ? { description: s.note } : {}, {
+    hasMenuItem: s.items.map((i) => Object.assign({ '@type': 'MenuItem', name: i.name }, i.d ? { description: i.d } : {}, {
+      offers: i.prices ? i.prices.map((p) => offer(p.price, p.size)) : offer(i.price)
+    }))
+  }))
+});
+
+const menuItemHtml = (i) => `                <li class="menu-item">
+                  <span class="menu-item__name">${esc(i.name)}</span>${i.price != null ? `<span class="menu-item__price">${money(i.price)}</span>` : ''}${i.d ? `
+                  <p class="menu-item__d">${esc(i.d)}</p>` : ''}${i.prices ? `
+                  <p class="menu-item__sizes">${i.prices.map((p) => `<span>${esc(p.size)} <b class="menu-item__price">${money(p.price)}</b></span>`).join(' ')}</p>` : ''}
+                </li>`;
+const menuBoardHtml = (b, tone, label) => `    <section class="section section--${tone}" id="${b.id}" aria-labelledby="${b.id}-h">
+      <div class="container">
+        <div class="menu-board reveal">
+          <div class="menu-board__head">
+            <div><span class="label" style="color:var(--terracotta);">${label}</span><h2 id="${b.id}-h">${esc(b.name)}</h2></div>
+            <a href="${b.pdf}" class="btn btn--outline" target="_blank" rel="noopener">Download PDF</a>
+          </div>
+          <div class="menu-board__sections">
+${b.sections.map((s) => `            <div class="menu-sec">
+              <h3>${esc(s.name)}</h3>${s.note ? `
+              <p class="menu-sec__note">${esc(s.note)}</p>` : ''}
+              <ul class="menu-items">
+${s.items.map(menuItemHtml).join('\n')}
+              </ul>
+            </div>`).join('\n')}
+          </div>
+        </div>
+      </div>
+    </section>`;
+
 pages.push(page({
   slug: 'menu',
   active: 'menu',
-  title: 'Menu | da Cecot, Edmonton — Lunch, Dinner, Kids & Dessert',
-  description: 'View da Cecot menus: lunch, dinner, drinks & dessert, kids, and gluten-free — plus the Ravioli Atelier, Friday & Saturday evenings on Whyte Avenue.',
+  title: 'Menu & Prices | da Cecot Fresh Pasta, Whyte Ave Edmonton',
+  description: `da Cecot menus with prices: fresh pasta from ${money(PASTA_FROM)}, Ravioli della Casa, Venetian cicchetti, Italian wine and espresso on Whyte Avenue, Edmonton.`,
   ogImage: IMG.pasta,
   schema: [
     breadcrumbSchema([{ slug: 'index', label: 'Home' }, { slug: 'menu', label: 'Menu' }]),
     faqSchema(menuFaqs)
-  ],
+  ].concat(MENU.boards.map(menuSchema)),
   body: `${breadcrumb([{ slug: 'index', label: 'Home' }, { slug: 'menu', label: 'Menu' }])}
 
     <section class="hero hero--page hero--dark hero--parallax" style="background-image:url('images/food/menu-hero.jpg');" aria-labelledby="menu-h1">
       <div class="hero__inner reveal">
         <span class="label">Eat With Us</span>
         <h1 id="menu-h1">Our Menu</h1>
-        <p>Fresh pasta, handmade ravioli, Italian comfort food, espresso, desserts, and family-style dining on Whyte Avenue.</p>
+        <p>Fresh pasta, handmade ravioli, Venetian cicchetti, Italian wine and espresso on Whyte Avenue.</p>
       </div>
     </section>
 
@@ -586,41 +654,33 @@ pages.push(page({
         <div class="text-center narrow reveal" style="margin-bottom:16px;">
           <span class="label" style="color:var(--terracotta);">Choose a Menu</span>
           <h2 id="choose-menu-h">Choose a menu.</h2>
-          <p>Our menus change with the seasons, our handmade production, and the ingredients available in our kitchen. ${MENUS_READY ? 'View the latest menu below.' : 'Our menus are being updated right now — they are on their way back to this page shortly.'}</p>
+          <p>Our menus change with the seasons, our handmade production, and the ingredients available in our kitchen. Every menu with prices is below, and each one downloads as a PDF.</p>
         </div>
         <div class="menu-promo__track menu-promo__track--lg reveal" aria-hidden="true" style="margin-bottom:38px;">
           <img class="menu-promo__bike" src="images/general/bike-logo.png" alt="" loading="lazy" decoding="async">
         </div>
         <div class="info-grid info-grid--compact reveal" data-stagger style="text-align:center;">
-${menuCards.map(m => `          <div style="display:flex; flex-direction:column; align-items:center; gap:8px; padding:20px 16px; background:var(--linen, #efe7d8); border-radius:12px;${m.ready ? '' : ' opacity:0.7;'}">
+${menuSlots.map((m) => `          <div class="menu-slot${m.board || m.href ? '' : ' menu-slot--soon'}">
             <h3>${m.name}</h3>
             <p style="flex:1;">${m.d}</p>
-            ${m.ready
-              ? `<a href="${m.file}" target="_blank" rel="noopener" class="btn btn--terra" style="margin-top:6px;">View ${m.name}</a>`
-              : `<span class="btn btn--outline" style="margin-top:6px; pointer-events:none; opacity:0.85;">Coming soon</span>`}
+            ${m.board
+              ? `<a href="#${m.board.id}" class="btn btn--terra">See the ${m.name}</a>`
+              : m.href
+                ? `<a href="${m.href}" class="btn btn--terra">${m.cta}</a>`
+                : `<span class="btn btn--outline" aria-disabled="true">Coming soon</span>`}
           </div>`).join('\n')}
         </div>
-        <p class="text-center reveal" style="margin-top:30px; opacity:0.7; font-size:0.9rem;">${MENUS_READY
-          ? 'Menus open in a new tab — pinch or zoom to read comfortably on mobile.'
-          : `Want to know what is on today? Call us at <a href="tel:${NAP.phoneHref}" style="color:var(--terracotta); font-weight:600;">${NAP.phone}</a> — we are happy to talk you through the kitchen.`}</p>
+        <p class="text-center reveal" style="margin-top:30px; opacity:0.7; font-size:0.9rem;">Want to know what is on today? Call us at <a href="tel:${NAP.phoneHref}" style="color:var(--terracotta); font-weight:600;">${NAP.phone}</a> — we are happy to talk you through the kitchen.</p>
       </div>
     </section>
 
-    <section class="section section--brown" aria-labelledby="atelier-h">
-      <div class="container">
-        <div class="two-col menu-row reveal">
-          <figure class="menu-photo zoom">${img('images/food/ravioli-atelier.jpg', 'Limited handmade Ravioli Atelier ravioli at da Cecot, Edmonton')}</figure>
-          <div class="menu-copy">
-            <span class="label">Signature</span>
-            <h2 id="atelier-h">Ravioli Atelier</h2>
-            <p style="font-size:0.85em; letter-spacing:0.06em; text-transform:uppercase; opacity:0.75; margin-bottom:12px;">Limited handmade ravioli · Friday &amp; Saturday evenings</p>
-            <p>Each week, we prepare a small selection of handmade ravioli inspired by regional Italian traditions, seasonal ingredients, and the creativity of our kitchen.</p>
-            <p>Available in limited quantities. Reservations recommended.</p>
-            <div class="btn-wrap"><a ${BOOK_ATTRS} class="btn btn--terra">Reserve a Table</a></div>
-          </div>
-        </div>
-      </div>
-    </section>
+${menuBoardHtml(MENU.pasta, 'linen', 'Handmade Daily')}
+
+${menuBoardHtml(MENU.appetizers, 'cream', 'To Start')}
+
+${menuBoardHtml(MENU.drinks, 'linen', 'From the Bar')}
+
+${menuBoardHtml(MENU.coffee, 'cream', 'Part of our Drinks Menu')}
 
     <section class="section section--linen" aria-labelledby="dishes-gallery-h">
       <div class="container">
@@ -637,7 +697,14 @@ ${menuCards.map(m => `          <div style="display:flex; flex-direction:column;
       </div>
     </section>
 
-    <section class="section section--cream" aria-labelledby="menu-cta-h">
+    <section class="section section--cream" aria-labelledby="menu-faq-h">
+      <div class="container">
+        <div class="text-center reveal" style="margin-bottom:40px;"><h2 id="menu-faq-h">Menu FAQ</h2></div>
+${faqBlock(menuFaqs)}
+      </div>
+    </section>
+
+    <section class="section section--linen" aria-labelledby="menu-cta-h">
       <div class="container text-center narrow reveal">
         <span class="label" style="color:var(--terracotta);">Save Your Spot</span>
         <h2 id="menu-cta-h">Come hungry. Leave family.</h2>

@@ -57,35 +57,77 @@ function pills(html) {
 }
 
 /* ---------------------------------------------------------------
-   menu.html — every menu reads "Coming soon", nothing links a PDF
+   menu.html — six named slots, menus as text with prices, PDFs real
    --------------------------------------------------------------- */
+const MENU = require('../.claude/menu-data');
+const escHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const money = (n) => '$' + (Number.isInteger(n) ? String(n) : n.toFixed(2));
+const ldBlocks = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
 
-test('the menu page links no PDF at all', () => {
-  assert.strictEqual(count(menu, 'href="menus/'), 0, 'a menu PDF is still linked on the page');
-  assert.strictEqual(count(menu, '.pdf'), 0, 'a .pdf reference survived somewhere on the page');
+test('the menu page shows the six menus Erika named, in her order', () => {
+  const names = [...menu.matchAll(/<div class="menu-slot[^"]*">\s*<h3>([^<]+)<\/h3>/g)].map((m) => m[1]);
+  assert.deepStrictEqual(names, ['Pasta Menu', 'Drinks Menu', 'Dessert Menu', 'Appetizer Menu', 'Food Menu', 'Holiday Menu']);
 });
 
-test('every menu card says Coming soon', () => {
-  // One card per grid tile. If a card ever links a PDF again, this pairing is
-  // what fails — deliberately: the copy below it would then be lying.
-  const cards = count(menu, 'background:var(--linen, #efe7d8)');
-  assert.ok(cards >= 6, 'expected the six menu cards, found ' + cards);
-  assert.strictEqual(count(menu, '>Coming soon</span>'), cards,
-    cards + ' menu cards but ' + count(menu, '>Coming soon</span>') + ' marked coming soon');
+test('every menu PDF the page links exists, and a coming-soon menu links nothing', () => {
+  const pdfs = [...menu.matchAll(/href="(menus\/[^"]+\.pdf)"/g)].map((m) => m[1]);
+  assert.ok(pdfs.length >= 4, 'expected the Pasta, Appetizer, Drinks and Coffee PDFs, found ' + pdfs.length);
+  pdfs.forEach((p) => assert.ok(fs.existsSync(path.join(ROOT, p)), p + ' is linked but not in /menus'));
+  const soon = menu.match(/<div class="menu-slot menu-slot--soon">[\s\S]*?<\/div>/g) || [];
+  assert.ok(soon.length >= 1, 'no coming-soon slot found');
+  soon.forEach((s) => {
+    assert.ok(!/href=/.test(s), 'a coming-soon menu links somewhere: ' + s.slice(0, 120));
+    assert.ok(s.includes('>Coming soon</span>'), 'a menu with nothing to show does not say Coming soon');
+  });
 });
 
-test('the page does not promise a menu it cannot open', () => {
-  assert.strictEqual(count(menu, 'View the latest menu below'), 0,
-    'the intro still tells guests to view a menu that is not there');
-  assert.strictEqual(count(menu, 'Menus open in a new tab'), 0,
-    'the footnote still describes opening a menu PDF');
+test('every price on the menu page is the price in menu-data.js', () => {
+  MENU.boards.forEach((b) => {
+    const m = new RegExp('<section class="section section--\\w+" id="' + b.id + '"[\\s\\S]*?</section>').exec(menu);
+    assert.ok(m, 'the ' + b.name + ' is not on the page');
+    const lis = m[0].match(/<li class="menu-item">[\s\S]*?<\/li>/g) || [];
+    const items = b.sections.flatMap((s) => s.items);
+    assert.strictEqual(lis.length, items.length, b.name + ': ' + items.length + ' items in the data, ' + lis.length + ' on the page');
+    items.forEach((it, n) => {
+      assert.ok(lis[n].includes('>' + escHtml(it.name) + '<'), b.name + ' item ' + n + ' should be ' + it.name);
+      const want = it.prices ? it.prices.map((p) => money(p.price)) : [money(it.price)];
+      const got = [...lis[n].matchAll(/class="menu-item__price">([^<]+)</g)].map((x) => x[1]);
+      assert.deepStrictEqual(got, want, it.name + ' shows ' + got.join('/') + ', data says ' + want.join('/'));
+    });
+  });
 });
 
-test('the FAQ answer Google reads is updated too', () => {
-  // This one is in the FAQPage JSON-LD as well as the accordion, so a stale
-  // answer keeps being served as a search result long after the page is fixed.
-  assert.strictEqual(count(menu, 'the latest menu opens instantly'), 0,
-    'the menu FAQ still claims a menu opens instantly');
+test('the schema.org Menu that search engines read carries the same items and prices', () => {
+  const menus = ldBlocks(menu).filter((s) => s['@type'] === 'Menu');
+  assert.strictEqual(menus.length, MENU.boards.length, 'expected one Menu block per board');
+  MENU.boards.forEach((b, i) => {
+    const flat = menus[i].hasMenuSection.flatMap((s) => s.hasMenuItem);
+    const items = b.sections.flatMap((s) => s.items);
+    assert.deepStrictEqual(flat.map((x) => x.name), items.map((x) => x.name), b.name + ' JSON-LD items differ');
+    flat.forEach((x, n) => {
+      const offers = [].concat(x.offers);
+      const want = items[n].prices ? items[n].prices.map((p) => p.price) : [items[n].price];
+      assert.deepStrictEqual(offers.map((o) => Number(o.price)), want, x.name + ' JSON-LD price differs');
+      offers.forEach((o) => assert.strictEqual(o.priceCurrency, 'CAD'));
+    });
+  });
+});
+
+test('the Ravioli Atelier is gone from the menu page', () => {
+  assert.strictEqual(count(menu, 'Atelier'), 0, 'menu.html still mentions the Ravioli Atelier');
+});
+
+test('the menu FAQ Google reads is also on the page for guests', () => {
+  const faq = ldBlocks(menu).find((s) => s['@type'] === 'FAQPage');
+  assert.ok(faq && faq.mainEntity.length >= 4, 'menu FAQPage JSON-LD missing or thin');
+  faq.mainEntity.forEach((q) => assert.ok(menu.includes('<button class="faq-q" aria-expanded="false">' + q.name + '</button>'),
+    'FAQ "' + q.name + '" is in the schema but not on the page'));
+  assert.strictEqual(count(menu, 'the latest menu opens instantly'), 0, 'the old FAQ answer survived');
+});
+
+test('the Holiday menu goes to the Christmas and New Year menus on Pasta & Market', () => {
+  assert.ok(/<h3>Holiday Menu<\/h3>[\s\S]{0,400}href="pasta-shop\.html#holidays"/.test(menu), 'Holiday Menu does not link pasta-shop.html#holidays');
+  assert.ok(/id="holidays"/.test(pastaShop), 'pasta-shop.html has no #holidays section to land on');
 });
 
 /* ---------------------------------------------------------------
@@ -481,6 +523,53 @@ test('Pasta & Market page is built from the site design, with its photos as file
   const srcs = [...html.matchAll(/(?:src="|url\(')(images\/market\/[^"')]+)/g)].map((m) => m[1]);
   assert.ok(srcs.length >= 20, 'expected the market photos as images/market files, found ' + srcs.length);
   srcs.forEach((s) => assert.ok(fs.existsSync(path.join(ROOT, s)), s + ' is referenced but missing'));
+});
+
+/* ---------------------------------------------------------------
+   Announcement banner (the December Pasta & Market banner). Checked against
+   content.json as Erika's admin leaves it, so turning it off never fails here;
+   while it has an end date, a build dated after that day must leave it out.
+   --------------------------------------------------------------- */
+const announceOn = content.bool('announcementEnabled') && String(content.get('announcementText') || '').trim();
+const announceUntil = String(content.get('announcementUntil') || '').trim();
+
+test('the announcement banner is on every page, and an own-site link stays in the tab', () => {
+  if (!announceOn) return;
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Edmonton', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  if (announceUntil && today > announceUntil) return;
+  EVERY_PAGE.forEach((f) => {
+    const m = /<div class="site-banner" id="site-announcement"[^>]*>([\s\S]*?)<\/div>/.exec(read(f));
+    assert.ok(m, f + ' has no announcement banner although it is switched on');
+    if (announceUntil) assert.ok(m[0].includes('data-until="' + announceUntil + '"'), f + ': banner lost its end date, so main.js cannot take it down');
+    const a = /<a href="([^"]+)"([^>]*)>/.exec(m[1]);
+    if (a && !/^https?:/i.test(a[1])) {
+      assert.ok(fs.existsSync(path.join(ROOT, a[1].split('#')[0])), f + ': banner links ' + a[1] + ', which does not exist');
+      assert.ok(!/target=/.test(a[2]), f + ': a link to our own page opens a new tab');
+    }
+  });
+});
+
+test('a build dated after the banner end date leaves the banner out', () => {
+  if (!announceOn || !announceUntil) return;
+  const [y, mo, d] = announceUntil.split('-').map(Number);
+  const os = require('os');
+  // Build the site with the clock set to 1 PM Edmonton on a given day.
+  const builtOn = (dayOffset) => {
+    const when = Date.UTC(y, mo - 1, d + dayOffset, 20);
+    const pre = path.join(os.tmpdir(), 'dacecot-clock-' + process.pid + '.js');
+    fs.writeFileSync(pre, 'const R=Date,T=' + when + ';global.Date=class extends R{constructor(...a){a.length?super(...a):super(T)}static now(){return T}};');
+    try {
+      execFileSync(process.execPath, ['-r', pre, path.join('.claude', 'build.js')], { cwd: ROOT, stdio: 'pipe' });
+      return read('index.html');
+    } finally { fs.unlinkSync(pre); }
+  };
+  try {
+    assert.ok(/id="site-announcement"/.test(builtOn(0)), 'a build ON the last day already dropped the banner');
+    assert.ok(!/id="site-announcement"/.test(builtOn(1)), 'a build the day after ' + announceUntil + ' still shows the banner');
+  } finally {
+    // Put the real, today-dated pages back.
+    execFileSync(process.execPath, [path.join('.claude', 'build.js')], { cwd: ROOT, stdio: 'pipe' });
+  }
 });
 
 if (failures.length) {

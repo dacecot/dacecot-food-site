@@ -2,6 +2,9 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "node .claude/build.js",
   "outputDirectory": ".",
+  "functions": {
+    "api/admin/upload.js": { "maxDuration": 60 }
+  },
   "crons": [
     { "path": "/api/cron/reminders", "schedule": "0 16 * * *" }
   ],

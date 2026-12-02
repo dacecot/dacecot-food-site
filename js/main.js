@@ -441,6 +441,12 @@
         var until = el.getAttribute('data-show-until');
         if (/^\d{4}-\d{2}-\d{2}$/.test(until) && today > until && el.parentNode) el.parentNode.removeChild(el);
       });
+      // ...and text that starts on a date (the Monthly Specialty Menu card's
+      // next window): shown from Edmonton's that day, hidden before it.
+      [].slice.call(document.querySelectorAll('[data-show-from]')).forEach(function (el) {
+        var from = el.getAttribute('data-show-from');
+        if (/^\d{4}-\d{2}-\d{2}$/.test(from)) el.hidden = today < from;
+      });
       // Drop-in runs only on dates Erika lists; once every listed date has
       // passed, swap the form for the "new dates coming soon" line.
       var dropBooking = document.querySelector('[data-dropin-booking]');

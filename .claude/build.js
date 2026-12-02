@@ -72,6 +72,7 @@ const EXPERIENCE_PAGES = [
   { slug: 'experiences',           label: 'Experiences Overview' },
   { slug: 'sunday-pasta-classes',  label: 'Pasta Classes' },
   { slug: 'private-events',        label: 'Private Events' },
+  { slug: 'events',                label: 'Seasonal Events' },
 ];
 
 const MENU_PAGES = [
@@ -212,12 +213,51 @@ function footer() {
   <script src="js/main.js?v=${VERSION}"></script>`;
 }
 
-/* Erika's Pasta & Market page, with its hours line filled from the CMS
-   (market set) instead of typed into the HTML. */
+/* Erika's Pasta & Market page. Two slots are filled here, never typed into
+   the HTML:
+   - {{MARKET_HOURS}}: the market hours day by day in two columns (Haruun,
+     2026-12-01: one line was confusing). Open days first in week order, closed
+     days last, four on the left — today: Mon, Tue, Thu, Fri | Sat, Sun, Wed —
+     with the market note under the right column.
+   - {{HOLIDAY_MENUS}}: the Christmas and New Year's menus drawn as text in
+     Erika's design, from .claude/holiday-menu-data.js. */
+const HOLIDAY = require('./holiday-menu-data');
+function marketHoursHtml() {
+  const rows = hours.displayRows(content, 'market');
+  const sorted = rows.filter((r) => r[1] !== 'Closed').concat(rows.filter((r) => r[1] === 'Closed'));
+  const table = (rs, cap) => '<table><caption class="sr-only">' + cap + '</caption>' + rs.map((r) => `<tr><th scope="row">${r[0]}</th><td>${r[1]}</td></tr>`).join('') + '</table>';
+  const left = sorted.slice(0, 4), right = sorted.slice(4);
+  return `<div class="market-hours__cols">${table(left, 'Pasta &amp; Market hours')}<div>${table(right, 'Pasta &amp; Market hours, continued')}${MARKET_NOTE ? `<p class="market-hours__note">${MARKET_NOTE}</p>` : ''}</div></div>`;
+}
+function holidaySheetHtml(m, page, i) {
+  const e = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const of = m.pages.length > 1 ? `, page ${i + 1} of ${m.pages.length}` : '';
+  return `<article class="hsheet hsheet--${m.id}" aria-label="${e(m.title)} menu${of}">
+        <p class="hsheet__brand"><span>Pastificio</span><span>da Cecot</span><span>Edmonton</span></p>
+        <h3 class="hsheet__title">${e(m.title)}<span class="hsheet__script">${e(page.script)}</span></h3>
+        <p class="hsheet__kind">Take-home pre-order menu</p>
+        <p class="hsheet__how">Finish at home following the preparation directions.</p>
+        ${page.sections.map((s) => `<h4>${e(s.name)}</h4>
+        <ul>${s.items.map((it) => `<li class="hsheet__item"><span class="hsheet__name">${e(it.name)}</span><span class="hsheet__price">${e(HOLIDAY.priceLabel(it))}</span>${it.desc ? `<span class="hsheet__desc">${e(it.desc)}</span>` : ''}</li>`).join('')}</ul>`).join('\n        ')}${page.groupNote ? `
+        <div class="hsheet__group"><p class="hsheet__group-q">Ordering for a larger group?</p><p>Email <a href="mailto:info@dacecotfood.com">info@dacecotfood.com</a> or call <a href="tel:+18258884218">(825) 888-4218</a></p><p class="hsheet__small">Ask about larger lasagna pans and larger portions of our secondi.</p></div>` : ''}
+        <footer class="hsheet__foot"><p>${m.footer.map(e).join(' &nbsp;•&nbsp; ')}</p><p><a href="mailto:info@dacecotfood.com">info@dacecotfood.com</a></p></footer>
+      </article>`;
+}
+function holidayMenusHtml() {
+  const tabs = HOLIDAY.menus.map((m, i) => `<button type="button" role="tab" id="ht-${m.id}" aria-controls="hm-${m.id}" aria-selected="${i === 0}"${i ? ' tabindex="-1"' : ''}>${m.title} menu<small>${m.footer[m.footer.length - 1].replace(/^Pickup /, 'pickup ')}</small></button>`).join('');
+  return `    <div class="holiday-tabs" role="tablist" aria-label="Holiday menus" hidden>${tabs}</div>
+${HOLIDAY.menus.map((m) => `    <div class="holiday-panel" id="hm-${m.id}" role="tabpanel" aria-labelledby="ht-${m.id}">
+      <div class="hsheets hsheets--${m.pages.length}">
+      ${m.pages.map((p, i) => holidaySheetHtml(m, p, i)).join('\n      ')}
+      </div>
+    </div>`).join('\n')}`;
+}
 function marketContent() {
   const html = fs.readFileSync(path.join(ROOT, '.claude', 'market-content.html'), 'utf8');
-  if (html.indexOf('{{MARKET_HOURS}}') < 0) throw new Error('.claude/market-content.html lost its {{MARKET_HOURS}} slot');
-  return html.split('{{MARKET_HOURS}}').join(MARKET_SUMMARY + '.' + (MARKET_NOTE ? ' ' + MARKET_NOTE : ''));
+  ['{{MARKET_HOURS}}', '{{HOLIDAY_MENUS}}'].forEach((slot) => {
+    if (html.indexOf(slot) < 0) throw new Error('.claude/market-content.html lost its ' + slot + ' slot');
+  });
+  return html.split('{{MARKET_HOURS}}').join(marketHoursHtml()).split('{{HOLIDAY_MENUS}}').join(holidayMenusHtml());
 }
 
 /* ---- opening hours — single source of truth (CMS-editable) ---- */
@@ -580,29 +620,35 @@ pages.push(page({
 }));
 
 /* ---------- MENU ---------- */
-/* Menu slots, named the way Erika asked (2026-12-01): Pasta, Drinks,
-   Dessert, Appetizer, Food, Holiday — with Coffee split out of Drinks into
-   its own card (Haruun, same day). A slot with `board` is printed on this
-   page as text with prices (from .claude/menu-data.js, which also feeds the
-   schema.org Menu JSON-LD) and offers its PDF from /menus. A slot with `href`
-   links elsewhere. A slot with neither reads "Coming soon" and links nothing.
-   To bring Dessert or Food online: add its board to menu-data.js, drop the PDF
+/* Menu slots, named the way Erika asked (2026-12-01): Pasta, Drinks, Coffee,
+   Monthly Specialty, Appetizer, Food. Coffee split out of Drinks (Haruun, same
+   day); the Dessert card is gone for now and the Monthly Specialty Menu (was
+   "Holiday Menu") sits in its place (Haruun, same day) — desserts are on the
+   Food menu. A slot with `board` is printed on this page as text with prices
+   (from .claude/menu-data.js, which also feeds the schema.org Menu JSON-LD) and
+   offers its PDF from /menus. A slot with `href` links elsewhere. A slot with
+   neither reads "Coming soon" and links nothing. The specialty slot comes from
+   lib/cms/specialty.js: the PDF Erika uploads in the site manager.
+   To bring a new menu online: add its board to menu-data.js, drop the PDF
    in /menus, point the slot at it. test/build-output.test.js checks every PDF
    linked exists, every price on the page matches the data, and that a
    coming-soon slot links nothing. */
 const MENU = require('./menu-data');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const money = (n) => '$' + (Number.isInteger(n) ? String(n) : n.toFixed(2));
+const SPECIALTY = require('../lib/cms/specialty');
 const menuSlots = [
   { name: 'Pasta Menu', d: 'Fresh pasta with your choice of sauce, Ravioli della Casa, Sunday specials and lunch combos.', board: MENU.pasta },
   { name: 'Drinks Menu', d: 'Spritzes, Italian wine by the glass or bottle, grappa and digestivi.', board: MENU.drinks },
   { name: 'Coffee Menu', d: 'Espresso, cappuccino, Italian hot chocolate and affogato, plus a moka pot to share.', board: MENU.coffee },
-  { name: 'Dessert Menu', d: 'Panna cotta, tiramisù, gelato coppe and sorbetto.' },
+  { name: 'Monthly Specialty Menu', windows: SPECIALTY.windows(content.get, BUILD_TODAY) },
   { name: 'Appetizer Menu', d: 'Venetian cicchetti, a Friulian charcuterie board and burrata to share.', board: MENU.appetizers },
-  { name: 'Food Menu', d: 'The rest of our kitchen, beyond pasta.' },
-  { name: 'Holiday Menu', d: 'Christmas and New Year’s take-home menus from Pasta &amp; Market. Order by December 18.', href: 'pasta-shop.html#holidays', cta: 'See holiday menus' }
+  { name: 'Food Menu', d: 'Secondi, 12-inch pizza, sides and salads, desserts, gelato and coppe.', board: MENU.food }
 ];
-const MENUS_READY = menuSlots.some((m) => m.board || m.href);
+// Still linking the holiday menus on the day of the build? The FAQ line about
+// them carries its own end date (data-show-until), so a page built in December
+// drops it on Jan 1 and the JSON-LD names the date it stops being true.
+const MENU_SPECIAL_DEC = SPECIALTY.slot(content.get, BUILD_TODAY).key === 'holiday';
 MENU.boards.forEach((b) => {
   if (!fs.existsSync(path.join(ROOT, b.pdf))) throw new Error('menu page links ' + b.pdf + ' but the file is missing');
 });
@@ -616,8 +662,10 @@ const WINE_FROM = Math.min(...MENU.drinks.sections.filter((s) => /wine/i.test(s.
   .flatMap((s) => s.items).flatMap((i) => i.prices || []).filter((p) => p.size === '5 oz').map((p) => p.price));
 const slotNames = (pred) => menuSlots.filter(pred).map((m) => m.name.replace(' Menu', '')).join(', ').replace(/, ([^,]*)$/, ' and $1');
 
+const SPECIAL_DEC_A = ' — through December 31, 2026, our Christmas and New Year’s take-home menus on the Pasta &amp; Market page';
 const menuFaqs = [
-  { q: 'Where can I see the current da Cecot menus?', a: `Right on our menu page. The ${slotNames((m) => m.board)} menus are listed there in full with prices, and each one has a PDF to download. Our Christmas and New Year’s take-home menus are on the Pasta &amp; Market page. ${slotNames((m) => !m.board && !m.href)} menus are coming soon. Menus change with the seasons and our handmade production.` },
+  { q: 'Where can I see the current da Cecot menus?', a: `Right on our menu page. The ${slotNames((m) => m.board)} menus are listed there in full with prices, and each one has a PDF to download. There is also a specialty menu that changes every month${MENU_SPECIAL_DEC ? SPECIAL_DEC_A : ''}. Menus change with the seasons and our handmade production.`,
+    html: `Right on our menu page. The ${slotNames((m) => m.board)} menus are listed there in full with prices, and each one has a PDF to download. There is also a specialty menu that changes every month${MENU_SPECIAL_DEC ? '<span data-show-until="' + SPECIALTY.HOLIDAY_UNTIL + '">' + SPECIAL_DEC_A + '</span>' : ''}. Menus change with the seasons and our handmade production.` },
   { q: 'How much does pasta cost at da Cecot?', a: `Fresh pasta with your choice of sauce is ${money(PASTA_FROM)} to ${money(PASTA_TO)}: Plasé tomato sauce is ${money(priceOf(MENU.pasta, 'Choose your sauce', 'Plasé'))}, and the Roman classics (Amatriciana, Carbonara and Gricia) are ${money(priceOf(MENU.pasta, 'Choose your sauce', 'Carbonara'))}. At lunch, from 11:30 AM to 3 PM, pasta with a side is ${money(priceOf(MENU.pasta, 'Lunch', 'Pasta + Side'))}, or ${money(priceOf(MENU.pasta, 'Lunch', 'Pasta + Side + Protein'))} with a protein.` },
   { q: 'What is Ravioli della Casa?', a: `Seven large handmade ravioli, with a filling that changes — ask your server for today’s. Choose butter and sage or Plasé (${money(priceOf(MENU.pasta, 'Ravioli della Casa', 'Butter and Sage'))}), Salsa al Baffo or stracciatella and pesto (${money(priceOf(MENU.pasta, 'Ravioli della Casa', 'Salsa al Baffo'))}), or Ragù alla Bolognese (${money(priceOf(MENU.pasta, 'Ravioli della Casa', 'Ragù alla Bolognese'))}).` },
   { q: 'What wine does da Cecot pour?', a: `Italian wine from Friuli-Venezia Giulia and the Veneto — Pinot Grigio, Prosecco, Merlot, Cabernet Sauvignon and Schioppettino — by the 5 oz glass from ${money(WINE_FROM)}, by the 9 oz glass, the 500 mL carafe or the bottle. Spritzes are ${money(priceOf(MENU.drinks, 'Aperitif', 'Padova Spritz'))} and come with chips.` },
@@ -648,7 +696,7 @@ const menuSchema = (b) => ({
    look-alikes Noto Serif Display (condensed), Inter and Sacramento, loaded on
    this page only (MENU_FONTS). */
 const menuNum = (n) => Number.isInteger(n) ? String(n) : n.toFixed(2);
-const MENU_SCRIPT_TEXT = encodeURIComponent('Menu Pasta, People and Community da Cecot');
+const MENU_SCRIPT_TEXT = encodeURIComponent('Menu Pasta, People and Community da Cecot 12"');
 const MENU_FONTS = `  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+Display:wdth,wght@62.5..100,600..800&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sacramento&display=swap&text=${MENU_SCRIPT_TEXT}">
 `;
@@ -726,14 +774,17 @@ pages.push(page({
           <img class="menu-promo__bike" src="images/general/bike-logo.png" alt="" loading="lazy" decoding="async">
         </div>
         <div class="info-grid info-grid--compact reveal" data-stagger style="text-align:center;">
-${menuSlots.map((m) => `          <div class="menu-slot${m.board || m.href ? '' : ' menu-slot--soon'}">
+${menuSlots.map((m) => `          <div class="menu-slot">
             <h3>${m.name}</h3>
-            <p style="flex:1;">${m.d}</p>
-            ${m.board
-              ? `<a href="#${m.board.id}" class="btn btn--terra">See the ${m.name}</a>`
-              : m.href
-                ? `<a href="${m.href}" class="btn btn--terra">${m.cta}</a>`
+${m.board
+  ? `            <p style="flex:1;">${m.d}</p>
+            <a href="#${m.board.id}" class="btn btn--terra">See the ${m.name}</a>`
+  : m.windows.map((w, i) => `            <div class="menu-slot__v${w.soon ? ' menu-slot__v--soon' : ''}" data-window="${w.key}"${w.from ? ` data-show-from="${w.from}"` : ''}${w.until ? ` data-show-until="${w.until}"` : ''}${i ? ' hidden' : ''}>
+              <p style="flex:1;">${w.d}</p>
+              ${w.href
+                ? `<a href="${w.href}" class="btn btn--terra"${w.newTab ? ' target="_blank" rel="noopener"' : ''}>${w.cta}</a>`
                 : `<span class="btn btn--outline" aria-disabled="true">Coming soon</span>`}
+            </div>`).join('\n')}
           </div>`).join('\n')}
         </div>
         <p class="text-center reveal" style="margin-top:30px; opacity:0.7; font-size:0.9rem;">Want to know what is on today? Call us at <a href="tel:${NAP.phoneHref}" style="color:var(--terracotta); font-weight:600;">${NAP.phone}</a> — we are happy to talk you through the kitchen.</p>
@@ -742,11 +793,13 @@ ${menuSlots.map((m) => `          <div class="menu-slot${m.board || m.href ? '' 
 
 ${menuBoardHtml(MENU.pasta, 'linen')}
 
-${menuBoardHtml(MENU.appetizers, 'cream')}
+${menuBoardHtml(MENU.food, 'cream')}
 
-${menuBoardHtml(MENU.drinks, 'linen')}
+${menuBoardHtml(MENU.appetizers, 'linen')}
 
-${menuBoardHtml(MENU.coffee, 'cream')}
+${menuBoardHtml(MENU.drinks, 'cream')}
+
+${menuBoardHtml(MENU.coffee, 'linen')}
 
     <section class="section section--linen" aria-labelledby="dishes-gallery-h">
       <div class="container">

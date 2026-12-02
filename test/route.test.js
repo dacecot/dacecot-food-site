@@ -61,6 +61,17 @@ test('Visit Us messages about catering, private events, classes or wholesale go 
   });
 });
 
+test('school pasta inquiries go to inquiries@, filed as an inquiry with no price — never as a Sunday booking', () => {
+  const data = oneForm('sunday-pasta-classes.html', /^School Pasta Inquiry/);
+  assert.strictEqual(inboxFor(data, STORE), INQUIRIES, 'the school form would go to ' + STORE);
+  const sub = require('../lib/orders/submission');
+  assert.strictEqual(sub.detectType(data._subject, data), 'contact', 'the school form would be filed as ' + sub.detectType(data._subject, data));
+  const rec = sub.normalize(Object.assign({}, data, { school: 'Ritchie School', grades: 'Grade 5', students: '24' }));
+  assert.strictEqual(rec.amount_cents, null, 'a school inquiry was priced');
+  assert.strictEqual(rec.details.school, 'Ritchie School', 'the admin would not see which school asked');
+  assert.strictEqual(rec.details.students, '24');
+});
+test('the Natale form on the Seasonal Events page goes to inquiries@', () => toInquiries('events.html', /^Natale da Cecot registration$/));
 test('Natale registrations still go to inquiries@', () => {
   assert.strictEqual(inboxFor({ _subject: 'Natale da Cecot registration' }, STORE), INQUIRIES);
 });

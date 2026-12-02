@@ -146,7 +146,49 @@ const coffee = {
   ]
 };
 
-// Board order on the page.
-const boards = [pasta, appetizers, drinks, coffee];
+// Erika's "Food Menu.pdf" (email "Re: da cecot menu", 2026-12-01). Left column
+// Secondi / Sides & Salads / Le Coppe, right column Pizza / Desserts / Gelato,
+// as on the PDF. Two typos fixed: "Parmiggiano" and a stray comma after "mint".
+const food = {
+  id: 'food',
+  name: 'Food Menu',
+  title: 'Food',
+  split: 3,
+  pdf: 'menus/food-menu.pdf',
+  sections: [
+    { name: 'Secondi', items: [
+      { name: 'Pollo Arrosto', d: 'Herb-roasted chicken, served with a side.', price: 24 },
+      { name: 'Polpette al Sugo', d: 'Alberta beef meatballs in tomato sauce, served with a side.', price: 24 },
+      { name: 'Salsiccia', d: 'Italian sausage, served with a side.', price: 26 }
+    ] },
+    { name: 'Sides & Salads', items: [
+      { name: 'Insalata dell’Orto', d: 'Small seasonal salad with EVOO and balsamic vinegar.', price: 9 },
+      { name: 'Verdure alla Griglia', d: 'Grilled seasonal vegetables.', price: 12 }
+    ] },
+    { name: 'Le Coppe', head: 'Le Coppe', script: 'da Cecot', items: [
+      { name: 'Coppa Aurelia', d: 'Amaretto and vanilla gelato, amaretti and caramel.', price: 11.95 },
+      { name: 'Coppa Moka', d: 'Coffee gelato with espresso shot.', price: 11.95 },
+      { name: 'Coppa Sole', d: 'Mango and lemon sorbet, EVOO and mint.', price: 11.95 }
+    ] },
+    { name: 'Pizza', head: 'Pizza', script: '12"', items: [
+      { name: 'Margherita', d: 'Tomato sauce, fiordilatte mozzarella and basil.', price: 18 },
+      { name: 'Soppressata', d: 'Tomato sauce, fiordilatte mozzarella and soppressata.', price: 22 },
+      { name: 'Parma', d: 'Tomato sauce, fiordilatte mozzarella, prosciutto di Parma, arugula.', price: 26 },
+      { name: '4 Formaggi', d: 'Parmigiano cream, mozzarella and gorgonzola cheese.', price: 26 }
+    ] },
+    { name: 'Desserts', items: [
+      { name: 'Panna Cotta', d: 'Vanilla, strawberries, coulis and mint.', price: 9 },
+      { name: 'Tiramisù Cake', d: 'Ideal to share.', price: 12 }
+    ] },
+    { name: 'Gelato', note: 'Ask the server for the flavour availability.', items: [
+      { name: '1 Scoop', price: 5.95 },
+      { name: '2 Scoops', price: 8.95 },
+      { name: '3 Scoops', price: 11 }
+    ] }
+  ]
+};
 
-module.exports = { boards, pasta, appetizers, drinks, coffee, WINE_SIZES };
+// Board order on the page.
+const boards = [pasta, food, appetizers, drinks, coffee];
+
+module.exports = { boards, pasta, food, appetizers, drinks, coffee, WINE_SIZES };

@@ -65,19 +65,22 @@ const money = (n) => '$' + (Number.isInteger(n) ? String(n) : n.toFixed(2));
 const EVERY_PAGE_FOR_CLAIMS = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'));
 const ldBlocks = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
 
-// Erika's six (2026-12-01), with Coffee split out of Drinks into its own card
-// (Haruun, 2026-12-01: "two cards for drinks and one for coffee").
+// Erika's slots (2026-12-01), with Coffee split out of Drinks into its own card
+// (Haruun, 2026-12-01: "two cards for drinks and one for coffee"). Dessert is
+// gone for now and the Monthly Specialty Menu (was "Holiday Menu") took its place.
 test('the menu page shows the menus Erika named, in her order, with Coffee its own card', () => {
   const names = [...menu.matchAll(/<div class="menu-slot[^"]*">\s*<h3>([^<]+)<\/h3>/g)].map((m) => m[1]);
-  assert.deepStrictEqual(names, ['Pasta Menu', 'Drinks Menu', 'Coffee Menu', 'Dessert Menu', 'Appetizer Menu', 'Food Menu', 'Holiday Menu']);
+  assert.deepStrictEqual(names, ['Pasta Menu', 'Drinks Menu', 'Coffee Menu', 'Monthly Specialty Menu', 'Appetizer Menu', 'Food Menu']);
 });
 
 test('every menu PDF the page links exists, and a coming-soon menu links nothing', () => {
   const pdfs = [...menu.matchAll(/href="(menus\/[^"]+\.pdf)"/g)].map((m) => m[1]);
-  assert.ok(pdfs.length >= 4, 'expected the Pasta, Appetizer, Drinks and Coffee PDFs, found ' + pdfs.length);
+  MENU.boards.forEach((b) => assert.ok(pdfs.includes(b.pdf), 'the ' + b.name + ' PDF (' + b.pdf + ') is not linked'));
+  assert.ok(pdfs.includes('menus/food-menu.pdf'), 'the Food menu PDF is not linked');
   pdfs.forEach((p) => assert.ok(fs.existsSync(path.join(ROOT, p)), p + ' is linked but not in /menus'));
-  const soon = menu.match(/<div class="menu-slot menu-slot--soon">[\s\S]*?<\/div>/g) || [];
-  assert.ok(soon.length >= 1, 'no coming-soon slot found');
+  // Nothing is coming soon in December (the specialty slot shows the holiday
+  // menus); from January with no upload it is: test/specialty.test.js covers that.
+  const soon = menu.match(/<div class="menu-slot__v menu-slot__v--soon"[\s\S]*?<\/div>/g) || [];
   soon.forEach((s) => {
     assert.ok(!/href=/.test(s), 'a coming-soon menu links somewhere: ' + s.slice(0, 120));
     assert.ok(s.includes('>Coming soon</span>'), 'a menu with nothing to show does not say Coming soon');
@@ -132,9 +135,52 @@ test('the menu FAQ Google reads is also on the page for guests', () => {
   assert.strictEqual(count(menu, 'the latest menu opens instantly'), 0, 'the old FAQ answer survived');
 });
 
-test('the Holiday menu goes to the Christmas and New Year menus on Pasta & Market', () => {
-  assert.ok(/<h3>Holiday Menu<\/h3>[\s\S]{0,400}href="pasta-shop\.html#holidays"/.test(menu), 'Holiday Menu does not link pasta-shop.html#holidays');
+/* The page only rebuilds on a push or a save, so a card built in December
+   must still change on Jan 1 by itself (audit 2026-12-01: it did not). Run the
+   REAL main.js date code over the card's windows on a few days and check the
+   one left showing is what lib/cms/specialty.js says that day should show. */
+const SPECIALTY = require('../lib/cms/specialty');
+const BUILD_DAY = require('../lib/orders/reservations').todayISO();
+function specialtyCardOn(day) {
+  const card = /<h3>Monthly Specialty Menu<\/h3>([\s\S]*?)\n          <\/div>/.exec(menu)[1];
+  const els = [...card.matchAll(/<div class="menu-slot__v[^"]*"([^>]*)>([\s\S]*?)<\/div>/g)].map((m) => {
+    const attr = (n) => (new RegExp(n + '="([^"]*)"').exec(m[1]) || [])[1] || null;
+    const el = { body: m[2], hidden: / hidden(?=\s|$)/.test(m[1]), removed: false, getAttribute: attr };
+    el.parentNode = { removeChild: () => { el.removed = true; } };
+    return el;
+  });
+  const js = read('js/main.js');
+  const from = js.indexOf("[].slice.call(document.querySelectorAll('[data-show-until]'))");
+  const to = js.indexOf('// Drop-in runs only on dates Erika lists');
+  assert.ok(from > 0 && to > from, 'the date code in main.js moved; update this test');
+  const document = { querySelectorAll: (sel) => els.filter((e) => e.getAttribute(sel.slice(1, -1)) !== null) };
+  new Function('document', 'today', js.slice(from, to))(document, day);
+  return els.filter((e) => !e.removed && !e.hidden);
+}
+
+test('in December the Monthly Specialty Menu goes to the Christmas and New Year menus on Pasta & Market', () => {
+  assert.strictEqual(count(menu, 'Dessert Menu'), 0, 'the Dessert card is back');
   assert.ok(/id="holidays"/.test(pastaShop), 'pasta-shop.html has no #holidays section to land on');
+  if (content.get('specialtyMenuPdf') || BUILD_DAY > SPECIALTY.HOLIDAY_UNTIL) return;
+  const shown = specialtyCardOn(BUILD_DAY);
+  assert.ok(shown.length === 1 && shown[0].body.includes('href="pasta-shop.html#holidays"'), 'Monthly Specialty Menu does not link pasta-shop.html#holidays');
+});
+
+test('the specialty card shows the right window each day without a rebuild (holiday menus, then coming soon from Jan 1)', () => {
+  const days = [BUILD_DAY, '2026-12-31', '2027-01-01', '2027-01-31', '2027-02-01', '2027-06-15'].filter((d) => d >= BUILD_DAY);
+  days.forEach((day) => {
+    const shown = specialtyCardOn(day);
+    assert.strictEqual(shown.length, 1, day + ': ' + shown.length + ' specialty windows showing');
+    const want = SPECIALTY.slot(content.get, day);
+    assert.strictEqual(shown[0].getAttribute('data-window'), want.key, day + ': the card shows ' + shown[0].getAttribute('data-window') + ', should be ' + want.key);
+    if (want.href) assert.ok(shown[0].body.includes('href="' + want.href + '"'), day + ': the card does not link ' + want.href);
+    else assert.ok(shown[0].body.includes('>Coming soon</span>') && !/href=/.test(shown[0].body), day + ': coming soon is not shown, or links somewhere');
+  });
+  if (!content.get('specialtyMenuPdf') && BUILD_DAY <= SPECIALTY.HOLIDAY_UNTIL) {
+    assert.strictEqual(specialtyCardOn('2027-01-01')[0].getAttribute('data-window'), 'soon', 'on Jan 1 with no upload the card still points at the holiday menus');
+  }
+  // The FAQ line about the holiday menus ends itself too, and says when.
+  if (BUILD_DAY <= SPECIALTY.HOLIDAY_UNTIL) assert.ok(menu.includes('<span data-show-until="' + SPECIALTY.HOLIDAY_UNTIL + '"> — through December 31, 2026'), 'the FAQ holiday line has no end date on the page');
 });
 
 /* ---------------------------------------------------------------
@@ -728,16 +774,151 @@ test('Google gets the restaurant hours on the Restaurant and the market hours on
   });
 });
 
+/* Pasta & Market holiday menus: Erika's Christmas and New Year's pages drawn
+   as text (Haruun, 2026-12-01), every name and price from holiday-menu-data.js,
+   placed right after "Fresh pasta, Thursday to Sunday". */
+test('the holiday menus on Pasta & Market print every dish and price from the data, in order', () => {
+  const HOL = require('../.claude/holiday-menu-data');
+  const shop = read('pasta-shop.html');
+  HOL.menus.forEach((m) => {
+    const at = shop.indexOf('id="hm-' + m.id + '"');
+    assert.ok(at > -1, 'no ' + m.title + ' menu panel');
+    const panel = shop.slice(at, shop.indexOf('</div>\n    </div>', at));
+    const lis = [...panel.matchAll(/<li class="hsheet__item"><span class="hsheet__name">([^<]+)<\/span><span class="hsheet__price">([^<]+)<\/span>/g)].map((x) => [x[1], x[2]]);
+    const want = m.pages.flatMap((p) => p.sections.flatMap((s) => s.items)).map((it) => [escHtml(it.name).replace(/&quot;/g, '"'), escHtml(HOL.priceLabel(it))]);
+    assert.deepStrictEqual(lis, want, m.title + ' menu differs from the data');
+    m.footer.forEach((f) => assert.ok(panel.includes(f), m.title + ' footer lost "' + f + '"'));
+  });
+  assert.ok(!/proposed prices/i.test(shop), 'the page still says "Proposed prices"');
+  assert.ok(!/<dialog/.test(shop), 'the old picture pop-ups are back');
+});
+
+test('the holiday menus sit right after the fresh-pasta section, and no market title is in capitals', () => {
+  const shop = read('pasta-shop.html');
+  const avail = shop.indexOf('id="avail-h"'), hol = shop.indexOf('id="holidays"'), dough = shop.indexOf('id="dough-h"');
+  assert.ok(avail > -1 && avail < hol && hol < dough, 'expected availability → holidays → doughs');
+  const body = shop.slice(shop.indexOf('<div class="mercato">'), shop.indexOf('<footer'));
+  const caps = [...body.matchAll(/<(h\d|strong|summary|li|p|span)[^>]*>([^<]*[A-Z]{4,}[^<]*)</g)].map((x) => x[2]).filter((t) => !/^(CAD|EVOO)$/.test(t.trim()));
+  assert.deepStrictEqual(caps, [], 'all-capitals text on the market page');
+  assert.ok(/background-image:url\('images\/market\/pasta-market-products\.webp'\)/.test(shop), 'hero is not the packaged fresh pasta photo');
+});
+
 test('the homepage and the Pasta & Market page print the market hours from the data, not old typed text', () => {
   const summary = hours.summary(content, 'market');
   assert.ok(summary.length > 10);
   assert.ok(read('index.html').includes('<strong>' + summary + '</strong>'), 'homepage market block');
   const shop = read('pasta-shop.html');
-  assert.ok(/<p class="market-hours">([^<]*)<\/p>/.exec(shop)[1].startsWith(summary), 'Pasta & Market hero line');
+  // The market page lists the days one by one in two columns (Haruun, 2026-12-01).
+  const heroAt = shop.indexOf('id="hours-market-hero"');
+  assert.ok(heroAt > -1, 'no #hours-market-hero on the Pasta & Market page');
+  const hero = shop.slice(heroAt, shop.indexOf('class="market-hours__open"', heroAt));
+  const rows = [...hero.matchAll(/<tr><th scope="row">([^<]+)<\/th><td>([^<]+)<\/td><\/tr>/g)].map((m) => m[1] + ' ' + m[2]);
+  assert.deepStrictEqual([...rows].sort(), [...expectRows('market')].sort(), 'Pasta & Market hero hours');
+  assert.strictEqual(rows[rows.length - 1].endsWith('Closed'), expectRows('market').some((r) => r.endsWith('Closed')), 'closed days go last');
+  assert.strictEqual(hero.split('<table>').length - 1, 2, 'expected two columns of days');
+  assert.strictEqual(hero.split('<caption class="sr-only">').length - 1, 2, 'each hours table needs a caption for screen readers');
   assert.ok(!shop.includes('{{MARKET_HOURS}}'), 'unfilled slot');
   ['index.html', 'pasta-shop.html', 'visit-us.html'].forEach((p) => {
     assert.ok(!/Thursday–Sunday from 10 am|Thursday–Sunday, 10 am–6 pm|Available 10 am to 6 pm/.test(read(p)), p + ' still prints the old market hours');
   });
+});
+
+/* "No all caps" (Haruun, 2026-12-01) covers what the eye sees, so CSS
+   capitals count too: the audit found pills, labels and the order deadline
+   still drawn in capitals by text-transform. Only the holiday sheets'
+   letterhead (Pastificio · da Cecot · Edmonton, Erika's design) may keep them. */
+test('the market page draws nothing in capitals with CSS either, apart from the menu letterhead', () => {
+  const shop = read('pasta-shop.html');
+  const css = shop.slice(0, shop.indexOf('<div class="mercato">'));
+  const rules = [...css.matchAll(/([^{}]+)\{[^}]*text-transform:\s*uppercase[^}]*\}/g)].map((m) => m[1].trim())
+    .filter((sel) => /mercato|market|holiday|hsheet|pill|chips/.test(sel));
+  assert.deepStrictEqual(rules, ['.hsheet__brand'], 'market CSS that draws capitals: ' + rules.join(' | '));
+  assert.ok(/\.mercato \.label\{text-transform:none/.test(shop), 'the site-wide .label eyebrow still capitalises market labels');
+});
+
+// Delivery is paused (Haruun, 2026-12-01): the card says coming soon, offers no
+// way to request it, and no page promises delivery on a minimum order.
+test('delivery reads coming soon and nothing offers it', () => {
+  const shop = read('pasta-shop.html');
+  const card = /<article class="m-card reveal" id="delivery">([\s\S]*?)<\/article>/.exec(shop);
+  assert.ok(card, 'the Delivery card is gone from the market page');
+  assert.ok(/coming soon/i.test(card[1]) && !/href=/.test(card[1]), 'the Delivery card still offers delivery: ' + card[1]);
+  EVERY_PAGE_FOR_CLAIMS.forEach((p) => {
+    const text = read(p).replace(/<!--[\s\S]*?-->/g, '');
+    assert.ok(!/Delivery available|Request delivery|orders of \$30 or more/i.test(text), p + ' still offers delivery');
+  });
+});
+
+/* Seasonal Events (Le Feste, events.html; Haruun, 2026-12-01). Natale da Cecot
+   moved off the Experiences hub — where it sat as a 165 KB pasted block with
+   inline base64 photos — onto its own page, reached from the nav and from a
+   fourth hub card. It takes itself down after December 22. */
+test('Seasonal Events is a real page: in the sitemap, the nav and the hub as the fourth card', () => {
+  const ev = read('events.html');
+  assert.ok(/<loc>[^<]*\/events\.html<\/loc>/.test(read('sitemap.xml')), 'events.html is not in the sitemap');
+  assert.strictEqual(count(ev, '<h1'), 1, 'events.html must have exactly one <h1>');
+  ['index.html', 'menu.html', 'experiences.html'].forEach((p) => {
+    assert.ok(/<a [^>]*href="events\.html"[^>]*>Seasonal Events</.test(read(p)), p + ' nav has no Seasonal Events link');
+  });
+  const hub = read('experiences.html');
+  const cards = [...hub.matchAll(/<article class="xp-card[\s\S]*?<\/article>/g)].map((m) => m[0]);
+  assert.strictEqual(cards.length, 4, 'the hub should have 4 "ways to gather" cards, has ' + cards.length);
+  assert.ok(/href="events\.html"/.test(cards[3]) && /Seasonal Events/.test(cards[3]), 'the fourth hub card is not Seasonal Events');
+  assert.ok(!/data:image|natale-event|natale-form/.test(hub), 'the old Natale block (inline images or form) is still on the hub');
+});
+
+test('Natale da Cecot: the registration form, both Square links and the Event Google reads', () => {
+  const ev = read('events.html');
+  const form = /<form\b[^>]*id="natale-form"[\s\S]*?<\/form>/.exec(ev);
+  assert.ok(form, 'the Natale registration form is gone');
+  assert.ok(/data-subject="Natale da Cecot registration"/.test(form[0]), 'the Natale form subject changed — route.js routes on it');
+  assert.ok(/\$40/.test(form[0]), 'the $40 individual seat is missing');
+  assert.ok(form[0].includes('data-pay="https://square.link/u/8Zv94WXr"'), 'individual seat Square link changed');
+  assert.ok(form[0].includes('data-pay="https://square.link/u/kPKw7Bm0"'), 'family ticket Square link changed');
+  assert.ok(/\$120/.test(form[0]), 'the $120 family ticket is missing');
+  ['name', 'email', 'ticket', 'seating', 'allergies'].forEach((n) => assert.ok(new RegExp('name="' + n + '"').test(form[0]), 'the Natale form lost its ' + n + ' field'));
+  const evs = ldBlocks(ev).flatMap((b) => (b['@graph'] || [b])).filter((x) => x['@type'] === 'Event');
+  if (BUILD_DAY <= '2026-12-22') {
+    assert.strictEqual(evs.length, 1, 'Natale Event JSON-LD missing');
+    assert.strictEqual(evs[0].startDate, '2026-12-22T17:00:00-07:00');
+    const prices = evs[0].offers.map((o) => Number(o.price)).sort((a, b) => a - b);
+    assert.deepStrictEqual(prices, [40, 120]);
+  }
+});
+
+test('Natale ends itself after December 22 and the "next celebration" note takes over', () => {
+  const ev = read('events.html');
+  const wrap = /<div data-show-until="2026-12-22">/.test(ev);
+  assert.ok(wrap, 'the Natale sections are not wrapped in data-show-until="2026-12-22"');
+  assert.ok(/<form\b[^>]*id="natale-form"/.test(ev.slice(ev.indexOf('data-show-until="2026-12-22"'))), 'the form sits outside the self-ending wrapper');
+  const next = /<section[^>]*data-show-from="2026-12-23"[^>]*>/.exec(ev);
+  assert.ok(next, 'no "next celebration" section from December 23');
+  if (BUILD_DAY <= '2026-12-22') assert.ok(/\shidden\b/.test(next[0]), 'the "next celebration" note shows while Natale is still on');
+});
+
+/* School inquiries (Haruun, 2026-12-01): schools can ask about a pasta class
+   for their students. It is an inquiry, so it carries no price and no date pill. */
+test('schools can ask about a pasta class from the class page, and the FAQ says so', () => {
+  const sec = /<section[^>]*id="schools"[\s\S]*?<\/section>/.exec(classes);
+  assert.ok(sec, 'the #schools section is gone from sunday-pasta-classes.html');
+  ['school', 'grades', 'students', 'name', 'email'].forEach((n) => assert.ok(new RegExp('name="' + n + '"[^>]*required').test(sec[0]), 'the school form lost its required ' + n + ' field'));
+  assert.ok(!/name="(guests|class_date|drop_in_date)"/.test(sec[0]), 'the school form posts a booking field and would be filed as a paid class');
+  assert.ok(!/\$\s?\d/.test(sec[0].replace(/<!--[\s\S]*?-->/g, '')), 'the school section shows a price');
+  assert.ok(/Do you run pasta classes for schools\?/.test(classes) && /href="#schools"/.test(classes), 'the schools FAQ is missing');
+});
+
+/* The catering menu (Haruun, 2026-12-01): Erika's catering menu on the page,
+   with no prices and no terms; she settles those once the guest reaches out. */
+test('the catering page shows every dish on the catering menu, with no prices and no terms', () => {
+  const CAT = require('../.claude/catering-data');
+  const html = read('catering.html');
+  const shown = [...html.matchAll(/<article class="cat-item[^"]*" id="cat-([a-z-]+)">/g)].map((m) => m[1]);
+  assert.deepStrictEqual(shown, CAT.offering.map((o) => o.id), 'catering menu cards on the page differ from catering-data.js');
+  CAT.offering.forEach((o) => assert.ok(html.includes(escHtml(o.name).replace(/&quot;/g, '"')), o.name + ' is missing from catering.html'));
+  const text = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ');
+  assert.ok(!/\$\s?\d/.test(text), 'a $ price shows on the catering page: ' + (text.match(/.{0,30}\$\s?\d.{0,20}/) || [''])[0]);
+  assert.ok(!/deposit|cancell|payment|refund|terms and conditions|non-refundable/i.test(text), 'the catering page mentions terms: ' + (text.match(/.{0,30}(deposit|cancell|payment|refund).{0,20}/i) || [''])[0]);
+  ldBlocks(html).forEach((b) => assert.ok(!/"price"\s*:/.test(JSON.stringify(b)), 'catering JSON-LD carries a price'));
 });
 
 if (failures.length) {

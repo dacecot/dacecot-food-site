@@ -1,6 +1,8 @@
-// /api/cron/reminders — two jobs in one secured endpoint:
+// /api/cron/reminders — three jobs in one secured endpoint:
 //   1. Payment reminders for still-unpaid orders (older than 3h, has a pay link).
 //   2. Booking reminders ~1–2 hours before today's table reservations.
+//   3. The Monthly Specialty Menu reminder to Erika on the 28th and the 1st
+//      (specialtyReminder below).
 //
 // Guarded by CRON_SECRET: the caller must pass ?secret=<CRON_SECRET>, an
 // x-cron-secret header, or Vercel cron's Bearer token. If CRON_SECRET is unset,
@@ -42,6 +44,37 @@ function getSecret(req) {
     }
   }
   return null;
+}
+
+/* Monthly Specialty Menu (lib/cms/specialty.js decides what is due). This
+   endpoint runs many times a day, so the bell row is written at most once per
+   Edmonton day (createOncePerDay) and push + email follow only that first
+   write. Email goes ONLY to MENU_REMINDER_EMAIL, and only when it is set —
+   unset means bell + push only. content.json is read from the deployment; every
+   site-manager save commits it and redeploys, so it is the latest save. */
+async function specialtyReminder(today, deps) {
+  deps = deps || {};
+  const specialty = require('../../lib/cms/specialty');
+  let raw = deps.content;
+  if (!raw) { try { raw = await require('../../lib/cms/store').readContent(); } catch (e) { raw = {}; } }
+  const get = (k) => (raw && Object.prototype.hasOwnProperty.call(raw, k) ? raw[k] : '');
+  const r = specialty.reminderFor(today, get);
+  if (!r) return { due: false };
+  const notifications = deps.notifications || require('../../lib/notify/notifications');
+  const row = await notifications.createOncePerDay(r);
+  if (!row) return { due: true, already: true };
+  try { const push = deps.push || require('../../lib/notify/webpush'); await push.fanout(r); }
+  catch (e) { console.error('specialty push failed', e && e.message); }
+  let emailed = false;
+  const to = deps.emailTo !== undefined ? deps.emailTo : process.env.MENU_REMINDER_EMAIL;
+  if (to && String(to).indexOf('@') > 0) {
+    const m = deps.mailer || mailer;
+    const site = 'https://www.dacecotfood.com/admin#' + r.link;
+    const out = await m.deliver(to, r.title, m.wrap('<p style="font-size:15px;color:#333;line-height:1.5">' + m.esc(r.body) + '</p>' +
+      '<p style="margin:18px 0 0"><a href="' + site + '" style="color:#ad5217;font-weight:700">Open the site manager</a></p>'));
+    emailed = !!(out && out.ok);
+  }
+  return { due: true, notified: true, emailed };
 }
 
 module.exports = async (req, res) => {
@@ -126,9 +159,17 @@ module.exports = async (req, res) => {
     bookingFailed = -1; // sentinel: the whole pass errored
   }
 
+  // ---- Monthly Specialty Menu reminder: the 28th and the 1st ----
+  let specialty = { due: false };
+  try { specialty = await specialtyReminder(R.todayISO()); }
+  catch (e) { console.error('specialty reminder failed', e && e.message); specialty = { due: true, failed: true }; }
+
   return res.status(200).json({
     ok: true,
     payments: { scanned: candidates.length, due: due.length, reminded: sent, skipped: skipped, failed: failed },
-    bookings: { reminded: bookingSent, failed: bookingFailed }
+    bookings: { reminded: bookingSent, failed: bookingFailed },
+    specialty
   });
 };
+
+module.exports.specialtyReminder = specialtyReminder;

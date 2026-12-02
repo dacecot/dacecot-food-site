@@ -205,6 +205,7 @@
     if (view === 'reservations') { state.active = '__reservations'; if (parts[1]) resView = parts[1]; }
     else if (view === 'classes') state.active = '__classes';
     else if (view === 'orders') state.active = '__orders';
+    else if (view === 'content' && state.groups && state.groups.some(function (g) { return g.id === parts[1]; })) state.active = parts[1];
     else state.active = '__orders';
     renderShell();
   }
@@ -433,6 +434,44 @@
         reader.readAsDataURL(file);
       });
       return fieldWrap(f, h('div', { class: 'thumb' }, [img, upBtn]));
+    }
+    if (f.type === 'pdf') {
+      // Menu PDFs go up in pieces (api/admin/upload.js, kind:'pdf'): her PDFs
+      // are 3–4 MB, over what one request can carry.
+      var cur = h('a', { href: val ? '/' + val : '#', target: '_blank', rel: 'noopener', text: val ? 'Open the current PDF' : 'No PDF yet' });
+      var pdfIn = h('input', { type: 'file', accept: 'application/pdf,.pdf', style: 'display:none' });
+      var pdfBtn = h('button', { class: 'btn btn--ghost btn--sm', type: 'button', text: val ? 'Upload a new PDF' : 'Upload the PDF', onclick: function () { pdfIn.click(); } });
+      pdfIn.addEventListener('change', function () {
+        var file = pdfIn.files && pdfIn.files[0]; if (!file) return;
+        if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') { toast('Please choose a PDF file.', 'err'); return; }
+        if (file.size > 12 * 1024 * 1024) { toast('Please choose a PDF under 12 MB.', 'err'); return; }
+        pdfBtn.disabled = true; pdfBtn.textContent = 'Uploading…';
+        var reader = new FileReader();
+        reader.onload = function () {
+          var b64 = String(reader.result).split(',')[1] || '';
+          var PIECE = 3 * 1024 * 1024, total = Math.max(1, Math.ceil(b64.length / PIECE));
+          var id = Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(8)), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+          var send = function (i) {
+            pdfBtn.textContent = total > 1 ? 'Uploading… ' + Math.round(i / total * 100) + '%' : 'Uploading…';
+            return api('upload', { method: 'POST', csrf: true, body: { kind: 'pdf', id: id, index: i, total: total, chunk: b64.slice(i * PIECE, (i + 1) * PIECE), filename: file.name } }).then(function (r) {
+              if (r.status !== 200 || !r.body.ok) throw new Error((r.body && r.body.error) || 'Upload failed.');
+              return i + 1 < total ? send(i + 1) : r.body;
+            });
+          };
+          send(0).then(function (b) {
+            cur.href = '/' + b.path; cur.textContent = 'Open the uploaded PDF';
+            markDirty(f.key, b.path); toast('Menu uploaded — remember to Save.', 'ok');
+          }).catch(function (e) { toast(e.message || 'Upload failed.', 'err'); })
+            .finally(function () { pdfBtn.disabled = false; pdfBtn.textContent = 'Upload a new PDF'; });
+        };
+        reader.readAsDataURL(file);
+      });
+      return fieldWrap(f, h('div', { class: 'thumb' }, [cur, pdfBtn, pdfIn]));
+    }
+    if (f.type === 'month') {
+      var mi = h('input', { id: 'f-' + f.key, type: 'month', oninput: function () { markDirty(f.key, mi.value); } });
+      mi.value = val || '';
+      return fieldWrap(f, mi);
     }
     // text / tel / email / url
     var input = h('input', { id: 'f-' + f.key, type: (f.type === 'email' ? 'email' : f.type === 'url' ? 'url' : f.type === 'tel' ? 'tel' : f.type === 'date' ? 'date' : 'text'), maxlength: f.maxlength || 300, oninput: function () { markDirty(f.key, input.value); } });
@@ -1493,6 +1532,8 @@
         if (d.moved_from) bits.push('moved from ' + shortDate(d.moved_from));
         if (d.reservation_date && d.party_size) bits.push(d.party_size);
         if (d.pickup_day && d.pickup_time) bits.push('Pickup at ' + d.pickup_time);
+        if (d.school) bits.push(d.school + (d.grades ? ', ' + d.grades : '') + (d.students ? ', ' + d.students + ' students' : ''));
+        if (d.preferred_dates) bits.push('Dates: ' + d.preferred_dates);
         if (d.allergies && d.allergies.toLowerCase() !== 'none') bits.push('Allergies: ' + d.allergies);
         if (d.notes) bits.push(d.notes);
         if (d.message) bits.push(d.message);

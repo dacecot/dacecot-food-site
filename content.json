@@ -17,7 +17,13 @@
   "announcementUntil": "2026-12-31",
   "classMin": 4,
   "classWeeksShown": 9,
-  "classBlackoutDates": [],
+  "classBlackoutDates": [
+    "Sunday, January 3, 2027",
+    "Sunday, January 10, 2027",
+    "Sunday, January 17, 2027",
+    "Sunday, January 24, 2027",
+    "Sunday, January 31, 2027"
+  ],
   "classFullDates": [
     "Sunday, September 20, 2026"
   ],

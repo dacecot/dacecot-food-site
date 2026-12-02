@@ -667,36 +667,32 @@ test('Pasta & Market items: no grams or prices, icons without a card behind them
 });
 
 // Haruun, 2026-12-01: "make it so they can purchase pasta once again from the
-// Pasta & Market". Every plain fresh-pasta shape opens the order form; the size
-// picks Erika's Square checkout (450 g / 1 kg); pickup only Thu to Sun.
-test('market pasta can be bought again: Order for pickup, size, Square checkout, Thu to Sun pickup', () => {
+// Pasta & Market". Every plain fresh-pasta shape opens the order form. No size
+// or per-gram price: payment is per pasta (MARKET_PAY in build.js, links from
+// Erika). Pickup only Thu to Sun.
+test('market pasta can be bought again: Order for pickup per pasta, no sizes, Thu to Sun pickup', () => {
   const shop = read('pasta-shop.html');
   const modals = shop.match(/data-order-modal/g) || [];
   assert.strictEqual(modals.length, 1, 'pasta-shop.html should carry exactly one order form, found ' + modals.length);
-  const sizes = /<select id="om-size" name="size" data-order-size required>([^]*?)<\/select>/.exec(shop);
-  assert.ok(sizes, 'the order form has no size choice');
-  assert.deepStrictEqual(
-    [...sizes[1].matchAll(/<option value="([^"]+)" data-pay="([^"]+)">/g)].map((m) => m[1] + ' ' + m[2]),
-    ['450 g https://square.link/u/Zni3QXfs', '1 kg https://square.link/u/QJAt0LlI'],
-    'the sizes do not point at the Square checkouts for 450 g and 1 kg');
+  assert.ok(!/data-order-size|data-sizes|\b450 ?g\b|\b1 ?kg\b/.test(shop), 'a size or per-gram choice is back on the market page');
   ['Tagliatelle', 'Spaghetti', 'Bucatini', 'Mafalde', 'Rigatoni', 'Fusilli', 'Paccheri', 'Gigli', 'Radiatori', 'Caserecce', 'Fresh Pasta Sheets'].forEach((name) => {
     const tile = new RegExp('<strong>' + name + '</strong></summary>\\s*<div class="detail">([^]*?)</div></details>').exec(shop);
     assert.ok(tile, name + ': tile not found');
-    assert.ok(tile[1].includes('data-order-open data-sizes data-product="' + name + '">Order for pickup</button>'), name + ' has no Order for pickup button');
+    assert.ok(new RegExp('data-order-open data-product="' + name + '"( data-pay="https://square\\.link/u/\\w+")?>Order for pickup</button>').test(tile[1]), name + ' has no Order for pickup button');
     assert.ok(!/mailto:/.test(tile[1]), name + ' still sends guests to email instead of the order form');
   });
-  // Not plain fresh pasta, so not on the per-size Square links.
+  // The old per-size checkouts must not come back as a pasta's link.
+  assert.ok(!/Zni3QXfs|QJAt0LlI/.test(shop), 'an old per-size Square link (450 g / 1 kg) is on the page');
   ['Gnocchi', 'Ravioli Ricotta e Spinaci', 'Cappellacci'].forEach((name) => {
     const tile = new RegExp('<strong>' + name + '</strong></summary>\\s*<div class="detail">([^]*?)</div></details>').exec(shop);
-    assert.ok(tile && !/data-sizes/.test(tile[1]), name + ' is on the fresh-pasta checkout');
+    assert.ok(tile && !/data-order-open/.test(tile[1]), name + ' is on the fresh-pasta order form');
   });
   const pick = JSON.parse(/<script id="pickup-hours" type="application\/json">([^<]*)<\/script>/.exec(shop)[1]);
   const market = hours.windows(content, 'market');
   [1, 2, 3].forEach((d) => assert.deepStrictEqual(pick.hours[d], [], 'pasta pickup offered on weekday ' + d));
   [4, 5, 6, 0].forEach((d) => assert.deepStrictEqual(pick.hours[d], market[d], 'pasta pickup on weekday ' + d + ' is not the market hours'));
   const js = fs.readFileSync(path.join(ROOT, 'js', 'main.js'), 'utf8');
-  assert.ok(/omForm\.dataset\.subject = 'Pasta Shop Order: ' \+ item;/.test(js) && /omForm\.dataset\.payUrl = sizePay/.test(js),
-    'main.js no longer names the item by size or picks the checkout from the size');
+  assert.ok(/omForm\.dataset\.subject = 'Pasta Shop Order: ' \+ product;/.test(js), 'main.js no longer names the pasta in the order subject');
 });
 
 test('the Experiences hub shows its four cards in one row of four on desktop', () => {
@@ -1052,6 +1048,19 @@ test('the catering page shows every dish on the catering menu, with no prices an
   assert.ok(!/\$\s?\d/.test(text), 'a $ price shows on the catering page: ' + (text.match(/.{0,30}\$\s?\d.{0,20}/) || [''])[0]);
   assert.ok(!/deposit|cancell|payment|refund|terms and conditions|non-refundable/i.test(text), 'the catering page mentions terms: ' + (text.match(/.{0,30}(deposit|cancell|payment|refund).{0,20}/i) || [''])[0]);
   ldBlocks(html).forEach((b) => assert.ok(!/"price"\s*:/.test(JSON.stringify(b)), 'catering JSON-LD carries a price'));
+  // Photo blocks, short (Haruun, 2026-12-01: "make it blocks, add photos, too
+  // much text and too long"). Every block has a real, light photo and one line.
+  CAT.offering.forEach((o) => {
+    const card = new RegExp('<article class="cat-item reveal" id="cat-' + o.id + '">([^]*?)</article>').exec(html);
+    assert.ok(card, o.id + ': block not found');
+    const src = /<img src="([^"]+)" alt="([^"]+)"/.exec(card[1]);
+    assert.ok(src, o.id + ': block has no photo with alt text');
+    const file = path.join(ROOT, src[1]);
+    assert.ok(fs.existsSync(file), o.id + ': photo missing on disk: ' + src[1]);
+    assert.ok(fs.statSync(file).size < 200 * 1024, o.id + ': photo is over 200 KB: ' + src[1]);
+    assert.ok(o.d.length <= 110, o.id + ': block text is long again (' + o.d.length + ' chars)');
+  });
+  assert.ok(!/<ul class="cat-item__list">/.test(html), 'the long bullet lists are back on the catering blocks');
 });
 
 if (failures.length) {

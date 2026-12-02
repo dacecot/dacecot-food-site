@@ -827,26 +827,25 @@ const CATERING = require('./catering-data');
 const catEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const CAT_DIET = Object.fromEntries(CATERING.DIET_KEYS);
 const catTag = (t) => `<abbr class="cat-tag" title="${CAT_DIET[t]}">${t}</abbr>`;
-const catList = (label, items) => (items && items.length)
-  ? `<p class="cat-item__label">${label}</p><ul class="cat-item__list">${items.map((i) => `<li>${catEsc(i)}</li>`).join('')}</ul>`
-  : '';
+/* Photo blocks, one short line each (Haruun, 2026-12-01: "make it blocks, add
+   photos, too much text and too long"). Photos: images/catering/, compressed
+   from the restaurant's own shoots. */
 const cateringMenuHtml = `
         <div class="cat-menu" id="catering-menu">
           <div class="text-center reveal">
             <span class="label">The catering menu</span>
             <h2 id="cat-menu-h">What we bring to your table</h2>
-            <p>Everything is made by hand in our kitchen. Tell us what you would like and how many you are feeding, and we will build the menu with you.</p>
+            <p>Made by hand in our kitchen. Tell us your headcount and we'll build the menu with you.</p>
             <p class="cat-keys">${CATERING.DIET_KEYS.map(([k, v]) => `<span>${catTag(k)} ${v}</span>`).join('')}</p>
           </div>
           <div class="cat-grid">
 ${CATERING.offering.map((o) => `            <article class="cat-item reveal" id="cat-${o.id}">
-              <span class="cat-item__kicker">${catEsc(o.kicker)}</span>
-              <h3>${catEsc(o.name)}${(o.tags || []).map((t) => ' ' + catTag(t)).join('')}</h3>
-              <p>${catEsc(o.d)}</p>
-              ${catList(o.chooseLabel || 'Choose from', o.choose)}
-              ${catList('Sauces', o.sauces)}
-              ${catList('Sizes', o.sizes)}
-              ${o.note ? `<p class="cat-item__note">${catEsc(o.note)}</p>` : ''}
+              <img src="images/catering/${o.photo}.webp" alt="${catEsc(o.alt)}" width="800" height="600" loading="lazy" decoding="async">
+              <div class="cat-item__body">
+                <h3>${catEsc(o.name)}${(o.tags || []).map((t) => ' ' + catTag(t)).join('')}</h3>
+                <p>${catEsc(o.d)}</p>
+                <p class="cat-item__serves">${catEsc(o.serves)}</p>
+              </div>
             </article>`).join('\n')}
           </div>
           <p class="text-center cat-menu__cta reveal"><a class="btn btn--green" href="#cat-quote-h">Ask about your event</a></p>
@@ -864,14 +863,9 @@ pages.push(page({
   ],
   body: `${breadcrumb([{ slug: 'index', label: 'Home' }, { slug: 'menu', label: 'Menu' }, { slug: 'catering', label: 'Catering' }])}
 
-${expHero('cat-h1', 'Catering', 'Handcrafted Italian catering for events, offices, and celebrations across Edmonton.', 'images/food/caprese-canapes.jpg', true)}
+${expHero('cat-h1', 'Catering', 'Handmade Italian food for your office, party or celebration in Edmonton.', 'images/catering/catering-trays.webp', true)}
 
-    <section class="section section--cream" aria-labelledby="cat-intro-h">
-      <div class="container narrow reveal text-center">
-        <h2 id="cat-intro-h">Let's make your event special.</h2>
-        <p class="lead">At da Cecot, we take pride in offering a menu that embraces inclusivity, catering to a wide range of dietary preferences and requirements.</p>
-        <p>Offices, family celebrations, team-building days and holiday parties: we cook it fresh, and you get to sit down with your guests.</p>
-      </div>
+    <section class="section section--cream" aria-labelledby="cat-menu-h">
       <div class="container">${cateringMenuHtml}
       </div>
     </section>
@@ -879,8 +873,8 @@ ${expHero('cat-h1', 'Catering', 'Handcrafted Italian catering for events, office
     <section class="section section--linen" aria-labelledby="cat-quote-h">
       <div class="container narrow reveal">
         <div class="text-center">
-          <h2 id="cat-quote-h">Contact us for pricing &amp; details</h2>
-          <p>Tell us your date, headcount, and what you have in mind — we'll get back to you with pricing and a tailored proposal within 24 hours. Or reach us directly at <a href="tel:+18258884218">(825) 888-4218</a>.</p>
+          <h2 id="cat-quote-h">Ask for a quote</h2>
+          <p>Tell us your date and headcount. We reply within 24 hours, or call <a href="tel:+18258884218">(825) 888-4218</a>.</p>
         </div>
         <div class="booking">
           <form data-formsubmit data-subject="Catering Quote Request — da Cecot" aria-label="Catering quote request">
@@ -901,43 +895,15 @@ ${expHero('cat-h1', 'Catering', 'Handcrafted Italian catering for events, office
                 <input type="date" id="cat-date" name="event_date" required>
               </div>
             </div>
-            <div class="form-row">
-              <div class="field">
-                <label for="cat-menu">Menu interest</label>
-                <select id="cat-menu" name="menu_interest">
-                  <option>Cicchetti &amp; boards</option>
-                  <option>Lasagna &amp; baked pasta</option>
-                  <option>Filled pasta &amp; gnocchi</option>
-                  <option>Full spread (starters, pasta, sides &amp; dessert)</option>
-                  <option>Not sure — please suggest</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="cat-occasion">Occasion <span style="font-weight:400;opacity:0.7;">(optional)</span></label>
-                <select id="cat-occasion" name="occasion">
-                  <option value="">Select…</option>
-                  <option>Office / Corporate</option><option>Birthday</option><option>Wedding</option>
-                  <option>Anniversary</option><option>Holiday party</option><option>Graduation</option><option>Other</option>
-                </select>
-              </div>
-            </div>
-            <div class="form-row">
-              <div class="field">
-                <label for="cat-time">Event time <span style="font-weight:400;opacity:0.7;">(optional)</span></label>
-                <input type="time" id="cat-time" name="event_time">
-              </div>
-              <div class="field">
-                <label for="cat-service">Service style <span style="font-weight:400;opacity:0.7;">(optional)</span></label>
-                <select id="cat-service" name="service_style">
-                  <option value="">Select…</option>
-                  <option>Heat-and-serve delivery</option><option>Drop-off delivery</option>
-                  <option>On-site serving</option><option>Pickup</option>
-                </select>
-              </div>
-            </div>
             <div class="field">
-              <label for="cat-venue">Venue / delivery address <span style="font-weight:400;opacity:0.7;">(optional)</span></label>
-              <input type="text" id="cat-venue" name="venue_address" placeholder="Where should we deliver or serve?">
+              <label for="cat-menu">Menu interest</label>
+              <select id="cat-menu" name="menu_interest">
+                <option>Cicchetti &amp; boards</option>
+                <option>Lasagna &amp; baked pasta</option>
+                <option>Filled pasta &amp; gnocchi</option>
+                <option>Full spread (starters, pasta, sides &amp; dessert)</option>
+                <option>Not sure — please suggest</option>
+              </select>
             </div>
             <div class="form-row">
               <div class="field"><label for="cat-name">Name</label><input type="text" id="cat-name" name="name" required></div>
@@ -945,8 +911,8 @@ ${expHero('cat-h1', 'Catering', 'Handcrafted Italian catering for events, office
             </div>
             <div class="field"><label for="cat-email">Email</label><input type="email" id="cat-email" name="email" required></div>
             <div class="field">
-              <label for="cat-notes">Dietary needs &amp; other details <span style="font-weight:400;opacity:0.7;">(optional)</span></label>
-              <textarea id="cat-notes" name="notes" placeholder="Allergies, dietary restrictions (vegan, gluten-free counts), or anything else that helps us quote accurately…"></textarea>
+              <label for="cat-notes">Details <span style="font-weight:400;opacity:0.7;">(optional)</span></label>
+              <textarea id="cat-notes" name="notes" placeholder="Allergies, dietary needs, delivery address, anything that helps us quote."></textarea>
             </div>
             <button type="submit" class="btn btn--green" style="width:100%;">Request a Quote</button>
             <div class="form-success" style="background:rgba(48,99,30,0.12); color:var(--brown); border-color:var(--deep-green);">Grazie! We've received your catering request and will send a custom quote within 24 hours.</div>

@@ -256,24 +256,31 @@ function marketContent() {
   ['{{MARKET_HOURS}}', '{{HOLIDAY_MENUS}}'].forEach((slot) => {
     if (html.indexOf(slot) < 0) throw new Error('.claude/market-content.html lost its ' + slot + ' slot');
   });
-  return html.split('{{MARKET_HOURS}}').join(marketHoursHtml()).split('{{HOLIDAY_MENUS}}').join(holidayMenusHtml());
+  Object.keys(MARKET_PAY).forEach((name) => {
+    const btn = 'data-order-open data-product="' + name + '">';
+    if (html.indexOf(btn) < 0) throw new Error('MARKET_PAY names "' + name + '", but no pasta has that Order button');
+    if (!/^https:\/\/(square\.link|checkout\.square\.site)\//.test(MARKET_PAY[name])) throw new Error('MARKET_PAY "' + name + '" is not a Square link');
+  });
+  return html.split('{{MARKET_HOURS}}').join(marketHoursHtml()).split('{{HOLIDAY_MENUS}}').join(holidayMenusHtml())
+    .replace(/data-order-open data-product="([^"]+)">/g, (m, name) => MARKET_PAY[name] ? 'data-order-open data-product="' + name + '" data-pay="' + MARKET_PAY[name] + '">' : m);
 }
 
 /* Buying market pasta online again (Haruun, 2026-12-01: "make it so they can
-   purchase pasta once again from the Pasta & Market"). The links are Erika's
-   own Square items from the old Pasta Shop. Square prices them by SIZE, not by
-   shape, so every shape's "Order for pickup" button opens this one form with a
-   size choice, and the form sends the guest to the checkout for that size
-   after the order is emailed to inquiries@ (js/main.js, api/send.js).
-   Prices live in Square only: the page names none (Haruun: no prices on the
-   items), so a price change in Square cannot leave the page wrong. */
-const MARKET_SIZES = [
-  { size: '450 g', pay: 'https://square.link/u/Zni3QXfs' },
-  { size: '1 kg',  pay: 'https://square.link/u/QJAt0LlI' },
-];
+   purchase pasta once again from the Pasta & Market"). Every plain fresh-pasta
+   shape has "Order for pickup", which opens this one form; the order is
+   emailed to inquiries@ (js/main.js, api/send.js).
+   Payment is PER PASTA: some shapes cost more than others, so the old
+   per-size links (450 g / 1 kg) are gone (Haruun, 2026-12-01). Erika is
+   sending a Square link per pasta. Put each one in MARKET_PAY under the
+   shape's name exactly as the tile shows it; that shape's form then opens its
+   checkout after the order is sent. A shape with no link sends the order
+   without payment and Erika confirms the total. No price is printed on the
+   page: Square holds it. */
+const MARKET_PAY = {
+  // 'Tagliatelle': 'https://square.link/u/…',
+};
 const PASTA_PICKUP_DAYS = [4, 5, 6, 0]; // Thu, Fri, Sat, Sun
 function orderFormHtml() {
-  const opts = MARKET_SIZES.map((s) => `<option value="${s.size}" data-pay="${s.pay}">${s.size}</option>`).join('');
   // Fresh pasta is sold Thursday to Sunday (the page says so; Mon and Tue are
   // coffee and lunch only, marketNote), so only those days offer pickup times,
   // inside the market hours.
@@ -292,10 +299,9 @@ function orderFormHtml() {
           <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
           <input type="hidden" name="item" data-order-product>
           <div class="form-row">
-            <div class="field" data-size-field><label for="om-size">Size</label><select id="om-size" name="size" data-order-size required>${opts}</select></div>
             <div class="field"><label for="om-qty">Quantity</label><input type="number" id="om-qty" name="quantity" min="1" value="1" required></div>
+            <div class="field"><label for="om-pickup">Day of pickup</label><input type="date" id="om-pickup" name="pickup_day" required></div>
           </div>
-          <div class="field"><label for="om-pickup">Day of pickup</label><input type="date" id="om-pickup" name="pickup_day" required></div>
           <div class="field">
             <label for="om-time">Pickup time</label>
             <select id="om-time" name="pickup_time" required disabled><option value="">Choose a pickup day first…</option></select>
@@ -311,7 +317,7 @@ function orderFormHtml() {
           <div class="field"><label for="om-email">Email</label><input type="email" id="om-email" name="email" autocomplete="email" required></div>
           <button type="submit" class="btn btn--terra" style="width:100%;" data-order-submit>Send My Order</button>
           <p class="cal__pay-note" data-order-note style="display:none;">After you send this, our secure Square checkout opens so you can pay.</p>
-          <div class="form-success" style="background:rgba(48,99,30,0.12); color:var(--brown); border-color:var(--deep-green);">Grazie! We've got your order. If the Square checkout did not open, the payment link is in your confirmation email.</div>
+          <div class="form-success" style="background:rgba(48,99,30,0.12); color:var(--brown); border-color:var(--deep-green);">Grazie! We've got your order. We'll confirm your pickup by phone or email shortly.</div>
           <div class="form-error" style="color:var(--brown);">Something went wrong — please call us at (825) 888-4218 or email inquiries@dacecotfood.com.</div>
         </form>
       </div>

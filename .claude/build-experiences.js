@@ -209,7 +209,8 @@ pages.push(page({
         <p>da Cecot is more than a pasta bar. We host classes, seasonal celebrations, and private gatherings — each one an invitation to slow down, eat well, and feel like family. Choose the experience that fits your occasion.</p>
       </div>
       <div class="container">
-        <div class="card-grid card-grid--center reveal">
+        <!-- Four cards, one row of four on desktop (Haruun, 2026-12-01). -->
+        <div class="card-grid reveal">
 ${hubCards.map(c => `          <article class="xp-card">
             ${img(c.img, c.t + ' at da Cecot Food, Edmonton')}
             <div class="xp-card__body">

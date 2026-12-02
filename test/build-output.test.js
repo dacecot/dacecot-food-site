@@ -634,6 +634,17 @@ test('top nav: Home, Menu ▾, Experiences ▾ (with Visit Us), Pasta & Market, 
   assert.ok(/class="dropdown-toggle active"[^>]*>Reserve/.test(read('gift-cards.html')), 'on Gift Cards the Reserve toggle is not marked active');
 });
 
+test('the Experiences hub shows its four cards in one row of four on desktop', () => {
+  const hub = read('experiences.html');
+  const grid = /<div class="(card-grid[^"]*)">\s*<article class="xp-card/.exec(hub);
+  assert.ok(grid, 'hub card grid not found');
+  assert.strictEqual(grid[1], 'card-grid reveal', 'hub grid carries a modifier that can wrap the 4th card: ' + grid[1]);
+  const css = read('css/styles.css');
+  assert.ok(/\.card-grid \{[^}]*grid-template-columns: repeat\(4, 1fr\)/.test(css), '.card-grid is not four columns');
+  assert.ok(!/\.card-grid--center/.test(css), 'the wrapping flex grid is back');
+  assert.strictEqual(count(hub.slice(grid.index), '<article class="xp-card'), 4);
+});
+
 test('Gift Cards is in the nav and footer of every page, and in the sitemap', () => {
   ['index.html', 'menu.html', 'reservations.html', 'visit-us.html', 'gift-cards.html'].forEach((f) => {
     assert.ok(count(read(f), 'href="gift-cards.html"') >= 2, f + ' is missing the nav or footer link');

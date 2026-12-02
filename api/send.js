@@ -311,8 +311,8 @@ module.exports = async (req, res) => {
   } catch (e) { console.error('order capture failed (non-blocking)', e && e.message); }
 
   const subject = String(data._subject || 'New message — da Cecot Food').slice(0, 200);
-  const isNatale = subject === 'Natale da Cecot registration';
-  const recipient = isNatale ? 'inquiries@dacecotfood.com' : TO;
+  // Natale registrations and every catering request go to inquiries@ (lib/orders/route.js).
+  const recipient = require('../lib/orders/route').inboxFor(data, TO);
   const formName = subject.replace(/\s*[—–-]\s*da Cecot.*$/i, '').trim() || 'website enquiry';
 
   // ---- Build the STORE notification (unchanged behaviour) ----

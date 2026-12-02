@@ -363,7 +363,7 @@ function faqSchema(faqs) {
 function faqBlock(faqs) {
   const items = faqs.map(f => `        <div class="faq-item">
           <h3><button class="faq-q" aria-expanded="false">${f.q}</button></h3>
-          <div class="faq-a"><div class="inner"><p>${f.a}</p></div></div>
+          <div class="faq-a"><div class="inner"><p>${f.html || f.a}</p></div></div>
         </div>`).join('\n');
   return `      <div class="faq reveal">
 ${items}

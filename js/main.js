@@ -435,6 +435,12 @@
           if (next) next.required = true;
         }
       });
+      // Text that ends on a date (e.g. "a protein is included through Dec 31"):
+      // gone from Edmonton's next day, even on a page built before it.
+      [].slice.call(document.querySelectorAll('[data-show-until]')).forEach(function (el) {
+        var until = el.getAttribute('data-show-until');
+        if (/^\d{4}-\d{2}-\d{2}$/.test(until) && today > until && el.parentNode) el.parentNode.removeChild(el);
+      });
       // Drop-in runs only on dates Erika lists; once every listed date has
       // passed, swap the form for the "new dates coming soon" line.
       var dropBooking = document.querySelector('[data-dropin-booking]');

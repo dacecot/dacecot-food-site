@@ -253,19 +253,33 @@ ${faqBlock(hubFaqs)}
 /* ============================================================
    1. SUNDAY PASTA CLASSES
    ============================================================ */
-// Kids (Haruun, 2026-12-01): the evening classes — Sunday 5–8:30 and the
-// Thursday drop-in — are not recommended for kids; families email inquiries@
-// to schedule a Sunday lunch class of their own. Shown under both booking
-// intros and as an FAQ; test/build-output.test.js holds all three.
+// Kids (Haruun, 2026-12-01): the Sunday evening class is not recommended for
+// kids — families email inquiries@ to schedule a Sunday lunch class of their
+// own — and kids ARE welcome at the Thursday drop-in with their parents.
+// Sunday note, Thursday note and FAQ; test/build-output.test.js holds all three.
 const FAMILY_EMAIL = 'inquiries@dacecotfood.com';
 const FAMILY_MAILTO = `mailto:${FAMILY_EMAIL}?subject=${encodeURIComponent('Family Sunday Lunch Pasta Class')}`;
-const FAMILY_NOTE = `<p class="family-note">Our evening classes are not recommended for kids. Coming as a family? Email <a href="${FAMILY_MAILTO}">${FAMILY_EMAIL}</a> to schedule a Sunday lunch pasta class for your family.</p>`;
+const FAMILY_NOTE = `<p class="family-note">Our Sunday evening class is not recommended for kids. Coming as a family? Email <a href="${FAMILY_MAILTO}">${FAMILY_EMAIL}</a> to schedule a Sunday lunch pasta class for your family — or join the Thursday drop-in together.</p>`;
+const KIDS_THURSDAY_NOTE = '<p class="family-note">Kids are welcome at the Thursday drop-in with their parents.</p>';
+
+// What the Sunday class price includes (Haruun, 2026-12-01). The protein is
+// included only through PROTEIN_UNTIL: the build leaves the line out after
+// that day, and js/main.js hides it on a page built before ([data-show-until],
+// Edmonton's today), so it ends on its own with no rebuild. The sentence names
+// its own end date, so the FAQ structured data — fixed until the next build —
+// never claims a protein after Dec 31 either.
+const PROTEIN_UNTIL = '2026-12-31';
+const PROTEIN_ON = require('../lib/orders/reservations').todayISO() <= PROTEIN_UNTIL;
+const PROTEIN_LINE = 'Through December 31, 2026, a protein is included with your pasta.';
+const INCLUDED_A = `Your ${CLASS_PRICE} Sunday class includes a welcome glass of prosecco, an appetizer board shared family style, hands-on instruction with all ingredients and equipment, and the pasta you make in class — cooked and served to you for dinner.`;
 const classFaqs = [
   { q: 'Do I need any cooking experience?', a: 'Not at all. Our Sunday pasta classes are beginner-friendly and fully guided. Whether you have never touched a rolling pin or you cook every night, our team walks you through every step from dough to plate.' },
-  { q: 'What is included in a pasta class?', a: 'Your spot includes hands-on instruction, all ingredients and equipment, an apron to use, the pasta you make to enjoy together at the end, and the recipes to take home so you can recreate them.' },
+  { q: 'What is included in a pasta class?',
+    a: `${INCLUDED_A}${PROTEIN_ON ? ' ' + PROTEIN_LINE : ''} Dessert is not included.`,
+    html: `${INCLUDED_A}${PROTEIN_ON ? ` <span data-show-until="${PROTEIN_UNTIL}">${PROTEIN_LINE}</span>` : ''} Dessert is not included.` },
   { q: 'How long is a class and how many people can attend?', a: 'Classes run about 2.5 to 3 hours and are capped at 12 guests so everyone gets personal attention. They run every Sunday evening — except the first Sunday of each month, when we are closed. See the booking form for upcoming dates.' },
   { q: 'Can I come on my own or book for a couple?', a: `Both work beautifully. Sunday classes are ${CLASS_PRICE} per guest, the Thursday drop-in is ${DROP_IN_PRICE} per person, and solo guests are always welcome — most leave with new friends.` },
-  { q: 'Can I bring my kids to a pasta class?', a: `Our evening classes — Sunday 5–8:30 PM and the Thursday drop-in — are not recommended for kids. For a family class, email ${FAMILY_EMAIL} and we will schedule a Sunday lunch pasta class for your family.` },
+  { q: 'Can I bring my kids to a pasta class?', a: `Kids are welcome at the Thursday drop-in with their parents. The Sunday evening class (5–8:30 PM) is not recommended for kids — for a family class, email ${FAMILY_EMAIL} and we will schedule a Sunday lunch pasta class for your family.` },
   { q: 'Can I buy a pasta class as a gift?', a: 'Yes — a pasta class makes a memorable gift. Reach out at (825) 888-4218 or info@dacecotfood.com and we will help you arrange it.' }
 ];
 pages.push(page({
@@ -364,7 +378,7 @@ ${expHero('spc-h1', 'La Domenica Da Cecot', 'Pasta · Amore · Condivisione — 
           <span class="label">Also on Thursdays</span>
           <h2 id="drop-how-h">Pasta With Erika — Thursday Drop-In</h2>
           <p>A relaxed, hands-on pasta lab with Erika. Drop in on one of the Thursdays below, between 5–8 PM, and make, cook, and eat your own traditional Italian pasta at your own pace — ${DROP_IN_PRICE} per person, no experience needed. Pick a Thursday so we can have a station ready, or call <a href="tel:+18258884218">(825) 888-4218</a>.</p>
-          ${FAMILY_NOTE}
+          ${KIDS_THURSDAY_NOTE}
         </div>
         ${DROPIN_NONE}
         <div class="booking" style="margin-top:32px;"${DROP_IN_DATES.length ? '' : ' hidden'} data-dropin-booking>

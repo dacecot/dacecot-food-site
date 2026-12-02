@@ -217,21 +217,61 @@ test('Sunday class box: "not recommended for kids", no longer "Adults only (18+)
 
 // Kids (Haruun, 2026-12-01): evening classes not recommended for kids; families
 // email inquiries@ for a Sunday lunch class. Under BOTH booking intros + FAQ.
-test('kids note: under the Sunday and Thursday intros, and in the FAQ + FAQ schema', () => {
+test('kids: Sunday not recommended (family lunch via inquiries@), Thursday welcome with parents', () => {
   const MAIL = 'mailto:inquiries@dacecotfood.com';
   const sunday = classes.slice(classes.indexOf('id="spc-book-h"'), classes.indexOf('data-subject="Sunday Pasta Class Booking'));
   const thursday = classes.slice(classes.indexOf('id="drop-how-h"'), classes.indexOf('data-subject="Pasta Drop-In Reservation'));
-  [['Sunday', sunday], ['Thursday', thursday]].forEach(([n, part]) => {
-    assert.ok(part.length > 0, n + ' booking section not found');
-    assert.ok(/class="family-note"[^]*not recommended for kids[^]*Sunday lunch pasta class/.test(part), n + ' intro has no kids note');
-    assert.ok(part.indexOf(MAIL) > -1, n + ' kids note does not link inquiries@');
-  });
+  assert.ok(sunday.length > 0 && thursday.length > 0, 'booking sections not found');
+  assert.ok(/class="family-note"[^]*Sunday evening class is not recommended for kids[^]*Sunday lunch pasta class/.test(sunday), 'Sunday intro has no kids note');
+  assert.ok(sunday.indexOf(MAIL) > -1, 'Sunday kids note does not link inquiries@');
+  assert.ok(/Kids are welcome at the Thursday drop-in with their parents/.test(thursday), 'Thursday intro does not welcome kids');
+  assert.ok(!/not recommended for kids/.test(thursday), 'Thursday drop-in still says not recommended for kids');
   const faq = ldBlocks(classes).find((b) => b['@type'] === 'FAQPage');
   assert.ok(faq, 'no FAQPage schema on the classes page');
   const kids = faq.mainEntity.find((q) => /kids/i.test(q.name));
-  assert.ok(kids && /inquiries@dacecotfood\.com/.test(kids.acceptedAnswer.text) && /Sunday lunch/.test(kids.acceptedAnswer.text), 'FAQ schema has no kids answer pointing to inquiries@');
+  assert.ok(kids, 'no kids question in the FAQ schema');
+  const t = kids.acceptedAnswer.text;
+  assert.ok(/inquiries@dacecotfood\.com/.test(t) && /Sunday lunch/.test(t), 'FAQ kids answer lacks the family lunch class');
+  assert.ok(/welcome at the Thursday drop-in with their parents/.test(t), 'FAQ kids answer does not welcome kids on Thursday');
   const ev = ldBlocks(classes).find((b) => b['@type'] === 'Event' && /Sunday/.test(b.name));
   assert.ok(ev && JSON.stringify(ev).indexOf('"startTime":"17:00"') > -1, 'Sunday class schema should start at 17:00 (the class is 5–8:30 PM)');
+});
+
+// What the Sunday price includes (Haruun, 2026-12-01). Protein only through
+// 2026-12-31: in the built page while today is on or before that, and removed
+// by main.js after it. The no-protein build is checked with a moved clock below.
+const PROTEIN = 'Through December 31, 2026, a protein is included with your pasta.';
+const includedChecks = (html, label, wantProtein) => {
+  const faq = ldBlocks(html).find((b) => b['@type'] === 'FAQPage');
+  const q = faq && faq.mainEntity.find((x) => /What is included/.test(x.name));
+  assert.ok(q, label + ': no "What is included" FAQ in the schema');
+  const t = q.acceptedAnswer.text;
+  const price = asMoney(PRICES.CLASS_PRICE_CENTS);
+  [price + ' Sunday class', 'welcome glass of prosecco', 'appetizer board shared family style', 'cooked and served to you for dinner', 'Dessert is not included.']
+    .forEach((w) => assert.ok(t.indexOf(w) > -1, label + ': FAQ schema answer is missing "' + w + '"'));
+  assert.strictEqual(t.indexOf(PROTEIN) > -1, wantProtein, label + ': FAQ schema protein line should be ' + (wantProtein ? 'there' : 'gone'));
+  const vis = html.indexOf('>What is included in a pasta class?</button>');
+  const ans = html.slice(vis, html.indexOf('</div></div>', vis));
+  assert.ok(ans.indexOf('welcome glass of prosecco') > -1 && ans.indexOf('Dessert is not included.') > -1, label + ': visible answer is missing items');
+  assert.strictEqual(ans.indexOf('<span data-show-until="2026-12-31">' + PROTEIN + '</span>') > -1, wantProtein, label + ': visible protein line (with its end date) should be ' + (wantProtein ? 'there' : 'gone'));
+};
+test('"What is included": prosecco, board, pasta dinner, no dessert; protein through Dec 31', () => {
+  const R = require('../lib/orders/reservations');
+  includedChecks(classes, 'today', R.todayISO() <= '2026-12-31');
+  assert.ok(/\[data-show-until\][^]*today > until[^]*removeChild/.test(read('js/main.js')), 'main.js no longer removes [data-show-until] text after its day');
+});
+test('a build dated January 1, 2027 has no protein line', () => {
+  const os = require('os');
+  const when = Date.UTC(2027, 0, 1, 20); // 1 PM Edmonton
+  const pre = path.join(os.tmpdir(), 'dacecot-clock-protein-' + process.pid + '.js');
+  fs.writeFileSync(pre, 'const R=Date,T=' + when + ';global.Date=class extends R{constructor(...a){a.length?super(...a):super(T)}static now(){return T}};');
+  try {
+    execFileSync(process.execPath, ['-r', pre, path.join('.claude', 'build.js')], { cwd: ROOT, stdio: 'pipe' });
+    includedChecks(read('sunday-pasta-classes.html'), 'Jan 1 build', false);
+  } finally {
+    fs.unlinkSync(pre);
+    execFileSync(process.execPath, [path.join('.claude', 'build.js')], { cwd: ROOT, stdio: 'pipe' });
+  }
 });
 
 test('each full Sunday renders disabled, flagged and labelled', () => {

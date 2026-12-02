@@ -253,12 +253,15 @@ ${faqBlock(hubFaqs)}
    1. SUNDAY PASTA CLASSES
    ============================================================ */
 // Kids (Haruun, 2026-12-01): the Sunday evening class is not recommended for
-// kids — families email inquiries@ to schedule a Sunday lunch class of their
-// own — and kids ARE welcome at the Thursday drop-in with their parents.
+// kids — families ask for a Sunday lunch class of their own through the
+// inquiry form (Haruun, 2026-12-01: "don't say email, take them to the inquiry
+// form") — and kids ARE welcome at the Thursday drop-in with their parents.
+// FAMILY_FORM opens the Visit Us message form with "Pasta Classes" chosen and
+// the message started (js/main.js, ?inquiry=family-class); that type goes to
+// inquiries@ (lib/orders/route.js) as an inquiry, never a $95 booking.
 // Sunday note, Thursday note and FAQ; test/build-output.test.js holds all three.
-const FAMILY_EMAIL = 'inquiries@dacecotfood.com';
-const FAMILY_MAILTO = `mailto:${FAMILY_EMAIL}?subject=${encodeURIComponent('Family Sunday Lunch Pasta Class')}`;
-const FAMILY_NOTE = `<p class="family-note">Our Sunday evening class is not recommended for kids. Coming as a family? Email <a href="${FAMILY_MAILTO}">${FAMILY_EMAIL}</a> to schedule a Sunday lunch pasta class for your family — or join the Thursday drop-in together.</p>`;
+const FAMILY_FORM = 'visit-us.html?inquiry=family-class#message-us';
+const FAMILY_NOTE = `<p class="family-note">Our Sunday evening class is not recommended for kids. Coming as a family? <a href="${FAMILY_FORM}">Send us a family class inquiry</a> and we will schedule a Sunday lunch pasta class for your family — or join the Thursday drop-in together.</p>`;
 const KIDS_THURSDAY_NOTE = '<p class="family-note">Kids are welcome at the Thursday drop-in with their parents.</p>';
 
 // School inquiries (Haruun, 2026-12-01): teachers ask about a pasta class for
@@ -286,7 +289,8 @@ const classFaqs = [
     html: `${INCLUDED_A}${PROTEIN_ON ? `<span data-show-until="${PROTEIN_UNTIL}">${PROTEIN_LINE}</span>` : ''}. Dessert is not included.` },
   { q: 'How long is a class and how many people can attend?', a: `Sunday classes run from 5 to 9 PM and are capped at ${CLASS_MAX} guests so everyone gets personal attention. They run every Sunday evening${FIRST_SUNDAY_CLOSED ? ' — except the first Sunday of each month, when we are closed' : ''}. See the booking form for upcoming dates.` },
   { q: 'Can I come on my own or book for a couple?', a: `Both work beautifully. Sunday classes are ${CLASS_PRICE} per guest, the Thursday drop-in is ${DROP_IN_PRICE} per person, and solo guests are always welcome — most leave with new friends.` },
-  { q: 'Can I bring my kids to a pasta class?', a: `Kids are welcome at the Thursday drop-in with their parents. The Sunday evening class (5–9 PM) is not recommended for kids — for a family class, email ${FAMILY_EMAIL} and we will schedule a Sunday lunch pasta class for your family.` },
+  { q: 'Can I bring my kids to a pasta class?', a: `Kids are welcome at the Thursday drop-in with their parents. The Sunday evening class (5–9 PM) is not recommended for kids — for a family class, send us an inquiry from our Visit Us page and we will schedule a Sunday lunch pasta class for your family.`,
+    html: `Kids are welcome at the Thursday drop-in with their parents. The Sunday evening class (5–9 PM) is not recommended for kids — for a family class, <a href="${FAMILY_FORM}">send us a family class inquiry</a> and we will schedule a Sunday lunch pasta class for your family.` },
   { q: 'Can I buy a pasta class as a gift?', a: 'Yes — a pasta class makes a memorable gift. Reach out at (825) 888-4218 or info@dacecotfood.com and we will help you arrange it.' },
   { q: 'Do you run pasta classes for schools?', a: `Yes. Teachers and schools can ask us about a pasta class for their class or students: use the school inquiry form on this page or email ${SCHOOL_EMAIL}, and we will plan it with you.`,
     html: `Yes. Teachers and schools can ask us about a pasta class for their class or students: use the <a href="#schools">school inquiry form</a> on this page or email <a href="mailto:${SCHOOL_EMAIL}">${SCHOOL_EMAIL}</a>, and we will plan it with you.` }
@@ -320,7 +324,7 @@ ${expHero('spc-h1', 'La Domenica Da Cecot', 'Pasta · Amore · Condivisione — 
       <div class="container">
         <div class="text-center reveal" style="margin-bottom:14px;"><h2 id="spc-incl-h">Booking information</h2></div>
         <div class="info-grid reveal">
-          <div><h3>${CLASS_PRICE} per guest</h3><p>Not recommended for kids — families, <a href="${FAMILY_MAILTO}">ask about a Sunday lunch class</a>.</p></div>
+          <div><h3>${CLASS_PRICE} per guest</h3><p>Not recommended for kids — families, <a href="${FAMILY_FORM}">ask about a Sunday lunch class</a>.</p></div>
           <div><h3>5:00 – 9:00 PM</h3><p>Every Sunday, year-round.</p></div>
           <div><h3>Up to ${CLASS_MAX} guests</h3><p>Small classes — ${CLASS_MAX} seats max per Sunday.</p></div>
           ${FIRST_SUNDAY_CLOSED ? '<div><h3>Please note</h3><p>Closed the first Sunday of each month.</p></div>' : '<div><h3>Dinner included</h3><p>Welcome prosecco, an appetizer board, and the pasta you make, served for dinner.</p></div>'}

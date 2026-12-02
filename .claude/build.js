@@ -340,8 +340,10 @@ const FIRST_SUNDAY_CLOSED = content.bool('firstSundayClosed');
 // different days and hours, so one table would be wrong for one of them.
 function hoursTable() {
   // Restaurant: a run of closed days is one row ("Mon – Wed  Closed", Haruun
-  // 2026-12-01). The market stays day by day, as asked for that page.
-  const rows = (set) => (set === 'restaurant' ? hours.groupedRows : hours.displayRows)(content, set)
+  // 2026-12-01). Market: any run of days with the same hours is one row
+  // ("Mon – Tue  10 AM – 3 PM", Haruun 2026-12-01: "the same way on the
+  // market as well"). The Pasta & Market page's own table stays day by day.
+  const rows = (set) => hours.groupedRows(content, set, { sameHours: set === 'market' })
     .map(r => `                <tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('\n');
   return `<h4 class="visit__hours-sub" id="hours-restaurant">Restaurant</h4>
               <table>
@@ -1143,14 +1145,14 @@ pages.push(page({
       </div>
     </section>
 
-    <section class="section section--cream" aria-labelledby="msg-h">
+    <section class="section section--cream" id="message-us" aria-labelledby="msg-h">
       <div class="container">
         <div class="text-center narrow reveal" style="margin-bottom:40px;">
           <span class="label" style="color:var(--terracotta);">Say Hello</span>
           <h2 id="msg-h">Send us a message.</h2>
           <p>Questions about the menu, dietary options, wholesale, or private events? We'd love to hear from you.</p>
         </div>
-        <form class="form reveal" data-formsubmit data-subject="New Message — da Cecot Website" aria-label="Contact form" style="max-width:680px;">
+        <form class="form reveal" data-formsubmit data-inquiry-form data-subject="New Message — da Cecot Website" aria-label="Contact form" style="max-width:680px;">
           <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
           <div class="form-row">
             <div class="field"><label for="fname">First Name *</label><input type="text" id="fname" name="firstName" required></div>

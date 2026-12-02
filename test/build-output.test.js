@@ -260,18 +260,42 @@ test('drop-in pills are exactly the listed upcoming dates, and none Dec 24 – F
 
 test('Sunday class box: "not recommended for kids", no longer "Adults only (18+)"', () => {
   assert.ok(classes.indexOf('Adults only (18+)') < 0, 'still says Adults only (18+)');
-  assert.ok(/Not recommended for kids — families, <a href="mailto:inquiries@dacecotfood\.com[^"]*">ask about a Sunday lunch class<\/a>/.test(classes), 'softened kids line missing');
+  assert.ok(/Not recommended for kids — families, <a href="visit-us\.html\?inquiry=family-class#message-us">ask about a Sunday lunch class<\/a>/.test(classes), 'softened kids line missing or not linked to the inquiry form');
+});
+
+// Families go to the inquiry form, not an email address (Haruun, 2026-12-01).
+// The link must land on a real form, pick a type that routes to inquiries@,
+// and file as an inquiry: the type is read from the built page and fed to the
+// real router and the real filer.
+test('family class links open the Visit Us inquiry form with Pasta Classes chosen', () => {
+  assert.ok(!/Family Sunday Lunch Pasta Class|mailto:[^"]*Family/i.test(classes), 'a family mailto is still on the classes page');
+  const vu = read('visit-us.html');
+  const sec = vu.slice(vu.indexOf('id="message-us"'));
+  assert.ok(vu.indexOf('id="message-us"') > -1, 'visit-us.html has no #message-us section');
+  const form = sec.slice(sec.indexOf('<form'), sec.indexOf('</form>'));
+  assert.ok(/data-inquiry-form/.test(form), 'the #message-us form lost data-inquiry-form');
+  const js = read('js/main.js');
+  const m = /'family-class': \{ type: '([^']+)'/.exec(js);
+  assert.ok(m, 'main.js has no family-class preset');
+  assert.ok(new RegExp('<option>' + m[1] + '</option>').test(form), 'the preset type "' + m[1] + '" is not an option on the form');
+  const route = require('../lib/orders/route');
+  const sub = require('../lib/orders/submission');
+  const subject = (/data-subject="([^"]+)"/.exec(form) || [])[1];
+  const payload = { _subject: subject, inquiry_type: m[1], firstName: 'T', email: 't@example.com', message: 'Family Sunday lunch pasta class' };
+  assert.strictEqual(route.inboxFor(payload, 'info@dacecotfood.com'), 'inquiries@dacecotfood.com', 'a family inquiry would not reach inquiries@');
+  assert.strictEqual(sub.normalize(payload).type, 'contact', 'a family inquiry would be filed as a booking');
 });
 
 // Kids (Haruun, 2026-12-01): evening classes not recommended for kids; families
-// email inquiries@ for a Sunday lunch class. Under BOTH booking intros + FAQ.
+// use the inquiry form for a Sunday lunch class. Under BOTH booking intros + FAQ.
 test('kids: Sunday not recommended (family lunch via inquiries@), Thursday welcome with parents', () => {
-  const MAIL = 'mailto:inquiries@dacecotfood.com';
+  const MAIL = 'href="visit-us.html?inquiry=family-class#message-us"';
   const sunday = classes.slice(classes.indexOf('id="spc-book-h"'), classes.indexOf('data-subject="Sunday Pasta Class Booking'));
   const thursday = classes.slice(classes.indexOf('id="drop-how-h"'), classes.indexOf('data-subject="Pasta Drop-In Reservation'));
   assert.ok(sunday.length > 0 && thursday.length > 0, 'booking sections not found');
   assert.ok(/class="family-note"[^]*Sunday evening class is not recommended for kids[^]*Sunday lunch pasta class/.test(sunday), 'Sunday intro has no kids note');
-  assert.ok(sunday.indexOf(MAIL) > -1, 'Sunday kids note does not link inquiries@');
+  assert.ok(sunday.indexOf(MAIL) > -1, 'Sunday kids note does not link the family inquiry form');
+  assert.ok(!/Email <a href="mailto/.test(sunday), 'Sunday kids note still tells families to email');
   assert.ok(/Kids are welcome at the Thursday drop-in with their parents/.test(thursday), 'Thursday intro does not welcome kids');
   assert.ok(!/not recommended for kids/.test(thursday), 'Thursday drop-in still says not recommended for kids');
   const faq = ldBlocks(classes).find((b) => b['@type'] === 'FAQPage');
@@ -279,7 +303,7 @@ test('kids: Sunday not recommended (family lunch via inquiries@), Thursday welco
   const kids = faq.mainEntity.find((q) => /kids/i.test(q.name));
   assert.ok(kids, 'no kids question in the FAQ schema');
   const t = kids.acceptedAnswer.text;
-  assert.ok(/inquiries@dacecotfood\.com/.test(t) && /Sunday lunch/.test(t), 'FAQ kids answer lacks the family lunch class');
+  assert.ok(/send us an inquiry/.test(t) && /Sunday lunch/.test(t) && !/email/i.test(t), 'FAQ kids answer lacks the family lunch class inquiry (or still says email)');
   assert.ok(/welcome at the Thursday drop-in with their parents/.test(t), 'FAQ kids answer does not welcome kids on Thursday');
   const ev = ldBlocks(classes).find((b) => b['@type'] === 'Event' && /Sunday/.test(b.name));
   assert.ok(ev && JSON.stringify(ev).indexOf('"startTime":"17:00"') > -1, 'Sunday class schema should start at 17:00 (the class is 5–9 PM)');
@@ -862,13 +886,27 @@ const tableAfter = (html, id) => {
 };
 
 // The restaurant table folds a run of closed days into one row (Haruun,
-// 2026-12-01); the market table stays day by day.
+// 2026-12-01); the market table folds equal days (groupSame, below).
 const groupClosed = (rows) => {
   const out = [];
   for (let i = 0; i < rows.length; i++) {
     let j = i;
     if (/ Closed$/.test(rows[i])) while (j + 1 < rows.length && / Closed$/.test(rows[j + 1])) j++;
     out.push(j > i ? rows[i].split(' ')[0] + ' – ' + rows[j].split(' ')[0] + ' Closed' : rows[i]);
+    i = j;
+  }
+  return out;
+};
+
+// The market table folds any run of days with the same hours into one row
+// (Haruun, 2026-12-01: "the same way on the market as well").
+const groupSame = (rows) => {
+  const out = [];
+  const tail = (r) => r.slice(r.indexOf(' ') + 1);
+  for (let i = 0; i < rows.length; i++) {
+    let j = i;
+    while (j + 1 < rows.length && tail(rows[j + 1]) === tail(rows[i])) j++;
+    out.push(j > i ? rows[i].split(' ')[0] + ' – ' + rows[j].split(' ')[0] + ' ' + tail(rows[i]) : rows[i]);
     i = j;
   }
   return out;
@@ -887,7 +925,16 @@ test('the two sets really differ in content.json (otherwise the tests below prov
       assert.ok(t.includes('Mon – Wed Closed'), page + ': Mon, Tue and Wed are not one "Closed" row: ' + JSON.stringify(t));
       assert.ok(!t.some((r) => /^(Mon|Tue|Wed) Closed$/.test(r)), page + ': a single closed day row is left over');
     }
-    assert.deepStrictEqual(tableAfter(html, 'hours-market'), expectRows('market'));
+    const m = tableAfter(html, 'hours-market');
+    assert.deepStrictEqual(m, groupSame(expectRows('market')));
+    // Two neighbouring days with the same market hours must share a row.
+    for (let i = 0; i + 1 < m.length; i++) {
+      const tail = (r) => r.replace(/^\S+( – \S+)? /, '');
+      assert.notStrictEqual(tail(m[i]), tail(m[i + 1]), page + ': market rows ' + m[i] + ' / ' + m[i + 1] + ' have the same hours but are not one row');
+    }
+    if (String(RAW.marketMon).trim() === String(RAW.marketTue).trim()) {
+      assert.ok(m.some((r) => /^Mon – Tue /.test(r)), page + ': Mon and Tue market hours are equal but not one row: ' + JSON.stringify(m));
+    }
   });
 });
 

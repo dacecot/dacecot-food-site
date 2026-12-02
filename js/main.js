@@ -628,6 +628,24 @@
       }
     })();
 
+    /* ---- Visit Us message form, opened from a "family class" link ----
+       (Haruun, 2026-12-01: families go to the inquiry form, not an email
+       address.) ?inquiry=family-class picks "Pasta Classes", which routes to
+       inquiries@, and starts the message so Erika sees what is asked. */
+    (function () {
+      var form = document.querySelector('[data-inquiry-form]');
+      if (!form) return;
+      var PRESETS = {
+        'family-class': { type: 'Pasta Classes', message: 'Family Sunday lunch pasta class\nAdults: \nKids and their ages: \nSundays that suit us: ' }
+      };
+      var pre = PRESETS[new URLSearchParams(window.location.search).get('inquiry') || ''];
+      if (!pre) return;
+      var type = form.querySelector('[name="inquiry_type"]');
+      var msg = form.querySelector('[name="message"]');
+      if (type) type.value = pre.type;
+      if (msg && !msg.value) msg.value = pre.message;
+    })();
+
     /* ---- Cancel a reservation (link from the confirmation email) ----
        Loading the page only LOOKS the booking up. Mail scanners open every
        link in an email, so the cancel itself waits for the guest's click. */

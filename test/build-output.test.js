@@ -408,7 +408,7 @@ test('a build dated January 4, 2027 shows "new Sunday dates coming soon" instead
     assert.ok(booking && none, 'class booking box or coming-soon line not found');
     assert.strictEqual(/ hidden/.test(booking[0]), pillsLeft === 0, 'the form must hide exactly when no Sunday is left');
     assert.strictEqual(/ hidden/.test(none[0]), pillsLeft > 0, 'the coming-soon line must show exactly when no Sunday is left');
-    if (String(RAW_CONTENT.classShowUntil || '').trim() === '2027-02-28') assert.strictEqual(pillsLeft, 0, 'January build offers a Sunday although Jan–Feb are off and March is held');
+    if (String(RAW_CONTENT.classShowUntil || '').trim() <= '2027-01-03') assert.strictEqual(pillsLeft, 0, 'a January build offers a Sunday although classes are December only (Haruun, 2026-12-01)');
   } finally {
     fs.unlinkSync(pre);
     execFileSync(process.execPath, [path.join('.claude', 'build.js')], { cwd: ROOT, stdio: 'pipe' });

@@ -59,6 +59,10 @@ const CLASS_MIN = content.num('classMin');
 const schedule = require('../lib/classes/schedule');
 const CLASS_SCHEDULE = schedule.fromContent(content);
 const CLASS_DATES = CLASS_SCHEDULE.map((d) => d.label);
+// No Sunday on the list (a closure, or a season held back with classShowUntil;
+// Haruun, 2026-12-01: March classes held back): the form gives way to this
+// line, at build time here and in js/main.js once the last pill has passed.
+const CLASS_NONE = `<p class="dropin-none" data-class-none${CLASS_SCHEDULE.length ? ' hidden' : ''}>New Sunday class dates are coming soon. Call <a href="tel:+18258884218">(825) 888-4218</a> or email <a href="mailto:inquiries@dacecotfood.com?subject=Sunday%20Pasta%20Class%20Dates">inquiries@dacecotfood.com</a> to hear when they are set.</p>`;
 
 /* Turn schedule entries into radio "pills". Short label: "Sun · Sep 20".
    `name` is the field; the stored value stays the long label so existing
@@ -339,7 +343,8 @@ ${expHero('spc-h1', 'La Domenica Da Cecot', 'Pasta · Amore · Condivisione — 
           <p>Classes are ${CLASS_PRICE} per guest, run every Sunday from 5–9 PM, and are capped at ${CLASS_MAX} guests. Pick the Sunday you'd like below — and a backup Sunday too, so we can move you rather than cancel you if a class can't run. Prefer to talk to us? Call <a href="tel:+18258884218">(825) 888-4218</a>.</p>
           ${FAMILY_NOTE}
         </div>
-        <div class="booking" style="margin-top:32px;">
+        ${CLASS_NONE}
+        <div class="booking" data-class-booking style="margin-top:32px;"${CLASS_SCHEDULE.length ? '' : ' hidden'}>
           <form data-formsubmit data-pay-url="https://square.link/u/mTkWSnl5" data-subject="Sunday Pasta Class Booking — da Cecot" aria-label="Sunday pasta class booking request">
             <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
             <fieldset class="date-picker">

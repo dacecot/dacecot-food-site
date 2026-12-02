@@ -37,6 +37,7 @@ execFileSync(process.execPath, [path.join('.claude', 'build.js')], { cwd: ROOT, 
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const menu = read('menu.html');
 const classes = read('sunday-pasta-classes.html');
+const RAW_CONTENT = JSON.parse(read('content.json'));
 const reservations = read('reservations.html');
 const pastaShop = read('pasta-shop.html');
 
@@ -370,6 +371,50 @@ test('a build dated January 1, 2027 has no protein line', () => {
     fs.unlinkSync(pre);
     execFileSync(process.execPath, [path.join('.claude', 'build.js')], { cwd: ROOT, stdio: 'pipe' });
   }
+});
+
+// March classes held back (Haruun, 2026-12-01: "I want them held back").
+// classShowUntil in content.json ends the list; nothing after it is shown or
+// bookable, and with no Sunday left the form gives way to a coming-soon line.
+test('classShowUntil holds back later Sundays: not shown, not bookable', () => {
+  const schedule = require('../lib/classes/schedule');
+  const R = require('../lib/orders/reservations');
+  const until = String(RAW_CONTENT.classShowUntil || '').trim();
+  assert.ok(R.parseDate(until), 'content.json has no classShowUntil (the March hold)');
+  // The rule itself, with the clock where the hold matters (early January).
+  const base = { from: '2027-01-04', today: '2027-01-04', count: 9, spanWeeks: 9, firstSundayClosed: false, blackout: RAW_CONTENT.classBlackoutDates };
+  const free = schedule.upcoming(base);
+  assert.ok(free.some((d) => d.iso > R.parseDate(until)), 'without the hold, nothing after ' + until + ' would show: this test proves nothing');
+  const held = schedule.upcoming(Object.assign({}, base, { until }));
+  assert.ok(held.every((d) => d.iso <= R.parseDate(until)), 'a held-back Sunday is still listed');
+  assert.ok(!schedule.isBookable('Sunday, March 7, 2027', held), 'the server would still book a held-back Sunday');
+  // The built page: no pill after the hold.
+  [...classes.matchAll(/name="class_date" value="([^"]+)"/g)].forEach((m) => {
+    assert.ok(R.parseDate(m[1]) <= R.parseDate(until), 'pill ' + m[1] + ' is after classShowUntil ' + until);
+  });
+});
+
+test('a build dated January 4, 2027 shows "new Sunday dates coming soon" instead of an empty form', () => {
+  const os = require('os');
+  const when = Date.UTC(2027, 0, 4, 20); // 1 PM Edmonton
+  const pre = path.join(os.tmpdir(), 'dacecot-clock-hold-' + process.pid + '.js');
+  fs.writeFileSync(pre, 'const R=Date,T=' + when + ';global.Date=class extends R{constructor(...a){a.length?super(...a):super(T)}static now(){return T}};');
+  try {
+    execFileSync(process.execPath, ['-r', pre, path.join('.claude', 'build.js')], { cwd: ROOT, stdio: 'pipe' });
+    const page = read('sunday-pasta-classes.html');
+    const pillsLeft = (page.match(/name="class_date" value=/g) || []).length;
+    const booking = /<div class="booking" data-class-booking[^>]*>/.exec(page);
+    const none = /<p class="dropin-none" data-class-none[^>]*>/.exec(page);
+    assert.ok(booking && none, 'class booking box or coming-soon line not found');
+    assert.strictEqual(/ hidden/.test(booking[0]), pillsLeft === 0, 'the form must hide exactly when no Sunday is left');
+    assert.strictEqual(/ hidden/.test(none[0]), pillsLeft > 0, 'the coming-soon line must show exactly when no Sunday is left');
+    if (String(RAW_CONTENT.classShowUntil || '').trim() === '2027-02-28') assert.strictEqual(pillsLeft, 0, 'January build offers a Sunday although Jan–Feb are off and March is held');
+  } finally {
+    fs.unlinkSync(pre);
+    execFileSync(process.execPath, [path.join('.claude', 'build.js')], { cwd: ROOT, stdio: 'pipe' });
+  }
+  const js = read('js/main.js');
+  assert.ok(/\[data-class-booking\][^]*classBooking\.hidden = true[^]*classNone\.hidden = false/.test(js), 'main.js no longer swaps in the coming-soon line once every Sunday has passed');
 });
 
 test('each full Sunday renders disabled, flagged and labelled', () => {
@@ -1108,6 +1153,20 @@ test('the catering page shows every dish on the catering menu, with no prices an
     assert.ok(o.d.length <= 110, o.id + ': block text is long again (' + o.d.length + ' chars)');
   });
   assert.ok(!/<ul class="cat-item__list">/.test(html), 'the long bullet lists are back on the catering blocks');
+});
+
+// Erika's "CECatering Menu 2026" PDF (2026-12-01): filled pasta and gnocchi
+// come in trays for 4–20 (not 2–10), desserts are tiramisù and a vegan GF
+// panna cotta, and coffee is no longer on the catering menu.
+test('catering blocks follow the 2026 catering menu PDF', () => {
+  const html = read('catering.html');
+  const block = (id) => { const at = html.indexOf('id="cat-' + id + '"'); assert.ok(at > -1, 'no #cat-' + id); return html.slice(at, html.indexOf('</article>', at)); };
+  ['filled-pasta', 'gnocchi'].forEach((id) => assert.ok(/Trays for 4 to 20/.test(block(id)), id + ': serves line is not the PDF tray sizes'));
+  assert.ok(!/Serves 2 to 10/.test(html), 'the old 2–10 serves line is back');
+  const dolci = block('dolci');
+  assert.ok(/Panna Cotta/i.test(dolci) && /Tiramis/.test(dolci), 'desserts block lacks tiramisù or panna cotta');
+  assert.ok(/images\/catering\/tiramisu\.webp/.test(dolci), 'desserts block does not show the tiramisù photo');
+  assert.ok(!/La Condivisione|coffees per pot/.test(html), 'coffee is back on the catering page, but the 2026 catering menu has none');
 });
 
 if (failures.length) {

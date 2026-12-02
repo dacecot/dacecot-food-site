@@ -1,5 +1,5 @@
-/* What da Cecot caters. Source: Erika's "Catering Menu.pdf" (email "Re: update
-   website", 2026-06-14). Shown as photo blocks with one short line each
+/* What da Cecot caters. Source: Erika's "CECatering Menu 2026" PDF (her email
+   to Haruun, 2026-12-01 evening; it replaces the June "Catering Menu.pdf"). Shown as photo blocks with one short line each
    (Haruun, 2026-12-01: "make it blocks, add photos, too much text and too
    long"). The full sizes and choices are in Erika's PDF; she settles them with
    the guest when she quotes.
@@ -22,7 +22,7 @@ const offering = [
   },
   {
     id: 'tagliere', name: 'Tagliere Friulano', tags: ['NF'], photo: 'tagliere', alt: 'Salumi, mozzarella and tomato bites on a wooden board',
-    d: 'Italian cheeses, prosciutto, salumi, house pickles, olives and grissini.',
+    d: 'Montasio and Italian cheeses, prosciutto, salumi, house pickles, olives and grissini.',
     serves: 'Boards for 8 to 18'
   },
   {
@@ -37,28 +37,28 @@ const offering = [
   },
   {
     id: 'filled-pasta', name: 'Ravioli & Tortelloni', photo: 'filled-pasta', alt: 'Ravioli in butter and sage',
-    d: 'Filled by hand, with butter & sage or pomodoro.',
-    serves: 'Serves 2 to 10'
+    d: 'Filled by hand: ricotta & spinaci, three cheese, mortadella or seasonal. Butter & sage or pomodoro.',
+    serves: 'Trays for 4 to 20'
   },
   {
     id: 'gnocchi', name: 'Gnocchi al Pomodoro', photo: 'gnocchi', alt: 'Gnocchi in tomato sauce with Parmigiano',
-    d: 'Soft potato gnocchi in slow-simmered tomato sauce. Gluten-free and vegan options.',
-    serves: 'Serves 2 to 10'
+    d: 'Soft potato gnocchi in slow-simmered tomato sauce. Vegan, gluten-free zucchine or pumpkin gnocchi too.',
+    serves: 'Trays for 4 to 20'
   },
   {
     id: 'greens', name: 'Salads & Grilled Vegetables', photo: 'greens', alt: 'A plate of grilled vegetables',
-    d: 'Local produce, grilled or fresh, with extra virgin olive oil.',
+    d: 'Grilled vegetables with roasted garlic dressing and bread, or rucola, datterini and cucumber salad.',
     serves: 'Trays for 6 to 20'
   },
   {
     id: 'warm-mains', name: 'Goulash & Polenta', tags: ['GF'], photo: 'goulash-polenta', alt: 'Beef goulash over creamy polenta',
-    d: 'Goulash Triestino, creamy polenta and grilled chicken, from the Friulian countryside.',
+    d: 'Goulash Triestino, creamy polenta and grilled chicken skewers, from Friuli and Austria.',
     serves: 'Trays for 4 to 20'
   },
   {
-    id: 'tiramisu', name: 'Tiramisù & Coffee', photo: 'coffee', alt: 'Guests sharing coffee at the table',
-    d: 'Tiramisù cups, Italian sodas, and La Condivisione, our coffee shared at the table.',
-    serves: '12 tiramisù cups · 4 coffees per pot'
+    id: 'dolci', name: 'Tiramisù & Panna Cotta', photo: 'tiramisu', alt: 'Tiramisù dusted with cocoa',
+    d: 'Tiramisù classico, and a vegan, gluten-free panna cotta with fruit coulis. San Pellegrino to drink.',
+    serves: 'Pans for 8 to 22 · cups from 8'
   }
 ];
 

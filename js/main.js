@@ -449,6 +449,13 @@
       });
       // Drop-in runs only on dates Erika lists; once every listed date has
       // passed, swap the form for the "new dates coming soon" line.
+      // Same for the Sunday class: no pill left (past, closed or held back).
+      var classBooking = document.querySelector('[data-class-booking]');
+      if (classBooking && !document.querySelector('.date-pill input[name="class_date"]')) {
+        classBooking.hidden = true;
+        var classNone = document.querySelector('[data-class-none]');
+        if (classNone) classNone.hidden = false;
+      }
       var dropBooking = document.querySelector('[data-dropin-booking]');
       if (dropBooking && !document.querySelector('.date-pill input[name="drop_in_date"]')) {
         dropBooking.hidden = true;

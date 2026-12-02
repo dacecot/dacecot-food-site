@@ -415,7 +415,7 @@ function page(opts) {
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="css/styles.min.css?v=${VERSION}">
-  <!-- Vercel Web Analytics (cookieless). va() queues events until the script loads. -->
+${opts.head || ''}  <!-- Vercel Web Analytics (cookieless). va() queues events until the script loads. -->
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script defer src="/_vercel/insights/script.js"></script>
 ${schemaBlocks}
@@ -639,30 +639,60 @@ const menuSchema = (b) => ({
   }))
 });
 
-const menuItemHtml = (i) => `                <li class="menu-item">
-                  <span class="menu-item__name">${esc(i.name)}</span>${i.price != null ? `<span class="menu-item__price">${money(i.price)}</span>` : ''}${i.d ? `
-                  <p class="menu-item__d">${esc(i.d)}</p>` : ''}${i.prices ? `
-                  <p class="menu-item__sizes">${i.prices.map((p) => `<span>${esc(p.size)} <b class="menu-item__price">${money(p.price)}</b></span>`).join(' ')}</p>` : ''}
+/* The menu sheets copy the look of Erika's PDFs (Haruun, 2026-12-01): each
+   menu in its PDF's colour, "Pastificio · da Cecot · Edmonton" across the top,
+   the big condensed title with "Menu" in script, prices without the $ sign,
+   wine in size columns with a dash where a size isn't sold, and "Pasta, People
+   and Community" signed at the foot. The PDF fonts (Bauer Bodoni Condensed,
+   Neue Montreal, Respondent) are print licences, so the page uses the free
+   look-alikes Noto Serif Display (condensed), Inter and Sacramento, loaded on
+   this page only (MENU_FONTS). */
+const menuNum = (n) => Number.isInteger(n) ? String(n) : n.toFixed(2);
+const MENU_SCRIPT_TEXT = encodeURIComponent('Menu Pasta, People and Community da Cecot');
+const MENU_FONTS = `  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+Display:wdth,wght@62.5..100,600..800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sacramento&display=swap&text=${MENU_SCRIPT_TEXT}">
+`;
+const menuItemHtml = (i, sizes) => {
+  const addon = i.name.startsWith('+');
+  const cells = sizes && i.prices ? `<span class="menu-item__sizes">${sizes.map((sz) => {
+    const p = i.prices.find((x) => x.size === sz);
+    return p ? `<span><span class="sr-only">${esc(sz)} </span><span class="menu-item__price">${menuNum(p.price)}</span></span>`
+      : `<span class="menu-item__none" aria-hidden="true">–</span>`;
+  }).join('')}</span>` : '';
+  return `                <li class="menu-item${addon ? ' menu-item--addon' : ''}">
+                  <span class="menu-item__name">${esc(i.name)}</span>${i.price != null ? `<span class="menu-item__price">${menuNum(i.price)}</span>` : ''}${cells}${i.d && !addon ? `
+                  <p class="menu-item__d">${esc(i.d)}</p>` : ''}
                 </li>`;
-const menuBoardHtml = (b, tone, label) => `    <section class="section section--${tone}" id="${b.id}" aria-labelledby="${b.id}-h">
-      <div class="container">
-        <div class="menu-board reveal">
-          <div class="menu-board__head">
-            <div><span class="label" style="color:var(--terracotta);">${label}</span><h2 id="${b.id}-h">${esc(b.name)}</h2></div>
-            <a href="${b.pdf}" class="btn btn--outline" target="_blank" rel="noopener">Download PDF</a>
-          </div>
-          <div class="menu-board__sections">
-${b.sections.map((s) => `            <div class="menu-sec">
-              <h3>${esc(s.name)}</h3>${s.note ? `
-              <p class="menu-sec__note">${esc(s.note)}</p>` : ''}
-              <ul class="menu-items">
-${s.items.map(menuItemHtml).join('\n')}
+};
+const menuSecHtml = (s) => {
+  const sizes = s.items.some((i) => i.prices) ? MENU.WINE_SIZES : null;
+  return `            <div class="menu-sec">
+              <h3>${s.head ? `${esc(s.head)} <span class="menu-script">${esc(s.script)}</span>` : esc(s.name)}</h3>${s.note ? `
+              <p class="menu-sec__note">${esc(s.note)}</p>` : ''}${sizes ? `
+              <p class="menu-sec__sizes" aria-hidden="true"><span class="menu-item__sizes">${sizes.map((z) => `<span>${esc(z)}</span>`).join('')}</span></p>` : ''}
+              <ul class="menu-items${s.cols === 2 ? ' menu-items--2' : ''}">
+${s.items.map((i) => menuItemHtml(i, sizes)).join('\n')}
               </ul>
-            </div>`).join('\n')}
+            </div>`;
+};
+const menuBoardHtml = (b, tone) => {
+  const body = b.split
+    ? `<div class="menu-sheet__col">\n${b.sections.slice(0, b.split).map(menuSecHtml).join('\n')}\n          </div>\n          <div class="menu-sheet__col">\n${b.sections.slice(b.split).map(menuSecHtml).join('\n')}\n          </div>`
+    : b.sections.map(menuSecHtml).join('\n');
+  return `    <section class="section section--${tone}" id="${b.id}" aria-labelledby="${b.id}-h">
+      <div class="container">
+        <article class="menu-sheet menu-sheet--${b.id}${b.narrow ? ' menu-sheet--narrow' : ''} reveal">
+          <p class="menu-sheet__top" aria-hidden="true"><span>Pastificio</span><span>da Cecot</span><span>Edmonton</span></p>
+          <h2 class="menu-sheet__title" id="${b.id}-h"><span class="menu-sheet__word">${esc(b.title)}</span> <span class="menu-script menu-sheet__script">Menu</span></h2>
+          <div class="menu-sheet__body${b.split ? ' menu-sheet__body--split' : ''}">
+${body}
           </div>
-        </div>
+          <p class="menu-script menu-sheet__sign" aria-hidden="true">Pasta, People and Community</p>
+        </article>
+        <p class="menu-sheet__dl"><a href="${b.pdf}" class="btn btn--outline" target="_blank" rel="noopener">Download the ${esc(b.name)} (PDF)</a></p>
       </div>
     </section>`;
+};
 
 pages.push(page({
   slug: 'menu',
@@ -670,6 +700,7 @@ pages.push(page({
   title: 'Menu & Prices | da Cecot Fresh Pasta, Whyte Ave Edmonton',
   description: `da Cecot menus with prices: fresh pasta from ${money(PASTA_FROM)}, Ravioli della Casa, Venetian cicchetti, Italian wine and espresso on Whyte Avenue, Edmonton.`,
   ogImage: IMG.pasta,
+  head: MENU_FONTS,
   schema: [
     breadcrumbSchema([{ slug: 'index', label: 'Home' }, { slug: 'menu', label: 'Menu' }]),
     faqSchema(menuFaqs)
@@ -709,13 +740,13 @@ ${menuSlots.map((m) => `          <div class="menu-slot${m.board || m.href ? '' 
       </div>
     </section>
 
-${menuBoardHtml(MENU.pasta, 'linen', 'Handmade Daily')}
+${menuBoardHtml(MENU.pasta, 'linen')}
 
-${menuBoardHtml(MENU.appetizers, 'cream', 'To Start')}
+${menuBoardHtml(MENU.appetizers, 'cream')}
 
-${menuBoardHtml(MENU.drinks, 'linen', 'From the Bar')}
+${menuBoardHtml(MENU.drinks, 'linen')}
 
-${menuBoardHtml(MENU.coffee, 'cream', 'Caffè')}
+${menuBoardHtml(MENU.coffee, 'cream')}
 
     <section class="section section--linen" aria-labelledby="dishes-gallery-h">
       <div class="container">

@@ -1821,20 +1821,54 @@ body.nav-open { overflow: hidden; }
 .menu-slot--soon { opacity: 0.7; }
 .menu-slot--soon .btn { pointer-events: none; opacity: 0.85; }
 .menu-slot .btn { margin-top: 6px; }
-.menu-board { max-width: 1000px; margin: 0 auto; }
-.menu-board__head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; padding-bottom: 14px; margin-bottom: 30px; border-bottom: 2px solid var(--terracotta); }
-.menu-board__head h2 { margin: 4px 0 0; }
-.menu-board__sections { columns: 2 340px; column-gap: 56px; }
-.menu-sec { break-inside: avoid; margin-bottom: 34px; }
-.menu-sec h3 { font-family: var(--serif); font-size: 1.35rem; margin: 0 0 6px; }
-.menu-sec__note { font-size: 0.92rem; font-style: italic; opacity: 0.75; margin: 0 0 6px; }
-.menu-items { list-style: none; margin: 0; padding: 0; }
-.menu-item { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; padding: 10px 0; border-bottom: 1px dotted rgba(74, 46, 34, 0.25); }
-.menu-item:last-child { border-bottom: 0; }
-.menu-item__name { font-weight: 600; }
-.menu-item__price { font-weight: 600; color: var(--warm-brown); white-space: nowrap; }
-.menu-item__d, .menu-item__sizes { grid-column: 1 / -1; margin: 3px 0 0; font-size: 0.93rem; opacity: 0.85; }
-.menu-item__sizes span { display: inline-block; margin-right: 14px; white-space: nowrap; }
+/* Menu sheets: the look of Erika's PDF menus (colours read from the PDFs). */
+.menu-sheet { --sheet-bg: #8a2d17; --sheet-ink: #fbfaeb; --sheet-title: var(--sheet-ink); --sheet-rule: var(--sheet-ink);
+  --menu-display: 'Noto Serif Display', 'Bodoni Moda', 'Didot', var(--serif);
+  max-width: 860px; margin: 0 auto; background: var(--sheet-bg); color: var(--sheet-ink);
+  padding: clamp(24px, 5vw, 52px) clamp(20px, 5.5vw, 64px) clamp(22px, 4vw, 36px);
+  border-radius: 3px; box-shadow: 0 22px 46px -18px rgba(45, 20, 12, 0.45); }
+.menu-sheet--narrow { max-width: 600px; }
+.menu-sheet--pasta { --sheet-bg: #8a2d17; }
+.menu-sheet--appetizers { --sheet-bg: #5b0e16; }
+.menu-sheet--drinks { --sheet-bg: #3a4124; --sheet-title: #d2b04f; --sheet-rule: #d2b04f; }
+.menu-sheet--coffee { --sheet-bg: #d6cbae; --sheet-ink: #4f0c13; }
+.menu-sheet__top { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 clamp(18px, 4vw, 34px);
+  font: 600 0.68rem/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; }
+.menu-sheet__title { margin: 0 0 clamp(24px, 4.5vw, 42px); text-align: center; line-height: 0.82; color: var(--sheet-title); }
+.menu-sheet__word, .menu-sheet .menu-sec h3, .menu-sheet .menu-item__name {
+  font-family: var(--menu-display); font-stretch: 62.5%; font-weight: 700; text-transform: uppercase; }
+.menu-sheet__word { font-size: clamp(3.3rem, 12vw, 6.4rem); letter-spacing: -0.005em; }
+.menu-script { font-family: 'Sacramento', 'Brush Script MT', cursive; font-weight: 400; font-stretch: normal; text-transform: none; letter-spacing: 0; }
+.menu-sheet__script { display: inline-block; margin-left: -0.5em; transform: translateY(0.42em); color: var(--sheet-ink); font-size: clamp(2.3rem, 7.5vw, 4.1rem); }
+.menu-sheet__body--split { display: grid; grid-template-columns: 1fr 1fr; column-gap: clamp(28px, 5vw, 56px); }
+.menu-sheet .menu-sec { break-inside: avoid; margin: 0 0 clamp(20px, 3vw, 30px); }
+.menu-sheet .menu-sec h3 { margin: 0 0 6px; text-align: center; color: var(--sheet-ink); font-size: clamp(1.4rem, 3vw, 1.75rem); line-height: 1.05; letter-spacing: 0.01em; }
+.menu-sheet .menu-sec h3 .menu-script { margin-left: -0.05em; font-size: 1.3em; line-height: 0.5; }
+.menu-sheet--appetizers .menu-sec + .menu-sec .menu-items { max-width: 440px; margin-inline: auto; }
+.menu-sheet .menu-sec__note { margin: 0 0 4px; text-align: center; font: 400 0.84rem/1.4 var(--sans); }
+.menu-sheet .menu-items { list-style: none; margin: 8px 0 0; padding: 0; }
+.menu-sheet .menu-items--2 { columns: 2 230px; column-gap: clamp(24px, 4vw, 40px); }
+.menu-sheet .menu-item { display: grid; grid-template-columns: 1fr auto; column-gap: 14px; padding: 6px 0 7px; border: 0; break-inside: avoid; }
+.menu-sheet .menu-item__name { font-size: 1.14rem; line-height: 1.1; letter-spacing: 0.02em; }
+.menu-sheet .menu-item__price { font: 500 0.86rem/1.35 var(--sans); color: inherit; white-space: nowrap; }
+.menu-sheet .menu-item__d { grid-column: 1 / -1; margin: 2px 0 0; max-width: 36em; font: 400 0.84rem/1.4 var(--sans); opacity: 0.92; }
+.menu-sheet .menu-item--addon { padding: 0 0 6px 18px; }
+.menu-sheet .menu-item--addon .menu-item__name { font-size: 0.98rem; }
+.menu-sheet .menu-item__sizes { display: grid; grid-template-columns: repeat(4, 3.2rem); text-align: center; }
+.menu-sheet .menu-item__none { font: 500 0.86rem/1.35 var(--sans); opacity: 0.7; }
+.menu-sheet .menu-sec__sizes { display: flex; justify-content: flex-end; margin: 4px 0 0; color: var(--sheet-rule); font: 700 0.7rem/1.2 var(--sans); }
+.menu-sheet .menu-sec__sizes .menu-item__sizes span + span { border-left: 1px solid currentColor; }
+.menu-sheet__sign { margin: clamp(8px, 2vw, 16px) 0 0; text-align: center; font-size: clamp(1.55rem, 4vw, 2.1rem); line-height: 1.2; }
+.menu-sheet__dl { margin: 22px 0 0; text-align: center; }
+@media (max-width: 720px) {
+  .menu-sheet__body--split { grid-template-columns: 1fr; }
+  .menu-sheet__top { font-size: 0.6rem; letter-spacing: 0.1em; }
+}
+@media (max-width: 480px) {
+  .menu-sheet .menu-item:has(.menu-item__sizes) { grid-template-columns: 1fr; }
+  .menu-sheet .menu-item:has(.menu-item__sizes) .menu-item__sizes { justify-self: end; margin-top: 3px; }
+  .menu-sheet .menu-item__d { order: 0; }
+}
 
 /* Kids note under the evening class intros (pasta classes page) */
 .family-note { margin-top: 14px; font-size: 0.95rem; font-style: italic; }

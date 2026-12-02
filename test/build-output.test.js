@@ -88,12 +88,12 @@ test('every price on the menu page is the price in menu-data.js', () => {
   MENU.boards.forEach((b) => {
     const m = new RegExp('<section class="section section--\\w+" id="' + b.id + '"[\\s\\S]*?</section>').exec(menu);
     assert.ok(m, 'the ' + b.name + ' is not on the page');
-    const lis = m[0].match(/<li class="menu-item">[\s\S]*?<\/li>/g) || [];
+    const lis = m[0].match(/<li class="menu-item(?: [^"]*)?">[\s\S]*?<\/li>/g) || [];
     const items = b.sections.flatMap((s) => s.items);
     assert.strictEqual(lis.length, items.length, b.name + ': ' + items.length + ' items in the data, ' + lis.length + ' on the page');
     items.forEach((it, n) => {
       assert.ok(lis[n].includes('>' + escHtml(it.name) + '<'), b.name + ' item ' + n + ' should be ' + it.name);
-      const want = it.prices ? it.prices.map((p) => money(p.price)) : [money(it.price)];
+      const want = (it.prices ? it.prices.map((p) => money(p.price)) : [money(it.price)]).map((v) => v.slice(1)); // printed like the PDFs, no $
       const got = [...lis[n].matchAll(/class="menu-item__price">([^<]+)</g)].map((x) => x[1]);
       assert.deepStrictEqual(got, want, it.name + ' shows ' + got.join('/') + ', data says ' + want.join('/'));
     });

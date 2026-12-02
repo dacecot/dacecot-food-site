@@ -8,11 +8,20 @@
    swap the PDF in /menus — test/build-output.test.js checks the two stay in
    step with the page.
 
-   price is in dollars as a number; prices is for drinks sold by size. */
+   price is in dollars as a number; prices is for drinks sold by size.
+
+   Display only (the page copies the PDF's look; the schema ignores these):
+   title = the big word at the top of the sheet; narrow = a one-column sheet
+   like the Drinks and Coffee PDFs; split = how many sections fill the left
+   column of a two-column sheet; cols = a section whose items run in two
+   columns; head + script = a section title set as WORD + script, as the
+   Pasta PDF prints "SUNDAY da Cecot". */
 
 const pasta = {
   id: 'pasta',
   name: 'Pasta Menu',
+  title: 'Pasta',
+  split: 1,
   pdf: 'menus/pasta-menu.pdf',
   sections: [
     { name: 'Choose your sauce', items: [
@@ -33,11 +42,11 @@ const pasta = {
       { name: 'Ragù alla Bolognese', price: 28 },
       { name: 'Stracciatella and Pesto', d: 'Plasé tomato sauce, with basil pesto and stracciatella cheese.', price: 26 }
     ] },
-    { name: 'Sunday at da Cecot', items: [
+    { name: 'Sunday at da Cecot', head: 'Sunday', script: 'da Cecot', items: [
       { name: 'Yolk Raviolo', d: 'One large handmade raviolo filled with ricotta, cradling a soft egg yolk. Served with butter, sage, Grana Padano and crispy pancetta.', price: 24 },
       { name: 'Gnocchi', d: 'Our seasonal preparation. Ask your server for today’s dish.', price: 24 }
     ] },
-    { name: 'Lunch', note: 'From 11:30 AM to 3 PM.', items: [
+    { name: 'Lunch', head: 'Lunch', script: 'da Cecot', note: 'From 11:30 AM to 3 PM.', items: [
       { name: 'Pasta + Side', price: 19 },
       { name: 'Pasta + Side + Protein', price: 24 }
     ] }
@@ -47,9 +56,10 @@ const pasta = {
 const appetizers = {
   id: 'appetizers',
   name: 'Appetizer Menu',
+  title: 'Appetizers',
   pdf: 'menus/appetizers-menu.pdf',
   sections: [
-    { name: 'Cicchetti Veneziani', items: [
+    { name: 'Cicchetti Veneziani', cols: 2, items: [
       { name: 'Caprese', d: 'Fiordilatte, basil, tomato and balsamic glaze.', price: 5.75 },
       { name: 'Fico Friulano', d: 'Friulano cheese with fig jam.', price: 6 },
       { name: 'Genova', d: 'Salame Genova with roasted pepper and eggplant spread.', price: 6.5 },
@@ -72,6 +82,8 @@ const wine = (n, d, p) => ({ name: n, d, prices: p.map((v, i) => v == null ? nul
 const drinks = {
   id: 'drinks',
   name: 'Drinks Menu',
+  title: 'Drinks',
+  narrow: true,
   pdf: 'menus/drinks-wine-menu.pdf',
   sections: [
     { name: 'Aperitif', note: '2 oz, served over ice, with chips.', items: [
@@ -105,6 +117,8 @@ const drinks = {
 const coffee = {
   id: 'coffee',
   name: 'Coffee Menu',
+  title: 'Coffee',
+  narrow: true,
   pdf: 'menus/coffee-menu.pdf',
   sections: [
     { name: 'Hot', items: [
@@ -135,4 +149,4 @@ const coffee = {
 // Board order on the page.
 const boards = [pasta, appetizers, drinks, coffee];
 
-module.exports = { boards, pasta, appetizers, drinks, coffee };
+module.exports = { boards, pasta, appetizers, drinks, coffee, WINE_SIZES };

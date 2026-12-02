@@ -235,7 +235,7 @@ test('the fully-booked Sundays configured in the CMS reached the page', () => {
 });
 
 // Thursday drop-in (Haruun, 2026-12-01): only the dates Erika lists, nothing
-// generated; Dec 3, 10, 17 now, off Dec 24 onward and through February.
+// generated; only Dec 17 now (Dec 3 and Dec 10 taken off), off Dec 24 onward and through February.
 test('drop-in pills are exactly the listed upcoming dates, and none Dec 24 – Feb', () => {
   const R = require('../lib/orders/reservations');
   const values = [...classes.matchAll(/name="drop_in_date" value="([^"]+)"/g)].map((m) => m[1]);
@@ -244,8 +244,10 @@ test('drop-in pills are exactly the listed upcoming dates, and none Dec 24 – F
   const listed = [...new Set(content.list('dropInDates').map((d) => R.parseDate(d)).filter((d) => d && d >= today))].sort();
   assert.deepStrictEqual(isos, listed, 'page pills ' + JSON.stringify(isos) + ' are not the listed dates ' + JSON.stringify(listed));
   assert.ok(!isos.some((x) => x >= '2026-12-24' && x < '2027-03-01'), 'a drop-in date between Dec 24 and Feb is on the page');
-  ['2026-12-03', '2026-12-10', '2026-12-17'].filter((iso) => iso >= today)
+  ['2026-12-17'].filter((iso) => iso >= today)
     .forEach((iso) => assert.ok(isos.includes(iso), iso + ' should be bookable but has no pill'));
+  // Haruun, 2026-12-01: Dec 3 and Dec 10 are off.
+  ['2026-12-03', '2026-12-10'].forEach((iso) => assert.ok(!isos.includes(iso), iso + ' was taken off but still has a pill'));
   const none = /<p class="dropin-none" data-dropin-none( hidden)?>New drop-in dates are coming soon/.exec(classes);
   assert.ok(none, 'no "new drop-in dates coming soon" line on the page');
   const booking = /<div class="booking"[^>]*data-dropin-booking>/.exec(classes);
@@ -284,9 +286,12 @@ test('kids: Sunday not recommended (family lunch via inquiries@), Thursday welco
 });
 
 // What the Sunday price includes (Haruun, 2026-12-01). Protein only through
-// 2026-12-31: in the built page while today is on or before that, and removed
-// by main.js after it. The no-protein build is checked with a moved clock below.
-const PROTEIN = 'Through December 31, 2026, a protein is included with your pasta.';
+// 2026-12-31: part of the pasta-dinner sentence on the page while today is on or
+// before that, removed by main.js after it, and never in the JSON-LD (which is
+// fixed until the next build). The sentence never names its end date
+// (Haruun: "don't say or position it like that"). The no-protein build is
+// checked with a moved clock below.
+const PROTEIN = '<span data-show-until="2026-12-31">, with a protein</span>';
 const includedChecks = (html, label, wantProtein) => {
   const faq = ldBlocks(html).find((b) => b['@type'] === 'FAQPage');
   const q = faq && faq.mainEntity.find((x) => /What is included/.test(x.name));
@@ -295,11 +300,15 @@ const includedChecks = (html, label, wantProtein) => {
   const price = asMoney(PRICES.CLASS_PRICE_CENTS);
   [price + ' Sunday class', 'welcome glass of prosecco', 'an apron to use', 'appetizer board shared family style', 'cooked and served to you for dinner', 'Dessert is not included.']
     .forEach((w) => assert.ok(t.indexOf(w) > -1, label + ': FAQ schema answer is missing "' + w + '"'));
-  assert.strictEqual(t.indexOf(PROTEIN) > -1, wantProtein, label + ': FAQ schema protein line should be ' + (wantProtein ? 'there' : 'gone'));
+  assert.ok(!/protein/i.test(t), label + ': the FAQ schema mentions a protein — it would outlive Dec 31 until the next build');
+  assert.ok(t.indexOf('cooked and served to you for dinner. Dessert is not included.') > -1, label + ': FAQ schema sentence is broken: ' + t);
   const vis = html.indexOf('>What is included in a pasta class?</button>');
   const ans = html.slice(vis, html.indexOf('</div></div>', vis));
   assert.ok(ans.indexOf('welcome glass of prosecco') > -1 && ans.indexOf('Dessert is not included.') > -1, label + ': visible answer is missing items');
-  assert.strictEqual(ans.indexOf('<span data-show-until="2026-12-31">' + PROTEIN + '</span>') > -1, wantProtein, label + ': visible protein line (with its end date) should be ' + (wantProtein ? 'there' : 'gone'));
+  assert.strictEqual(ans.indexOf('cooked and served to you for dinner' + PROTEIN + '. Dessert is not included.') > -1, wantProtein, label + ': visible protein (with the pasta dinner) should be ' + (wantProtein ? 'there' : 'gone'));
+  if (!wantProtein) assert.ok(ans.indexOf('cooked and served to you for dinner. Dessert is not included.') > -1, label + ': sentence is broken without the protein');
+  assert.ok(!/through December 31|December 31, 2026/i.test(ans), label + ': the "What is included" answer names Dec 31');
+  assert.ok(!/through December 31, 2026, a protein/i.test(html), label + ': the old dated protein sentence is still on the page');
 };
 test('"What is included": prosecco, board, pasta dinner, no dessert; protein through Dec 31', () => {
   const R = require('../lib/orders/reservations');
@@ -595,6 +604,36 @@ test('every card has real alt text and an image that exists', () => {
   });
 });
 
+// Haruun, 2026-12-01: Visit Us under Experiences, Gift Cards under Reserve,
+// Our Story on its own.
+test('top nav: Home, Menu ▾, Experiences ▾ (with Visit Us), Pasta & Market, Our Story, Reserve ▾ (with Gift Cards)', () => {
+  ['index.html', 'menu.html', 'visit-us.html', 'gift-cards.html', 'events.html'].forEach((f) => {
+    const html = read(f);
+    const nav = html.slice(html.indexOf('<ul class="nav-links"'), html.indexOf('<li class="nav-drawer-foot">'));
+    assert.ok(nav.length > 100, f + ': nav not found');
+    // Top-level entries, in order: a plain link or a dropdown's button label.
+    const top = [];
+    let depth = 0;
+    nav.replace(/<ul class="dropdown-menu">|<\/ul>|<li><a [^>]*>([^<]+)<\/a><\/li>|<button class="dropdown-toggle[^>]*>([^<]+?) <span class="caret">/g, (m, a, b) => {
+      if (m === '<ul class="dropdown-menu">') depth++;
+      else if (m === '</ul>') depth--;
+      else if (depth === 0) top.push(a || b + ' ▾');
+      return m;
+    });
+    assert.deepStrictEqual(top, ['Home', 'Menu ▾', 'Experiences ▾', 'Pasta &amp; Market', 'Our Story', 'Reserve ▾'], f + ': top nav is ' + JSON.stringify(top));
+    const sub = (label) => {
+      const at = nav.indexOf('>' + label + ' <span class="caret">');
+      return nav.slice(at, nav.indexOf('</ul>', at));
+    };
+    assert.ok(/href="visit-us\.html"[^>]*>Visit Us</.test(sub('Experiences')), f + ': Visit Us is not under Experiences');
+    assert.ok(/href="gift-cards\.html"[^>]*>Gift Cards</.test(sub('Reserve')), f + ': Gift Cards is not under Reserve');
+    assert.ok(/href="reservations\.html"/.test(sub('Reserve')), f + ': the Reserve dropdown lost its reservations link');
+  });
+  const vu = read('visit-us.html');
+  assert.ok(/class="dropdown-toggle active"[^>]*>Experiences/.test(vu), 'on Visit Us the Experiences toggle is not marked active');
+  assert.ok(/class="dropdown-toggle active"[^>]*>Reserve/.test(read('gift-cards.html')), 'on Gift Cards the Reserve toggle is not marked active');
+});
+
 test('Gift Cards is in the nav and footer of every page, and in the sitemap', () => {
   ['index.html', 'menu.html', 'reservations.html', 'visit-us.html', 'gift-cards.html'].forEach((f) => {
     assert.ok(count(read(f), 'href="gift-cards.html"') >= 2, f + ' is missing the nav or footer link');
@@ -750,6 +789,19 @@ const tableAfter = (html, id) => {
   return [...t.matchAll(/<tr><th>([^<]+)<\/th><td>([^<]+)<\/td><\/tr>/g)].map((m) => m[1] + ' ' + m[2]).filter((r) => !/Pasta Classes/.test(r));
 };
 
+// The restaurant table folds a run of closed days into one row (Haruun,
+// 2026-12-01); the market table stays day by day.
+const groupClosed = (rows) => {
+  const out = [];
+  for (let i = 0; i < rows.length; i++) {
+    let j = i;
+    if (/ Closed$/.test(rows[i])) while (j + 1 < rows.length && / Closed$/.test(rows[j + 1])) j++;
+    out.push(j > i ? rows[i].split(' ')[0] + ' – ' + rows[j].split(' ')[0] + ' Closed' : rows[i]);
+    i = j;
+  }
+  return out;
+};
+
 test('the two sets really differ in content.json (otherwise the tests below prove nothing)', () => {
   assert.notDeepStrictEqual(expectRows('hours'), expectRows('market'));
 });
@@ -757,7 +809,12 @@ test('the two sets really differ in content.json (otherwise the tests below prov
 ['index.html', 'visit-us.html'].forEach((page) => {
   test(page + ' shows the restaurant and the Pasta & Market hours in their own tables', () => {
     const html = read(page);
-    assert.deepStrictEqual(tableAfter(html, 'hours-restaurant'), expectRows('hours'));
+    assert.deepStrictEqual(tableAfter(html, 'hours-restaurant'), groupClosed(expectRows('hours')));
+    if (['Mon', 'Tue', 'Wed'].every((d) => /^closed$/i.test(String(RAW['hours' + d]).trim())) && !/^closed$/i.test(String(RAW.hoursThu).trim())) {
+      const t = tableAfter(html, 'hours-restaurant');
+      assert.ok(t.includes('Mon – Wed Closed'), page + ': Mon, Tue and Wed are not one "Closed" row: ' + JSON.stringify(t));
+      assert.ok(!t.some((r) => /^(Mon|Tue|Wed) Closed$/.test(r)), page + ': a single closed day row is left over');
+    }
     assert.deepStrictEqual(tableAfter(html, 'hours-market'), expectRows('market'));
   });
 });

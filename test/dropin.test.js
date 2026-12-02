@@ -46,10 +46,10 @@ t('site manager: "Thursday drop-in dates" in the Pasta Classes tab, saves dates'
   assert.deepStrictEqual(out.dropInDates, ['Thursday, January 14, 2027', '2027-01-21']);
 });
 
-t('content.json: Dec 3, 10, 17 only — nothing Dec 24 onward, nothing in Jan or Feb', () => {
+t('content.json: Dec 17 only (Dec 3 and 10 taken off, Haruun 2026-12-01) — nothing Dec 24 onward, nothing in Jan or Feb', () => {
   const c = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'content.json'), 'utf8'));
   const isos = D.upcoming({ from: '2026-12-01', dates: c.dropInDates }).map((d) => d.iso);
-  assert.deepStrictEqual(isos.filter((x) => x <= '2026-12-17'), ['2026-12-03', '2026-12-10', '2026-12-17']);
+  assert.deepStrictEqual(isos.filter((x) => x <= '2026-12-17'), ['2026-12-17']);
   ['2026-12-24', '2026-12-31'].forEach((x) => assert.ok(!isos.includes(x), x + ' is offered'));
   assert.ok(!isos.some((x) => x >= '2027-01-01' && x < '2027-03-01'), 'a January/February date is offered');
 });

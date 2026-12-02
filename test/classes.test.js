@@ -36,6 +36,19 @@ test('returns exactly the number of Sundays asked for', () => {
   assert.strictEqual(schedule.upcoming({ from: FROM, count: 1 }).length, 1);
 });
 
+test('a long closure ends the list instead of jumping to March and April', () => {
+  const blackout = ['2027-01-03', '2027-01-10', '2027-01-17', '2027-01-24', '2027-01-31', '2027-02-07', '2027-02-14', '2027-02-21', '2027-02-28'];
+  const opts = { count: 9, spanWeeks: 9, firstSundayClosed: false, blackout, today: '2000-01-01' };
+  const dec = schedule.upcoming(Object.assign({ from: '2026-12-01' }, opts)).map((d) => d.iso);
+  assert.deepStrictEqual(dec, ['2026-12-06', '2026-12-13', '2026-12-20', '2026-12-27']);
+  const jan = schedule.upcoming(Object.assign({ from: '2027-01-01' }, opts)).map((d) => d.iso);
+  assert.strictEqual(jan[0], '2027-03-07', 'after the closure the next run of classes shows');
+  assert.ok(jan.every((iso) => iso < '2027-05-09'), 'shows more than 9 weeks past the next class: ' + jan.join(', '));
+  // One blacked-out Sunday only removes that Sunday.
+  const one = schedule.upcoming(Object.assign({ from: '2026-12-01' }, opts, { blackout: ['2026-12-13'] })).map((d) => d.iso);
+  assert.deepStrictEqual(one.slice(0, 3), ['2026-12-06', '2026-12-20', '2026-12-27']);
+});
+
 test('every generated date really is a Sunday', () => {
   schedule.upcoming({ from: FROM, count: 12 }).forEach((d) => {
     assert.strictEqual(schedule.utcOf(d.iso).getUTCDay(), 0, d.iso + ' is not a Sunday');

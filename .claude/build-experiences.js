@@ -267,21 +267,22 @@ const SCHOOL_SUBJECT = 'School Pasta Inquiry — da Cecot';
 const SCHOOL_EMAIL = 'inquiries@dacecotfood.com';
 
 // What the Sunday class price includes (Haruun, 2026-12-01). The protein is
-// included only through PROTEIN_UNTIL: the build leaves the line out after
-// that day, and js/main.js hides it on a page built before ([data-show-until],
-// Edmonton's today), so it ends on its own with no rebuild. The sentence names
-// its own end date, so the FAQ structured data — fixed until the next build —
-// never claims a protein after Dec 31 either.
+// included only through PROTEIN_UNTIL. It is worded as part of the pasta dinner
+// and never names its end date (Haruun, 2026-12-01: "don't say or position it
+// like that"). It ends on its own: the build leaves it out after that day, and
+// js/main.js removes it from a page built before ([data-show-until], Edmonton's
+// today). The FAQ structured data is fixed until the next build, so it never
+// mentions the protein at all — search results cannot claim it after Dec 31.
 const PROTEIN_UNTIL = '2026-12-31';
 const PROTEIN_ON = require('../lib/orders/reservations').todayISO() <= PROTEIN_UNTIL;
-const PROTEIN_LINE = 'Through December 31, 2026, a protein is included with your pasta.';
+const PROTEIN_LINE = ', with a protein';
 const FIRST_SUNDAY_CLOSED = content.bool('firstSundayClosed');
-const INCLUDED_A = `Your ${CLASS_PRICE} Sunday class includes a welcome glass of prosecco, an appetizer board shared family style, hands-on instruction with all ingredients and equipment, an apron to use, and the pasta you make in class — cooked and served to you for dinner.`;
+const INCLUDED_A = `Your ${CLASS_PRICE} Sunday class includes a welcome glass of prosecco, an appetizer board shared family style, hands-on instruction with all ingredients and equipment, an apron to use, and the pasta you make in class — cooked and served to you for dinner`;
 const classFaqs = [
   { q: 'Do I need any cooking experience?', a: 'Not at all. Our Sunday pasta classes are beginner-friendly and fully guided. Whether you have never touched a rolling pin or you cook every night, our team walks you through every step from dough to plate.' },
   { q: 'What is included in a pasta class?',
-    a: `${INCLUDED_A}${PROTEIN_ON ? ' ' + PROTEIN_LINE : ''} Dessert is not included.`,
-    html: `${INCLUDED_A}${PROTEIN_ON ? ` <span data-show-until="${PROTEIN_UNTIL}">${PROTEIN_LINE}</span>` : ''} Dessert is not included.` },
+    a: `${INCLUDED_A}. Dessert is not included.`,
+    html: `${INCLUDED_A}${PROTEIN_ON ? `<span data-show-until="${PROTEIN_UNTIL}">${PROTEIN_LINE}</span>` : ''}. Dessert is not included.` },
   { q: 'How long is a class and how many people can attend?', a: `Sunday classes run from 5 to 9 PM and are capped at ${CLASS_MAX} guests so everyone gets personal attention. They run every Sunday evening${FIRST_SUNDAY_CLOSED ? ' — except the first Sunday of each month, when we are closed' : ''}. See the booking form for upcoming dates.` },
   { q: 'Can I come on my own or book for a couple?', a: `Both work beautifully. Sunday classes are ${CLASS_PRICE} per guest, the Thursday drop-in is ${DROP_IN_PRICE} per person, and solo guests are always welcome — most leave with new friends.` },
   { q: 'Can I bring my kids to a pasta class?', a: `Kids are welcome at the Thursday drop-in with their parents. The Sunday evening class (5–9 PM) is not recommended for kids — for a family class, email ${FAMILY_EMAIL} and we will schedule a Sunday lunch pasta class for your family.` },

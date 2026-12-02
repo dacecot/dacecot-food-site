@@ -75,6 +75,16 @@ const EXPERIENCE_PAGES = [
   { slug: 'events',                label: 'Seasonal Events' },
 ];
 
+// Top nav (Haruun, 2026-12-01): Visit Us sits under Experiences, Gift Cards
+// under Reserve (now a dropdown), Our Story stays on its own. EXPERIENCE_PAGES
+// stays the four experiences (build-experiences imports it); the dropdown adds
+// Visit Us after them.
+const EXPERIENCE_NAV = EXPERIENCE_PAGES.concat([{ slug: 'visit-us', label: 'Visit Us' }]);
+const RESERVE_PAGES = [
+  { slug: 'reservations', label: 'Reservations' },
+  { slug: 'gift-cards',   label: 'Gift Cards' },
+];
+
 const MENU_PAGES = [
   { slug: 'menu',     label: 'Our Menu' },
   { slug: 'catering', label: 'Catering' },
@@ -90,14 +100,15 @@ function img(src, alt, cls, extra) {
 function header(active) {
   const link = (slug, label, key) =>
     `<li><a href="${slug}.html"${active === key ? ' class="active" aria-current="page"' : ''}>${label}</a></li>`;
-  const menuItems = MENU_PAGES.map(p =>
+  const items = (list) => list.map(p =>
     `<li><a href="${p.slug}.html"${active === p.slug ? ' class="active" aria-current="page"' : ''}>${p.label}</a></li>`
   ).join('\n          ');
-  const menuActive = MENU_PAGES.some(p => p.slug === active);
-  const expItems = EXPERIENCE_PAGES.map(p =>
-    `<li><a href="${p.slug}.html"${active === p.slug ? ' class="active" aria-current="page"' : ''}>${p.label}</a></li>`
-  ).join('\n          ');
-  const expActive = EXPERIENCE_PAGES.some(p => p.slug === active);
+  const dropdown = (label, list, end) => `<li class="has-dropdown${end ? ' has-dropdown--end' : ''}">
+          <button class="dropdown-toggle${list.some(p => p.slug === active) ? ' active' : ''}" aria-expanded="false" aria-haspopup="true">${label} <span class="caret">▾</span></button>
+          <ul class="dropdown-menu">
+          ${items(list)}
+          </ul>
+        </li>`;
   const announceUrl = content.url('announcementUrl');
   // A link to our own site stays in the tab; anything else opens a new one.
   const OWN_SITE = /^https?:\/\/(www\.)?dacecotfood\.com(\/|$)/i;
@@ -125,23 +136,11 @@ function header(active) {
       <ul class="nav-links" id="primary-nav">
         <li class="nav-drawer-head"><span class="nav-drawer-title">da Cecot</span><button class="nav-close" aria-label="Close menu">&times;</button></li>
         ${link('index', 'Home', 'home')}
-        <li class="has-dropdown">
-          <button class="dropdown-toggle${menuActive ? ' active' : ''}" aria-expanded="false" aria-haspopup="true">Menu <span class="caret">▾</span></button>
-          <ul class="dropdown-menu">
-          ${menuItems}
-          </ul>
-        </li>
-        <li class="has-dropdown">
-          <button class="dropdown-toggle${expActive ? ' active' : ''}" aria-expanded="false" aria-haspopup="true">Experiences <span class="caret">▾</span></button>
-          <ul class="dropdown-menu">
-          ${expItems}
-          </ul>
-        </li>
+        ${dropdown('Menu', MENU_PAGES)}
+        ${dropdown('Experiences', EXPERIENCE_NAV)}
         ${link('pasta-shop', 'Pasta &amp; Market', 'pasta-shop')}
         ${link('our-story', 'Our Story', 'our-story')}
-        ${link('gift-cards', 'Gift Cards', 'gift-cards')}
-        ${link('reservations', 'Reserve', 'reservations')}
-        ${link('visit-us', 'Visit Us', 'visit-us')}
+        ${dropdown('Reserve', RESERVE_PAGES, true)}
         <li class="nav-drawer-foot">
           <a class="nav-drawer-phone" href="tel:${NAP.phoneHref}">${NAP.phone}</a>
           <a class="btn btn--green nav-drawer-cta" ${BOOK_ATTRS}>Book a Reservation</a>
@@ -275,7 +274,9 @@ const FIRST_SUNDAY_CLOSED = content.bool('firstSundayClosed');
 // Two tables (Erika, 2026-12-01): the restaurant and the Pasta & Market keep
 // different days and hours, so one table would be wrong for one of them.
 function hoursTable() {
-  const rows = (set) => hours.displayRows(content, set)
+  // Restaurant: a run of closed days is one row ("Mon – Wed  Closed", Haruun
+  // 2026-12-01). The market stays day by day, as asked for that page.
+  const rows = (set) => (set === 'restaurant' ? hours.groupedRows : hours.displayRows)(content, set)
     .map(r => `                <tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('\n');
   return `<h4 class="visit__hours-sub" id="hours-restaurant">Restaurant</h4>
               <table>

@@ -634,6 +634,25 @@ test('top nav: Home, Menu ▾, Experiences ▾ (with Visit Us), Pasta & Market, 
   assert.ok(/class="dropdown-toggle active"[^>]*>Reserve/.test(read('gift-cards.html')), 'on Gift Cards the Reserve toggle is not marked active');
 });
 
+// Haruun, 2026-12-01: no weight or price on the individual market items, and
+// the shape drawings stand on their own — no card behind them.
+test('Pasta & Market items: no grams or prices, icons without a card behind them', () => {
+  const shop = read('pasta-shop.html');
+  const cat = shop.slice(shop.indexOf('id="shop"'), shop.indexOf('id="specialty"'));
+  assert.ok(cat.length > 1000 && count(cat, '<details class="tile">') >= 13, 'market catalogue not found');
+  const grams = cat.match(/\d+\s?g\b|\$\s?\d/g);
+  assert.ok(!grams, 'a market item still shows a weight or price: ' + JSON.stringify(grams));
+  const month = /Pasta of the month[^]*?<\/article>/.exec(shop);
+  assert.ok(month && !/\d+\s?g\b|\$\s?\d/.test(month[0]), 'the pasta of the month still shows a weight or price');
+  const tileCss = /\.tile\{([^}]*)\}/.exec(shop);
+  assert.ok(tileCss, 'no .tile rule');
+  assert.ok(!/background|border|box-shadow/.test(tileCss[1]), 'the tile has a card again: ' + tileCss[1]);
+  // Filled pasta sits beside Gnocchi; heading is just "Filled pasta".
+  assert.ok(/<div class="shape-pair">\s*<section class="shape-group reveal" id="gnocchi">[^]*?<\/section>\s*<section class="shape-group reveal" id="filled"><h2>Filled pasta<\/h2>[^]*?<\/section>\s*<\/div>/.test(cat),
+    'Gnocchi and Filled pasta are not paired, or the Filled pasta heading changed');
+  assert.ok(!/Market selection and pre-order/.test(shop), 'the "Market selection and pre-order" heading is back');
+});
+
 test('the Experiences hub shows its four cards in one row of four on desktop', () => {
   const hub = read('experiences.html');
   const grid = /<div class="(card-grid[^"]*)">\s*<article class="xp-card/.exec(hub);

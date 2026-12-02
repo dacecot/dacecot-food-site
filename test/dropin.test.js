@@ -51,11 +51,11 @@ t('site manager has the field, in the Pasta Classes tab, and saves dates', () =>
   assert.deepStrictEqual(out.dropInBlackoutDates, ['Thursday, December 24, 2026', '2027-01-07']);
 });
 
-t('content.json skips December 24 and January 7, keeps December 3 and 10', () => {
+t('content.json skips December 24, 31 and January 7, keeps December 3 and 10', () => {
   const c = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'content.json'), 'utf8'));
   const l = D.upcoming({ from: '2026-12-01', count: 6, blackout: c.dropInBlackoutDates });
   const isos = l.map((d) => d.iso);
-  ['2026-12-24', '2027-01-07'].forEach((x) => assert.ok(!isos.includes(x), x + ' still offered'));
+  ['2026-12-24', '2026-12-31', '2027-01-07'].forEach((x) => assert.ok(!isos.includes(x), x + ' still offered'));
   ['2026-12-03', '2026-12-10'].forEach((x) => assert.ok(isos.includes(x), x + ' not offered'));
 });
 

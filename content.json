@@ -57,6 +57,7 @@
   "totalCapacity": 0,
   "dropInBlackoutDates": [
     "Thursday, December 24, 2026",
+    "Thursday, December 31, 2026",
     "Thursday, January 7, 2027"
   ]
 }

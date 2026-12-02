@@ -586,7 +586,7 @@ const menuFaqs = [
   { q: 'How much does pasta cost at da Cecot?', a: `Fresh pasta with your choice of sauce is ${money(PASTA_FROM)} to ${money(PASTA_TO)}: Plasé tomato sauce is ${money(priceOf(MENU.pasta, 'Choose your sauce', 'Plasé'))}, and the Roman classics (Amatriciana, Carbonara and Gricia) are ${money(priceOf(MENU.pasta, 'Choose your sauce', 'Carbonara'))}. At lunch, from 11:30 AM to 3 PM, pasta with a side is ${money(priceOf(MENU.pasta, 'Lunch', 'Pasta + Side'))}, or ${money(priceOf(MENU.pasta, 'Lunch', 'Pasta + Side + Protein'))} with a protein.` },
   { q: 'What is Ravioli della Casa?', a: `Seven large handmade ravioli, with a filling that changes — ask your server for today’s. Choose butter and sage or Plasé (${money(priceOf(MENU.pasta, 'Ravioli della Casa', 'Butter and Sage'))}), Salsa al Baffo or stracciatella and pesto (${money(priceOf(MENU.pasta, 'Ravioli della Casa', 'Salsa al Baffo'))}), or Ragù alla Bolognese (${money(priceOf(MENU.pasta, 'Ravioli della Casa', 'Ragù alla Bolognese'))}).` },
   { q: 'What wine does da Cecot pour?', a: `Italian wine from Friuli-Venezia Giulia and the Veneto — Pinot Grigio, Prosecco, Merlot, Cabernet Sauvignon and Schioppettino — by the 5 oz glass from ${money(WINE_FROM)}, by the 9 oz glass, the 500 mL carafe or the bottle. Spritzes are ${money(priceOf(MENU.drinks, 'Aperitif', 'Padova Spritz'))} and come with chips.` },
-  { q: 'Can you accommodate dietary restrictions?', a: 'Yes — we offer a dedicated gluten-free menu and vegan pasta options. Call us ahead at (825) 888-4218 with any questions about ingredients, allergens, or to place a large order in advance.' }
+  { q: 'Can you accommodate dietary restrictions?', a: 'Yes. We do not have a separate gluten-free menu, but we make gluten-free pasta, and vegan pasta options too. If you need gluten-free, please say so in the notes when you reserve a table or place an order, and call us at (825) 888-4218 with any questions about ingredients or allergens.' }
 ];
 
 /* schema.org Menu: what search engines and AI assistants read. Same data as the boards. */
@@ -947,7 +947,7 @@ pages.push(page({
             <p>Learn traditional pasta making with Erika.</p>
           </div>
           <div>
-            <h3>Ravioli Atelier</h3>
+            <h3>Ravioli</h3>
             <p>Seasonal handmade ravioli inspired by regional Italian traditions.</p>
           </div>
           <div>

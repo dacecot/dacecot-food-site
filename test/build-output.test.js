@@ -62,6 +62,7 @@ function pills(html) {
 const MENU = require('../.claude/menu-data');
 const escHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const money = (n) => '$' + (Number.isInteger(n) ? String(n) : n.toFixed(2));
+const EVERY_PAGE_FOR_CLAIMS = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'));
 const ldBlocks = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
 
 test('the menu page shows the six menus Erika named, in her order', () => {
@@ -113,8 +114,12 @@ test('the schema.org Menu that search engines read carries the same items and pr
   });
 });
 
-test('the Ravioli Atelier is gone from the menu page', () => {
-  assert.strictEqual(count(menu, 'Atelier'), 0, 'menu.html still mentions the Ravioli Atelier');
+test('no page claims a gluten-free menu (there is gluten-free pasta, not a menu)', () => {
+  EVERY_PAGE_FOR_CLAIMS.forEach((f) => assert.ok(!/gluten-free menu/i.test(read(f).replace(/separate gluten-free menu/gi, '')), f + ' claims a gluten-free menu'));
+});
+
+test('the Ravioli Atelier is gone from the site', () => {
+  EVERY_PAGE_FOR_CLAIMS.forEach((f) => assert.strictEqual(count(read(f), 'Atelier'), 0, f + ' still mentions the Ravioli Atelier'));
 });
 
 test('the menu FAQ Google reads is also on the page for guests', () => {

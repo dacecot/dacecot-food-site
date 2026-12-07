@@ -140,11 +140,12 @@
   root.querySelectorAll('[data-cart-close]').forEach(function (b) { b.addEventListener('click', close); });
   root.querySelectorAll('[data-cart-back]').forEach(function (b) { b.addEventListener('click', function () { show('cart'); }); });
   document.addEventListener('keydown', function (e) {
-    if (root.hidden) return;
-    if (e.key === 'Escape') { close(); return; }
+    var box = !root.hidden ? root : (acct && !acct.hidden ? acct : null);
+    if (!box) return;
+    if (e.key === 'Escape') { if (box === root) close(); else acctClose(); return; }
     if (e.key !== 'Tab') return;
     // Keep the Tab key inside the open dialog.
-    var f = Array.prototype.filter.call(root.querySelectorAll('button, input, select, textarea'), function (n) {
+    var f = Array.prototype.filter.call(box.querySelectorAll('button, input, select, textarea'), function (n) {
       return !n.disabled && n.offsetParent !== null;
     });
     if (!f.length) return;
@@ -247,10 +248,16 @@
     errEl.textContent = '';
     if (!cart.length) { errEl.textContent = 'Your cart is empty. Add a pasta first.'; return; }
     if (!form.checkValidity()) { form.reportValidity(); return; }
-    var payload = { action: 'cart_preview', items: cart, fulfillment: word() };
+    var sub = cadence() !== 'once';
+    if (sub && !account.signed_in) {
+      errEl.textContent = 'A subscription needs an account. Sign in with your email, then come back to checkout.';
+      close(); acctOpen();
+      return;
+    }
+    var payload = { action: sub ? 'account_subscribe' : 'cart_preview', items: cart, fulfillment: word() };
     new FormData(form).forEach(function (v, k) { if (k !== 'fulfillment') payload[k] = v; });
     var label = reviewBtn.textContent;
-    reviewBtn.disabled = true; reviewBtn.textContent = isDelivery() ? 'Asking Uber for the fee…' : 'Checking…';
+    reviewBtn.disabled = true; reviewBtn.textContent = sub ? 'Starting your subscription…' : isDelivery() ? 'Asking Uber for the fee…' : 'Checking…';
     fetch('/api/send', {
       method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -258,14 +265,166 @@
     })
       .then(function (r) { return r.json(); })
       .then(function (r) {
-        if (r && r.success === true) { renderReview(r); show('review'); }
+        if (r && r.success === true && sub) { setAccount(r); close(); acctOpen(); }
+        else if (r && r.success === true) { renderReview(r); show('review'); }
         else errEl.textContent = (r && typeof r.error === 'string' && r.error) || 'The preview could not check that order. Please try again.';
       })
       .catch(function () { errEl.textContent = 'The preview could not check that order. Please try again.'; })
       .finally(function () { reviewBtn.disabled = false; reviewBtn.textContent = label; });
   });
 
+  /* ---- one time, or a subscription ---- */
+  var cadIn = form.querySelectorAll('[name="cadence"]'), subNote = $('[data-cart-sub-note]');
+  function cadence() { for (var i = 0; i < cadIn.length; i++) if (cadIn[i].checked) return cadIn[i].value; return 'once'; }
+  function applyCadence() {
+    var sub = cadence() !== 'once';
+    if (subNote) subNote.hidden = !sub;
+    reviewBtn.textContent = sub ? 'Start my subscription' : 'Review my order';
+    $('[data-cart-day-label]').textContent = (sub ? 'First day of ' : 'Day of ') + word();
+  }
+  for (var c = 0; c < cadIn.length; c++) cadIn[c].addEventListener('change', applyCadence);
+  for (var k = 0; k < fulfil.length; k++) fulfil[k].addEventListener('change', applyCadence);
+
+  /* ---- the guest's account: sign in by email link, the subscription and the
+     upcoming orders. Everything shown comes from the server's answer
+     (lib/account/guest.js); nothing is charged in the preview. ---- */
+  var acct = document.querySelector('[data-account]');
+  var account = { signed_in: false };
+  var acctOpener = null, signinToken = null;
+  function A(sel) { return acct ? acct.querySelector(sel) : null; }
+  function api(payload) {
+    return fetch('/api/send', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function (r) { return r.json(); });
+  }
+  function acctShow(step) {
+    acct.querySelectorAll('[data-acct-step]').forEach(function (s) { s.hidden = s.getAttribute('data-acct-step') !== step; });
+    var t = A('[data-account-title]'); if (t) t.focus();
+    var panel = A('.order-modal__panel'); if (panel) panel.scrollTop = 0;
+  }
+  function acctOpen() {
+    if (!acct) return;
+    acctOpener = document.activeElement;
+    acct.hidden = false;
+    document.body.classList.add('nav-open');
+    acctShow(signinToken ? 'finish' : account.signed_in ? 'home' : 'signin');
+  }
+  function acctClose() {
+    if (!acct) return;
+    acct.hidden = true;
+    document.body.classList.remove('nav-open');
+    if (acctOpener && acctOpener.focus) acctOpener.focus();
+  }
+  function change(payload, errSel) {
+    var err = A(errSel || '[data-acct-home-error]');
+    if (err) err.textContent = '';
+    return api(payload).then(function (r) {
+      if (r && r.success === true) { setAccount(r); return true; }
+      if (err) err.textContent = (r && typeof r.error === 'string' && r.error) || 'That did not work. Please try again.';
+      return false;
+    }).catch(function () { if (err) err.textContent = 'That did not work. Please try again.'; return false; });
+  }
+  function renderAccount() {
+    var dot = document.querySelector('[data-account-dot]'), btn = document.querySelector('[data-account-open]');
+    if (dot) dot.hidden = !account.signed_in;
+    if (btn) btn.setAttribute('aria-label', account.signed_in ? 'Your account, signed in' : 'Your account, sign in');
+    if (!acct || !account.signed_in) return;
+    A('[data-acct-who]').textContent = 'Signed in as ' + account.email + '.';
+    var s = account.subscription, live = s && s.status !== 'cancelled';
+    A('[data-acct-none]').hidden = !!live;
+    A('[data-acct-none]').textContent = s && s.status === 'cancelled'
+      ? 'Your subscription is cancelled. To start a new one, add pasta to your cart and choose how often at checkout.'
+      : 'You have no subscription yet. Add pasta to your cart, then choose how often at checkout.';
+    A('[data-acct-sub]').hidden = !live;
+    if (!live) return;
+    var where = s.fulfillment === 'delivery' ? 'Delivery by Uber' + (s.address ? ' to ' + s.address.street + ', ' + s.address.postal : '') : 'Pickup at the market';
+    A('[data-acct-summary]').textContent = (s.status === 'paused' ? 'Paused. ' : '') + s.cadence_label + ' at ' + s.time + '. ' + where + '. ' +
+      (s.per_order ? s.per_order + ' each order' + (s.fulfillment === 'delivery' ? ', plus Uber\'s fee.' : '.') : 'Prices are not set yet, so there is no amount to show.');
+    var lines = A('[data-acct-lines]'); lines.textContent = '';
+    (s.lines || []).forEach(function (l) {
+      var li = el('li', 'cart__line');
+      li.appendChild(el('span', 'cart__name', l.item + ' × ' + l.quantity));
+      li.appendChild(el('span', 'cart__line-total', l.line_cents == null ? '' : money(l.line_cents)));
+      lines.appendChild(li);
+    });
+    var up = A('[data-acct-upcoming]'); up.textContent = '';
+    A('[data-acct-upcoming-h]').hidden = s.status === 'paused';
+    (s.upcoming || []).forEach(function (u) {
+      var li = el('li', u.status === 'scheduled' ? '' : 'is-off');
+      li.appendChild(el('span', '', prettyDay(u.date) + ' at ' + u.time));
+      li.appendChild(el('small', '', u.status === 'skipped' ? 'Skipped' : u.status === 'closed' ? 'We are closed that day, so there is no order.' : 'Scheduled'));
+      if (u.status !== 'closed') {
+        var b = el('button', '', u.status === 'skipped' ? 'Undo skip' : 'Skip'); b.type = 'button';
+        b.setAttribute('aria-label', (u.status === 'skipped' ? 'Undo skip for ' : 'Skip ') + prettyDay(u.date));
+        b.addEventListener('click', function () { b.disabled = true; change({ action: 'account_change', change: u.status === 'skipped' ? 'unskip' : 'skip', date: u.date }); });
+        li.appendChild(b);
+      }
+      up.appendChild(li);
+    });
+    A('[data-acct-pause]').textContent = s.status === 'paused' ? 'Resume subscription' : 'Pause subscription';
+  }
+  function setAccount(r) {
+    account = r && r.signed_in ? r : { signed_in: false };
+    renderAccount();
+    if (acct && !acct.hidden && !signinToken) acctShow(account.signed_in ? 'home' : 'signin');
+  }
+  if (acct) {
+    var acctBtn = document.querySelector('[data-account-open]');
+    if (acctBtn) acctBtn.addEventListener('click', acctOpen);
+    acct.querySelectorAll('[data-account-close]').forEach(function (b) { b.addEventListener('click', acctClose); });
+    var aForm = A('[data-acct-form]'), aSend = A('[data-acct-send]'), aErr = A('[data-acct-error]');
+    aForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      aErr.textContent = '';
+      var email = aForm.querySelector('[name="email"]').value.trim();
+      if (!email) { aErr.textContent = 'Please enter your email.'; return; }
+      aSend.disabled = true; aSend.textContent = 'Sending…';
+      api({ action: 'account_link', email: email })
+        .then(function (r) {
+          if (r && r.success === true) {
+            A('[data-acct-sent]').textContent = 'Check your email. We sent a sign-in link to ' + email + '. It works for 20 minutes.';
+            acctShow('sent');
+          } else aErr.textContent = (r && typeof r.error === 'string' && r.error) || 'We could not send the email. Please try again.';
+        })
+        .catch(function () { aErr.textContent = 'We could not send the email. Please try again.'; })
+        .finally(function () { aSend.disabled = false; aSend.textContent = 'Email me a sign-in link'; });
+    });
+    A('[data-acct-again]').addEventListener('click', function () { acctShow('signin'); });
+    A('[data-acct-finish]').addEventListener('click', function () {
+      var b = A('[data-acct-finish]'), token = signinToken;
+      b.disabled = true;
+      change({ action: 'account_verify', token: token }, '[data-acct-finish-error]').then(function (ok) {
+        b.disabled = false;
+        if (!ok) return;
+        signinToken = null;
+        acctShow('home');
+      });
+    });
+    A('[data-acct-pause]').addEventListener('click', function () {
+      change({ action: 'account_change', change: account.subscription && account.subscription.status === 'paused' ? 'resume' : 'pause' });
+    });
+    A('[data-acct-cancel]').addEventListener('click', function () {
+      if (window.confirm('Cancel your pasta subscription? No more orders will be scheduled.')) change({ action: 'account_change', change: 'cancel' });
+    });
+    A('[data-acct-signout]').addEventListener('click', function () {
+      api({ action: 'account_signout' }).then(function () { setAccount(null); acctShow('signin'); }).catch(function () {});
+    });
+
+    // A sign-in link opens this page with the token after the #. Take it out
+    // of the address bar at once, and wait for the guest to press the button.
+    var m = /^#signin=([A-Za-z0-9_.\-]+)$/.exec(location.hash || '');
+    if (m) {
+      signinToken = m[1];
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+      acctOpen();
+    }
+    api({ action: 'account_me' }).then(setAccount).catch(function () {});
+  }
+
   renderCount();
   renderCart();
   applyFulfil();
+  applyCadence();
 })();

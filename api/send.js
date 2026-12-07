@@ -150,6 +150,25 @@ module.exports = async (req, res) => {
     }
   }
 
+  /* Guest accounts and the pasta subscription (lib/account/guest.js; Haruun,
+     2026-12-07). PREVIEW ONLY: a site manager session is needed before any of
+     it answers, so no guest can reach it. Nothing here charges a card. */
+  if (pre && require('../lib/account/guest').handles(pre.action)) {
+    if (!require('../lib/cms/auth').getSession(req)) {
+      return res.status(401).json({ success: false, error: 'Sign in to the site manager to use the preview.' });
+    }
+    try {
+      const rl = require('../lib/cms/ratelimit');
+      const mail = pre.action === 'account_link';
+      const lim = await rl.hit((mail ? 'acctlink:' : 'acct:') + rl.clientIp(req), mail ? { limit: 5, windowSec: 600 } : { limit: 120, windowSec: 600 });
+      if (!lim.ok) return res.status(429).json({ success: false, error: 'Too many tries. Please wait a few minutes.' });
+      return await require('../lib/account/guest').handle(req, res, pre);
+    } catch (e) {
+      console.error('guest account failed', e && e.stack || e);
+      return res.status(502).json({ success: false, error: 'Your account could not be reached just now. Please try again in a minute.' });
+    }
+  }
+
   const key = process.env.RESEND_API_KEY;
   if (!key) {
     console.error('RESEND_API_KEY is not set');

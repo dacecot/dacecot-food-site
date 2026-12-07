@@ -128,6 +128,28 @@ module.exports = async (req, res) => {
     }
   }
 
+  /* The cart preview (lib/delivery/cart.js; Haruun, 2026-12-07). A DRY RUN for
+     a signed-in site manager only: it checks the order and answers with the
+     lines, Uber's fee and the totals. Returned here, before anything below
+     can store a record, send an email or open a checkout. */
+  if (pre && pre.action === 'cart_preview') {
+    if (!require('../lib/cms/auth').getSession(req)) {
+      return res.status(401).json({ success: false, error: 'Sign in to the site manager to use the preview.' });
+    }
+    try {
+      const rl = require('../lib/cms/ratelimit');
+      const lim = await rl.hit('cartprev:' + rl.clientIp(req), { limit: 40, windowSec: 600 });
+      if (!lim.ok) return res.status(429).json({ success: false, error: 'Too many tries. Please wait a few minutes.' });
+      const out = await require('../lib/delivery/cart').review(pre);
+      if (!out.ok) return res.status(out.status).json({ success: false, error: out.error });
+      delete out.ok; delete out.status;
+      return res.status(200).json(Object.assign({ success: true }, out));
+    } catch (e) {
+      console.error('cart preview failed', e && e.stack || e);
+      return res.status(502).json({ success: false, error: 'The preview could not check that order just now. Please try again in a minute.' });
+    }
+  }
+
   const key = process.env.RESEND_API_KEY;
   if (!key) {
     console.error('RESEND_API_KEY is not set');

@@ -262,13 +262,16 @@
         // Optional Square checkout: open a tab now (within the click gesture) so
         // it isn't popup-blocked; we point it at the pay URL once the email sends.
         var payUrl = form.dataset.payUrl || '';
-        var payWin = payUrl ? window.open('', '_blank') : null;
+        // A delivery order's checkout is made by the server for the exact total
+        // (pasta + Uber's fee), so its URL arrives in the reply instead.
+        var serverPay = form.dataset.serverPay === '1';
+        var payWin = (payUrl || serverPay) ? window.open('', '_blank') : null;
 
         var payload = { _subject: form.dataset.subject || 'New message — da Cecot Food' };
         new FormData(form).forEach(function (v, k) { payload[k] = v; });
         // Pass the Square checkout link so the confirmation email can include a
         // "complete your payment" button (a fallback if they don't pay right away).
-        if (form.dataset.payUrl) payload.pay_link = form.dataset.payUrl;
+        if (form.dataset.payUrl && !serverPay) payload.pay_link = form.dataset.payUrl;
         // Pass the unit price (order modal) so the order record knows the amount.
         if (form.dataset.price) payload.price = form.dataset.price;
 
@@ -281,11 +284,12 @@
           .then(function (r) {
             if (r.success === 'true' || r.success === true) {
               if (successEl) successEl.classList.add('show');
-              form.querySelectorAll('input:not([type=hidden]), textarea, select').forEach(function (f) { f.value = ''; });
-              if (payUrl) {
-                if (payWin && !payWin.closed) { payWin.location = payUrl; }
-                else { window.location.href = payUrl; }
-              }
+              form.querySelectorAll('input:not([type=hidden]):not([type=radio]), textarea, select').forEach(function (f) { f.value = ''; });
+              var go = serverPay ? (typeof r.pay_url === 'string' && /^https:\/\//.test(r.pay_url) ? r.pay_url : '') : payUrl;
+              if (go) {
+                if (payWin && !payWin.closed) { payWin.location = go; }
+                else { window.location.href = go; }
+              } else if (payWin) { payWin.close(); }
             } else {
               showError(r && r.error);
               if (payWin) payWin.close();
@@ -319,6 +323,74 @@
         PICK_HOURS = phCfg.hours || {}; pickFirstSunClosed = !!phCfg.firstSundayClosed;
         if (Array.isArray(phCfg.closed)) pickClosed = phCfg.closed;
       } catch (e) {}
+      /* Pickup or delivery (only on a page built with delivery switched on).
+         Delivery uses the same day and time pickers, sent under their own
+         names, plus an address; the fee is Uber's quote for that address,
+         asked from the server. The server re-checks everything on submit. */
+      var omFulfil = orderModal.querySelectorAll('[name="fulfillment"]');
+      var omDelivery = orderModal.querySelector('[data-delivery-fields]');
+      var omQuote = orderModal.querySelector('[data-delivery-quote]');
+      var omQuoteHint = omQuote ? omQuote.textContent : '';
+      function isDelivery() {
+        for (var i = 0; i < omFulfil.length; i++) if (omFulfil[i].checked && omFulfil[i].value === 'delivery') return true;
+        return false;
+      }
+      function pw(cap) { var w = isDelivery() ? 'delivery' : 'pickup'; return cap ? w.charAt(0).toUpperCase() + w.slice(1) : w; }
+      function setText(sel, text) { var el = orderModal.querySelector(sel); if (el) el.textContent = text; }
+      function applyFulfil() {
+        if (!omDelivery) return;
+        var del = isDelivery();
+        omDelivery.hidden = !del;
+        ['delivery_address', 'delivery_postal'].forEach(function (n) {
+          var f = omDelivery.querySelector('[name="' + n + '"]'); if (f) f.required = del;
+        });
+        if (omDay) omDay.name = del ? 'delivery_day' : 'pickup_day';
+        if (omTime) omTime.name = del ? 'delivery_time' : 'pickup_time';
+        setText('[data-day-label]', del ? 'Day of delivery' : 'Day of pickup');
+        setText('[data-time-label]', del ? 'Delivery time' : 'Pickup time');
+        setText('[data-order-kicker]', del ? 'Order for delivery' : 'Order for pickup');
+        setText('[data-order-success]', del
+          ? 'Grazie! Your order is in. Our secure Square checkout has opened so you can pay for your pasta and delivery.'
+          : 'Grazie! We\'ve got your order. We\'ll confirm your pickup by phone or email shortly.');
+        if (del) {
+          omForm.dataset.serverPay = '1';
+          if (omNote) omNote.style.display = '';
+          if (omSubmit) omSubmit.textContent = 'Proceed to Payment';
+        } else {
+          delete omForm.dataset.serverPay;
+          var hasPay = !!omForm.dataset.payUrl;
+          if (omNote) omNote.style.display = hasPay ? '' : 'none';
+          if (omSubmit) omSubmit.textContent = hasPay ? 'Proceed to Payment' : 'Send My Order';
+        }
+        updatePickup();
+      }
+      for (var fi = 0; fi < omFulfil.length; fi++) omFulfil[fi].addEventListener('change', applyFulfil);
+      var omCheck = orderModal.querySelector('[data-delivery-check]');
+      if (omCheck && omQuote) {
+        omCheck.addEventListener('click', function () {
+          var a = omDelivery.querySelector('[name="delivery_address"]'), p = omDelivery.querySelector('[name="delivery_postal"]');
+          if (!a.value.trim() || !p.value.trim()) { omQuote.textContent = 'Enter your street address and postal code first.'; return; }
+          omCheck.disabled = true; omQuote.textContent = 'Asking Uber for the fee…';
+          fetch('/api/send', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ action: 'delivery_quote', delivery_address: a.value, delivery_postal: p.value })
+          })
+            .then(function (r) { return r.json(); })
+            .then(function (r) {
+              if (r && r.success === true && typeof r.fee === 'string') {
+                omQuote.textContent = 'Delivery to ' + r.postal + ': ' + r.fee +
+                  (r.minutes ? '. Uber estimates about ' + r.minutes + ' minutes once the courier is sent' : '') +
+                  '. The fee is confirmed at checkout.';
+              } else {
+                omQuote.textContent = (r && typeof r.error === 'string' && r.error) || 'We could not get a delivery price just now. Please try again, or choose pickup.';
+              }
+            })
+            .catch(function () { omQuote.textContent = 'We could not get a delivery price just now. Please try again, or choose pickup.'; })
+            .finally(function () { omCheck.disabled = false; });
+        });
+      }
+
       var PICK_STEP = 30;
       function pickFmt(m) {
         var h = Math.floor(m / 60), mm = m % 60, ap = h < 12 ? 'AM' : 'PM', hh = h % 12;
@@ -329,9 +401,9 @@
         if (!omTime) return;
         var v = omDay ? omDay.value : '';
         if (!v) {
-          omTime.innerHTML = '<option value="">Choose a pickup day first…</option>';
+          omTime.innerHTML = '<option value="">Choose a ' + pw() + ' day first…</option>';
           omTime.disabled = true;
-          if (omPickNote) omPickNote.textContent = 'Pickup times follow our opening hours.';
+          if (omPickNote) omPickNote.textContent = pw(true) + ' times follow our opening hours.';
           return;
         }
         // A one-off closure beats the weekly hours: the doors are shut that day,
@@ -339,7 +411,7 @@
         if (pickClosed.indexOf(v) > -1) {
           omTime.innerHTML = '<option value="">Closed — choose another day</option>';
           omTime.disabled = true;
-          if (omPickNote) omPickNote.textContent = "We're closed that day — please choose another for pickup.";
+          if (omPickNote) omPickNote.textContent = "We're closed that day — please choose another for " + pw() + '.';
           return;
         }
         var p = v.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), dow = d.getDay();
@@ -350,7 +422,7 @@
           omTime.disabled = true;
           if (omPickNote) omPickNote.textContent = firstSun
             ? "We're closed the first Sunday of every month — please choose another day."
-            : 'No pasta pickup that day. Please choose Thursday to Sunday.';
+            : 'No pasta ' + pw() + ' that day. Please choose Thursday to Sunday.';
           return;
         }
         var opts = '<option value="">Select a time</option>';
@@ -359,7 +431,7 @@
         });
         omTime.innerHTML = opts;
         omTime.disabled = false;
-        if (omPickNote) omPickNote.textContent = 'Pickup during our opening hours on your chosen day.';
+        if (omPickNote) omPickNote.textContent = pw(true) + ' during our opening hours on your chosen day.';
       }
       if (omDay) {
         var pickToday = new Date();
@@ -379,6 +451,8 @@
         if (pay) { omForm.dataset.payUrl = pay; if (omNote) omNote.style.display = ''; if (omSubmit) omSubmit.textContent = 'Proceed to Payment'; }
         else { delete omForm.dataset.payUrl; if (omNote) omNote.style.display = 'none'; if (omSubmit) omSubmit.textContent = 'Send My Order'; }
         omForm.querySelectorAll('.form-success, .form-error').forEach(function (e) { e.classList.remove('show'); });
+        if (omQuote) omQuote.textContent = omQuoteHint;
+        applyFulfil();
         updatePickup();
         orderModal.hidden = false;
         document.body.classList.add('nav-open');

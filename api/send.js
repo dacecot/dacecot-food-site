@@ -69,7 +69,7 @@ async function notifyNewSubmission(rec) {
     body = join([name, d.guests, d.class_date]); link = 'classes';
   } else if (rec.type === 'order') {
     kind = 'order'; title = 'New pasta-shop order';
-    body = join([name, d.item, d.quantity ? '× ' + d.quantity : '', d.pickup_day]); link = 'orders';
+    body = join([name, d.item, d.quantity ? '× ' + d.quantity : '', d.fulfillment === 'delivery' ? 'Delivery ' + (d.delivery_day || '') : d.pickup_day]); link = 'orders';
   } else if (rec.type === 'wholesale') {
     kind = 'wholesale'; title = 'New wholesale enquiry'; body = name; link = 'orders';
   }
@@ -111,6 +111,23 @@ module.exports = async (req, res) => {
     }
   }
 
+  /* Delivery fee for an address (Pasta & Market order form). Asks Uber for a
+     quote: free, books nothing. Lives in this handler for the same reason as
+     the cancel link. Capped per visitor, because each call is a call to Uber. */
+  if (pre && pre.action === 'delivery_quote') {
+    try {
+      const rl = require('../lib/cms/ratelimit');
+      const lim = await rl.hit('dquote:' + rl.clientIp(req), { limit: 12, windowSec: 600 });
+      if (!lim.ok) return res.status(429).json({ success: false, error: 'Too many tries. Please wait a few minutes, or call us at (825) 888-4218.' });
+      const out = await require('../lib/delivery/delivery').quoteFor(pre);
+      if (!out.ok) return res.status(out.status).json({ success: false, error: out.error });
+      return res.status(200).json({ success: true, fee_cents: out.fee_cents, fee: out.fee, minutes: out.minutes, postal: out.postal });
+    } catch (e) {
+      console.error('delivery quote failed', e && e.stack || e);
+      return res.status(502).json({ success: false, error: 'We could not get a delivery price just now. Please try again in a minute, or choose pickup.' });
+    }
+  }
+
   const key = process.env.RESEND_API_KEY;
   if (!key) {
     console.error('RESEND_API_KEY is not set');
@@ -132,7 +149,7 @@ module.exports = async (req, res) => {
     const content = require('../lib/cms/content');
     const hours = require('../lib/cms/hours');
     const R = require('../lib/orders/reservations');
-    const when = data.reservation_date || data.pickup_day;
+    const when = data.reservation_date || data.pickup_day || data.delivery_day;
     if (when && hours.isClosedOn(content, when)) {
       const phone = String(content.get('phone') || '').trim();
       // Same reason the banner gives, so the page and the refusal cannot tell
@@ -322,9 +339,58 @@ module.exports = async (req, res) => {
     } catch (e) { console.error('class capacity check failed (allowing through)', e && e.message); }
   }
 
+  /* Pasta delivery (lib/delivery/delivery.js). Every number is the server's:
+     whatever the browser sent for a fee, a total or a price is dropped first.
+     A delivery order is checked, quoted by Uber and given ONE Square checkout
+     before it is stored; anything short of that is refused with the reason. */
+  ['delivery_fee', 'order_total', 'food_cents', 'delivery_fee_cents', 'pay_url', 'uber'].forEach((k) => { delete data[k]; });
+  let delivery = null;
+  if (String(data.fulfillment || '').trim().toLowerCase() === 'delivery') {
+    try {
+      delivery = await require('../lib/delivery/delivery').prepare(data);
+    } catch (e) {
+      console.error('delivery prepare failed', e && e.stack || e);
+      delivery = { ok: false, status: 502, error: 'We could not set up delivery just now. Please try again in a minute, or choose pickup.' };
+    }
+    if (!delivery.ok) return res.status(delivery.status).json({ success: false, error: delivery.error });
+    data.fulfillment = 'delivery';
+    data.delivery_address = delivery.details.delivery_address;
+    data.delivery_postal = delivery.details.delivery_postal;
+    data.delivery_fee = delivery.fee;
+    data.order_total = delivery.total;
+    delete data.pay_link; delete data.price; delete data.pickup_day; delete data.pickup_time;
+  } else {
+    ['fulfillment', 'delivery_address', 'delivery_unit', 'delivery_postal', 'delivery_day', 'delivery_time'].forEach((k) => { delete data[k]; });
+  }
+
+  // A delivery order that is not on record cannot be paid for or sent, so for
+  // delivery the capture is NOT best-effort: no record, no order.
+  if (delivery) {
+    try {
+      const ordersStore = require('../lib/orders/store');
+      const { normalize } = require('../lib/orders/submission');
+      await ordersStore.init();
+      const rec0 = await ordersStore.record(normalize(data));
+      await ordersStore.update(rec0.id, {
+        amount_cents: delivery.amount_cents,
+        payment_status: 'pending',
+        payment_link_url: delivery.pay_url,
+        square_order_id: delivery.square_order_id,
+        details: Object.assign({}, rec0.details, delivery.details)
+      });
+      delivery.recorded = rec0;
+    } catch (e) {
+      console.error('delivery order capture failed', e && e.stack || e);
+      return res.status(502).json({ success: false, error: 'We could not save your order just now, and nothing was charged. Please try again in a minute, or call us at (825) 888-4218.' });
+    }
+  }
+
   // Capture the submission to the orders store (best-effort, never blocks email).
   let submissionId = null;
-  try {
+  if (delivery) {
+    submissionId = delivery.recorded.id;
+    try { await notifyNewSubmission(delivery.recorded); } catch (e) { console.error('notify failed (non-blocking)', e && e.message); }
+  } else try {
     const ordersStore = require('../lib/orders/store');
     const { normalize } = require('../lib/orders/submission');
     await ordersStore.init();
@@ -397,7 +463,7 @@ module.exports = async (req, res) => {
   // or a general enquiry.
   const isReservation = /table reservation/i.test(subject) || data.reservation_date;
   const isClass = /class booking|drop-in|drop in/i.test(subject) || data.class_date || data.drop_in_date;
-  const isOrder = /pasta shop order/i.test(subject) || data.item || data.pickup_day || data.quantity;
+  const isOrder = /pasta shop order/i.test(subject) || data.item || data.pickup_day || data.quantity || !!delivery;
   if (customerEmail) {
     const firstName = customerName === 'the customer' ? 'there' : customerName.split(/\s+/)[0];
 
@@ -409,7 +475,7 @@ module.exports = async (req, res) => {
     const showClassDates = isClass && !!classFirst && !data.drop_in_date;
 
     // Detail rows shown back to the customer — order, booking AND reservation fields.
-    const detailKeys = ['item', 'quantity', 'class_date', 'class_date_2', 'drop_in_date', 'reservation_date', 'reservation_time', 'party_size', 'guests', 'pickup_day', 'pickup_time', 'allergies', 'notes'];
+    const detailKeys = ['item', 'quantity', 'class_date', 'class_date_2', 'drop_in_date', 'reservation_date', 'reservation_time', 'party_size', 'guests', 'pickup_day', 'pickup_time', 'delivery_day', 'delivery_time', 'delivery_address', 'delivery_unit', 'delivery_postal', 'delivery_fee', 'order_total', 'allergies', 'notes'];
     const detailRows = detailKeys
       .filter((k) => !(showClassDates && (k === 'class_date' || k === 'class_date_2')))
       .filter((k) => String(data[k] == null ? '' : data[k]).trim() !== '')
@@ -421,7 +487,10 @@ module.exports = async (req, res) => {
       ).join('');
 
     // A "complete your payment" button when the front-end passed a Square link.
-    const payLink = (typeof data.pay_link === 'string' && /^https:\/\/(square\.link|checkout\.square)/i.test(data.pay_link.trim())) ? data.pay_link.trim() : '';
+    // A delivery order's checkout was made by the server a moment ago (Square's
+    // own URL, sandbox included), so it is used as is.
+    const payLink = delivery ? delivery.pay_url
+      : (typeof data.pay_link === 'string' && /^https:\/\/(square\.link|checkout\.square)/i.test(data.pay_link.trim())) ? data.pay_link.trim() : '';
     const payButton = payLink
       ? '<p style="margin:0 0 18px"><a href="' + esc(payLink) + '" style="display:inline-block;background:#ad5217;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:8px">Complete your payment</a></p>'
       : '';
@@ -469,6 +538,10 @@ module.exports = async (req, res) => {
           : ' — the details are below.') +
         ' We look forward to making pasta with you!';
       closing = (payLink ? 'Please complete your payment securely with the button above (Square) to confirm your spot. ' : 'We\'ll confirm your spot by phone or email shortly. ') + 'Questions? Just reply to this email or call us at (825) 888-4218.';
+    } else if (delivery) {
+      subjectLine = 'We\'ve received your delivery order — da Cecot Food';
+      intro = 'Grazie, ' + esc(firstName) + '! We\'ve received your pasta-shop order for delivery. Your total, with Uber\'s delivery fee for your address, is ' + esc(delivery.total) + '.';
+      closing = 'Please complete your payment with the button above (Square) to confirm your order. When it is packed we send an Uber courier, and you get an email with a link to follow it. Questions? Just reply to this email or call us at (825) 888-4218.';
     } else if (isOrder) {
       subjectLine = 'We\'ve received your order — da Cecot Food';
       intro = 'Grazie, ' + esc(firstName) + '! We\'ve received your pasta-shop order and the kitchen has it. We\'ll confirm your pickup time and total by phone or email shortly.';
@@ -576,5 +649,7 @@ module.exports = async (req, res) => {
     customerConfirmation = custRes.ok ? 'sent' : ('failed:' + custRes.status);
   }
 
-  return res.status(200).json({ success: true, customerConfirmation });
+  return res.status(200).json(delivery
+    ? { success: true, customerConfirmation, pay_url: delivery.pay_url, total: delivery.total, delivery_fee: delivery.fee }
+    : { success: true, customerConfirmation });
 };

@@ -1299,6 +1299,7 @@
     if (d.class_date) return 'Class: ' + shortDate(d.class_date);
     if (d.drop_in_date) return 'Drop-in: ' + shortDate(d.drop_in_date);
     if (d.reservation_date) return 'Table: ' + shortDate(d.reservation_date) + (d.reservation_time ? ', ' + d.reservation_time : '');
+    if (d.fulfillment === 'delivery' && d.delivery_day) return 'Delivery: ' + shortDate(d.delivery_day) + (d.delivery_time ? ', ' + d.delivery_time : '');
     if (d.pickup_day) return 'Pickup: ' + shortDate(d.pickup_day) + (d.pickup_time ? ', ' + d.pickup_time : '');
     return null;
   }
@@ -1475,6 +1476,7 @@
     return raw;
   }
 
+  var UBER_STATUS = { pending: 'Courier booked', pickup: 'Courier on the way to the market', pickup_complete: 'Picked up', dropoff: 'On the way to the guest', delivered: 'Delivered', canceled: 'Cancelled by Uber', returned: 'Returned to the market' };
   function renderOrders(main) {
     main.appendChild(h('div', { class: 'page-head' }, [
       h('h1', { text: 'Orders & Bookings' }),
@@ -1532,6 +1534,14 @@
         if (d.moved_from) bits.push('moved from ' + shortDate(d.moved_from));
         if (d.reservation_date && d.party_size) bits.push(d.party_size);
         if (d.pickup_day && d.pickup_time) bits.push('Pickup at ' + d.pickup_time);
+        /* Delivery order: where it goes and what the guest paid for delivery. */
+        var isDelivery = o.type === 'order' && d.fulfillment === 'delivery';
+        var ub = isDelivery ? (d.uber || null) : null;
+        var ubActive = !!(ub && ub.delivery_id && ['delivered', 'canceled', 'returned'].indexOf(ub.status) < 0);
+        if (isDelivery) {
+          bits.push('Deliver to ' + d.delivery_address + (d.delivery_unit ? ', unit ' + d.delivery_unit : '') + ', ' + d.delivery_postal);
+          if (d.delivery_fee_cents != null) bits.push('Delivery fee paid ' + money(d.delivery_fee_cents));
+        }
         if (d.school) bits.push(d.school + (d.grades ? ', ' + d.grades : '') + (d.students ? ', ' + d.students + ' students' : ''));
         if (d.preferred_dates) bits.push('Dates: ' + d.preferred_dates);
         if (d.allergies && d.allergies.toLowerCase() !== 'none') bits.push('Allergies: ' + d.allergies);
@@ -1555,6 +1565,17 @@
         var cancelled = !!d.cancelled;
         var unpaid = (o.payment_status === 'pending' || o.payment_status === 'reminded');
         if (!cancelled && unpaid) actions.appendChild(act('mark_paid', 'Mark paid', 'btn--green'));
+        /* Send courier: only on a PAID delivery order with no courier out. It
+           books a real Uber car, so it always asks first. */
+        if (isDelivery && !cancelled && o.payment_status === 'paid' && !ubActive && !(ub && ub.status === 'delivered')) {
+          actions.appendChild(act('send_courier', ub ? 'Send another courier' : 'Send courier', 'btn--green', null,
+            'Send an Uber courier now for ' + (o.name || 'this order') + '? Do this when the order is packed. Uber charges da Cecot for the delivery.'));
+        }
+        if (isDelivery && ub && ub.delivery_id) actions.appendChild(act('refresh_delivery', 'Refresh status', 'btn--ghost'));
+        if (isDelivery && ubActive) {
+          actions.appendChild(act('cancel_courier', 'Cancel courier', 'btn--danger', null,
+            'Cancel the Uber courier for ' + (o.name || 'this order') + '? Uber may still charge a fee if the courier is already on the way.'));
+        }
         if (!cancelled && unpaid && o.email && o.payment_link_url) {
           actions.appendChild(act('send_reminder', 'Email payment reminder', 'btn--ghost', null,
             'Email ' + (o.name || 'the customer') + ' a payment reminder with their payment link?'));
@@ -1615,6 +1636,15 @@
           ]),
           bookingDate(o) ? h('p', { class: 'order-booked-at', text: 'booked ' + when(o.created_at) }) : null,
           bits.length ? h('p', { class: 'order-bits', text: bits.join(' · ') }) : null,
+          (isDelivery && !ub) ? h('p', { class: 'order-bits order-uber', text: o.payment_status === 'paid' ? 'Paid. Tap Send courier when it is packed.' : 'Waiting for payment. The courier can be sent once this shows as paid.' }) : null,
+          ub ? h('p', { class: 'order-bits order-uber' }, [
+            h('span', { class: 'chip ' + (ub.status === 'delivered' ? 'chip--ok' : (ub.status === 'canceled' || ub.status === 'returned') ? 'chip--warn' : ''), text: UBER_STATUS[ub.status] || String(ub.status || 'Courier booked').replace(/_/g, ' ') }),
+            ub.live_mode === false ? h('span', { class: 'chip chip--warn', text: 'Test delivery' }) : null,
+            (ub.courier && ub.courier.name) ? h('span', { text: ' ' + ub.courier.name + (ub.courier.vehicle ? ' (' + ub.courier.vehicle + ')' : '') }) : null,
+            ub.fee_cents != null ? h('span', { text: ' · Uber charged ' + money(ub.fee_cents) }) : null,
+            String(ub.tracking_url || '').indexOf('https://') === 0 ? h('span', { text: ' · ' }) : null,
+            String(ub.tracking_url || '').indexOf('https://') === 0 ? h('a', { href: ub.tracking_url, target: '_blank', rel: 'noopener', text: 'Track it' }) : null
+          ]) : null,
           (fu && fu.respondedNote) ? h('p', { class: 'order-bits', text: 'Your note: ' + fu.respondedNote }) : null,
           (fu && fu.reminder && fu.reminder.note) ? h('p', { class: 'order-bits', text: 'Reminder: ' + fu.reminder.note }) : null,
           h('p', { class: 'order-contact' }, [

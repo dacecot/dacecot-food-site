@@ -268,6 +268,45 @@ module.exports = async (req, res) => {
         } catch (e) { return res.status(e.status || 400).json({ error: e.message }); }
         updated = await store.update(id, { details });
 
+      } else if (action === 'send_courier' || action === 'refresh_delivery' || action === 'cancel_courier') {
+        /* Pasta delivery (lib/delivery). send_courier books ONE Uber courier
+           for a PAID delivery order, now; nothing else in the site ever books
+           one. refresh_delivery re-reads the status from Uber (the webhook
+           normally keeps it current). cancel_courier calls the car off. */
+        const delivery = require('../../lib/delivery/delivery');
+        const uber = require('../../lib/delivery/uber');
+        const content = require('../../lib/cms/content');
+        if (!delivery.isDeliveryOrder(existing)) return res.status(400).json({ error: 'This is not a delivery order.' });
+        if (!uber.configured()) return res.status(409).json({ error: 'Uber Direct is not connected yet. Its keys go in the hosting settings.' });
+        const prev = existing.details.uber || null;
+        let info;
+        if (action === 'send_courier') {
+          const ok = delivery.canSend(existing);
+          if (!ok.ok) return res.status(ok.status).json({ error: ok.error });
+          // Counted BEFORE the call, so a retry after a cancelled delivery gets
+          // a new idempotency key and a double tap on one attempt does not.
+          const attempts = (Number(existing.details.uber_attempts) || 0) + (prev && prev.delivery_id ? 1 : 0);
+          const forUber = Object.assign({}, existing, { details: Object.assign({}, existing.details, { uber_attempts: attempts }) });
+          try { info = await uber.dispatchOrder(forUber, delivery.shop(content)); }
+          catch (e) {
+            console.error('send courier failed', e && e.message);
+            return res.status(502).json({ error: 'Uber did not book the courier: ' + String(e && e.message || e).replace(/^Uber Direct \S+ \S+: /, '') + '. Nothing was sent. Try again, or call the guest.' });
+          }
+          const details = Object.assign({}, existing.details, { uber: info, uber_attempts: attempts });
+          updated = await store.update(id, { details });
+          const m = existing.email ? await mailer.sendOutForDelivery(updated) : null;
+          emailed = 'Courier booked' + (uber.sandbox() ? ' (TEST mode, no real car)' : '') + (m && m.ok ? ' · guest emailed the tracking link' : existing.email ? ' · the guest email failed' : '');
+        } else {
+          if (!prev || !prev.delivery_id) return res.status(409).json({ error: 'No courier has been sent for this order.' });
+          try { info = action === 'cancel_courier' ? await uber.cancelOrder(prev) : await uber.refreshOrder(prev); }
+          catch (e) {
+            console.error(action + ' failed', e && e.message);
+            return res.status(502).json({ error: action === 'cancel_courier' ? 'Uber did not cancel the courier. Check the Uber Direct dashboard.' : 'Could not read the status from Uber just now.' });
+          }
+          const next = delivery.applyUpdate(existing, info);
+          updated = await store.update(id, { details: next.details });
+          emailed = action === 'cancel_courier' ? 'Courier cancelled' : 'Status: ' + uber.statusLabel(info.status);
+        }
       } else if (action === 'send_reminder') {
         if (!existing.email) return res.status(400).json({ error: 'This submission has no email address.' });
         const r2 = await mailer.sendReminder(existing);
@@ -275,7 +314,7 @@ module.exports = async (req, res) => {
         updated = await store.markReminded(id);
         emailed = 'payment reminder sent';
       } else {
-        return res.status(400).json({ error: "Unknown action. Use 'mark_paid', 'mark_fulfilled', 'cancel', 'reschedule', 'send_reminder', 'push_class', 'mark_responded', 'reopen', 'set_reminder' or 'clear_reminder'." });
+        return res.status(400).json({ error: "Unknown action. Use 'mark_paid', 'mark_fulfilled', 'send_courier', 'refresh_delivery', 'cancel_courier', 'cancel', 'reschedule', 'send_reminder', 'push_class', 'mark_responded', 'reopen', 'set_reminder' or 'clear_reminder'." });
       }
       return res.status(200).json({ ok: true, order: updated, emailed });
     } catch (e) {

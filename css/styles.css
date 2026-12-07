@@ -393,6 +393,16 @@ h1 + p, h2 + p, h3 + p { margin-top: 20px; }
 .order-modal__panel h3 { font-size: 1.6rem; margin: 6px 0 2px; }
 .order-modal__price { font-family: var(--serif); color: var(--terracotta); font-size: 1.2rem; margin: 0 0 18px; }
 .order-modal .form-success, .order-modal .form-error { color: var(--brown); }
+/* Pickup or delivery (only rendered while delivery is switched on). */
+.fulfil { border: 0; padding: 0; margin: 0 0 16px; display: flex; flex-wrap: wrap; gap: 8px 12px; }
+.fulfil legend { font-weight: 600; color: var(--brown); padding: 0; margin: 0 0 8px; font-size: 0.95rem; }
+.fulfil label { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid rgba(74,30,24,0.28); border-radius: 10px; background: #fff; color: var(--brown); cursor: pointer; font-size: 0.95rem; }
+.fulfil label:has(input:checked) { border-color: var(--terracotta); box-shadow: 0 0 0 1px var(--terracotta); }
+.fulfil input { accent-color: var(--terracotta); margin: 0; }
+.fulfil__delivery { margin: 0 0 16px; padding: 14px 16px 6px; border: 1px dashed rgba(184,97,45,0.45); border-radius: 10px; background: rgba(184,97,45,0.06); }
+.fulfil__delivery[hidden] { display: none; }
+.fulfil__delivery .btn { margin: 0 0 8px; background: #fff; color: var(--brown); border-color: var(--brown); }
+.fulfil__delivery .btn:hover, .fulfil__delivery .btn:focus-visible { background: var(--brown); color: var(--cream); }
 
 /* Date picker pills (Sunday classes) */
 .date-picker { border: none; padding: 0; margin: 0; }

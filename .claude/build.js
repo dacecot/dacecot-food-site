@@ -261,7 +261,9 @@ function marketContent() {
     if (html.indexOf(btn) < 0) throw new Error('MARKET_PAY names "' + name + '", but no pasta has that Order button');
     if (!/^https:\/\/(square\.link|checkout\.square\.site)\//.test(MARKET_PAY[name])) throw new Error('MARKET_PAY "' + name + '" is not a Square link');
   });
-  return html.split('{{MARKET_HOURS}}').join(marketHoursHtml()).split('{{HOLIDAY_MENUS}}').join(holidayMenusHtml())
+  const card = /<article class="m-card reveal" id="delivery">[\s\S]*?<\/article>/;
+  if (!card.test(html)) throw new Error('.claude/market-content.html lost its Delivery card');
+  return (DELIVERY_ON ? html.replace(card, () => DELIVERY_CARD_ON) : html).split('{{MARKET_HOURS}}').join(marketHoursHtml()).split('{{HOLIDAY_MENUS}}').join(holidayMenusHtml())
     .replace(/data-order-open data-product="([^"]+)">/g, (m, name) => MARKET_PAY[name] ? 'data-order-open data-product="' + name + '" data-pay="' + MARKET_PAY[name] + '">' : m);
 }
 
@@ -280,6 +282,29 @@ const MARKET_PAY = {
   // 'Tagliatelle': 'https://square.link/u/…',
 };
 const PASTA_PICKUP_DAYS = [4, 5, 6, 0]; // Thu, Fri, Sat, Sun
+/* Delivery by Uber Direct (lib/delivery/delivery.js; Haruun, 2026-12-06).
+   ONE switch: `deliveryEnabled` in the site manager. Off (the default), the
+   market card reads "Coming soon" and the order form is pickup only, exactly
+   as before. On, the card says how it works and the form offers Pickup or
+   Delivery. The server holds the same switch, so a page built before it was
+   turned off cannot place a delivery order. */
+const DELIVERY_ON = content.bool('deliveryEnabled');
+const DELIVERY_CARD_ON = '<article class="m-card reveal" id="delivery"><h2>Delivery</h2><p>Fresh pasta, delivered by Uber courier Thursday to Sunday. Choose Delivery when you order: the fee for your address shows before you pay.</p></article>';
+const DELIVERY_FORM = DELIVERY_ON ? `
+          <fieldset class="fulfil" data-fulfil>
+            <legend>Pickup or delivery?</legend>
+            <label><input type="radio" name="fulfillment" value="pickup" checked> Pickup at the market</label>
+            <label><input type="radio" name="fulfillment" value="delivery"> Delivery by Uber</label>
+          </fieldset>
+          <div class="fulfil__delivery" data-delivery-fields hidden>
+            <div class="field"><label for="om-addr">Street address</label><input type="text" id="om-addr" name="delivery_address" autocomplete="address-line1" maxlength="120" placeholder="10123 82 Avenue NW"></div>
+            <div class="form-row">
+              <div class="field"><label for="om-unit">Unit or buzzer <span style="font-weight:400;opacity:0.7;">(optional)</span></label><input type="text" id="om-unit" name="delivery_unit" autocomplete="address-line2" maxlength="40"></div>
+              <div class="field"><label for="om-postal">Postal code</label><input type="text" id="om-postal" name="delivery_postal" autocomplete="postal-code" maxlength="7" placeholder="T6E 4E4"></div>
+            </div>
+            <button type="button" class="btn btn--outline" data-delivery-check>Check the delivery fee</button>
+            <p class="field__hint" data-delivery-quote aria-live="polite">Delivered by Uber courier in the Edmonton area. The fee depends on your address.</p>
+          </div>` : '';
 function orderFormHtml() {
   // Fresh pasta is sold Thursday to Sunday (the page says so; Mon and Tue are
   // coffee and lunch only, marketNote), so only those days offer pickup times,
@@ -292,18 +317,18 @@ function orderFormHtml() {
       <div class="order-modal__backdrop" data-order-close></div>
       <div class="order-modal__panel" role="dialog" aria-modal="true" aria-labelledby="order-modal-title">
         <button type="button" class="order-modal__close" data-order-close aria-label="Close">&times;</button>
-        <span class="label" style="color:var(--terracotta);">Order for pickup</span>
+        <span class="label" style="color:var(--terracotta);" data-order-kicker>Order for pickup</span>
         <h3 id="order-modal-title" data-order-title>Your order</h3>
         <p class="order-modal__price" data-order-price></p>
         <form data-formsubmit aria-label="Pasta order">
           <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
-          <input type="hidden" name="item" data-order-product>
+          <input type="hidden" name="item" data-order-product>${DELIVERY_FORM}
           <div class="form-row">
             <div class="field"><label for="om-qty">Quantity</label><input type="number" id="om-qty" name="quantity" min="1" value="1" required></div>
-            <div class="field"><label for="om-pickup">Day of pickup</label><input type="date" id="om-pickup" name="pickup_day" required></div>
+            <div class="field"><label for="om-pickup" data-day-label>Day of pickup</label><input type="date" id="om-pickup" name="pickup_day" required></div>
           </div>
           <div class="field">
-            <label for="om-time">Pickup time</label>
+            <label for="om-time" data-time-label>Pickup time</label>
             <select id="om-time" name="pickup_time" required disabled><option value="">Choose a pickup day first…</option></select>
             <p class="field__hint" data-pickup-note>Pickup times follow the market hours.</p>
           </div>
@@ -317,7 +342,7 @@ function orderFormHtml() {
           <div class="field"><label for="om-email">Email</label><input type="email" id="om-email" name="email" autocomplete="email" required></div>
           <button type="submit" class="btn btn--terra" style="width:100%;" data-order-submit>Send My Order</button>
           <p class="cal__pay-note" data-order-note style="display:none;">After you send this, our secure Square checkout opens so you can pay.</p>
-          <div class="form-success" style="background:rgba(48,99,30,0.12); color:var(--brown); border-color:var(--deep-green);">Grazie! We've got your order. We'll confirm your pickup by phone or email shortly.</div>
+          <div class="form-success" style="background:rgba(48,99,30,0.12); color:var(--brown); border-color:var(--deep-green);" data-order-success>Grazie! We've got your order. We'll confirm your pickup by phone or email shortly.</div>
           <div class="form-error" style="color:var(--brown);">Something went wrong — please call us at (825) 888-4218 or email inquiries@dacecotfood.com.</div>
         </form>
       </div>

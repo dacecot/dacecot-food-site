@@ -357,7 +357,133 @@ async function handlerTests() {
         assert.strictEqual(r._s, 400, JSON.stringify(r._j));
         assert.strictEqual(sent('uber.com').length, 0);
       });
+
+      /* ----- site manager: an Uber Erika orders for a customer (Haruun, 2026-12-07) ----- */
+      const pickup = () => order({ fulfillment: 'pickup', pickup_day: when.iso, pickup_time: fmtTime(when.minutes) });
+      const to = { delivery_address: '9909 102 Street NW', delivery_unit: '', delivery_postal: 't5k 2j5' };
+      const booked = () => calls.filter((c) => /\/deliveries$/.test(c.url));
+
+      await ta('Send by Uber, the price: Uber\'s live quote for the address Erika typed; books nothing, changes nothing, emails nobody', async () => {
+        fresh(); switchOn = false; uberOn();
+        await call(send, { body: pickup() });
+        const id = stored()[0].id;
+        const before = JSON.stringify(stored());
+        calls = [];
+        const q = await call(admin, { body: Object.assign({ id, action: 'uber_quote' }, to) });
+        assert.strictEqual(q._s, 200, JSON.stringify(q._j));
+        assert.strictEqual(q._j.quote.fee_cents, 950);
+        assert.strictEqual(q._j.quote.address.postal, 'T5K 2J5');
+        assert.strictEqual(sent('/delivery_quotes').length, 1);
+        assert.strictEqual(booked().length, 0, 'asking the price booked a courier');
+        assert.strictEqual(sent('api.resend.com').length, 0, 'asking the price sent an email');
+        assert.strictEqual(JSON.stringify(stored()), before, 'asking the price changed the order');
+        const bad = await call(admin, { body: { id, action: 'uber_quote', delivery_address: '9909 102 Street NW', delivery_postal: 'M5V 2T6' } });
+        assert.ok(bad._s >= 400, 'a postal code outside Alberta was quoted');
+        assert.ok(!/pickup/i.test(bad._j.error), 'Erika was told to "choose pickup": ' + bad._j.error);
+      });
+
+      await ta('Send by Uber on a pickup pasta order (unpaid, switch OFF): ONE courier, Uber\'s fee added to the order total, guest emailed; a second tap is refused', async () => {
+        fresh(); switchOn = false; uberOn();
+        await call(send, { body: pickup() });
+        const id = stored()[0].id;
+        await store.update(id, { amount_cents: 2400 });
+        calls = [];
+        const go = await call(admin, { body: Object.assign({ id, action: 'arrange_delivery' }, to) });
+        assert.strictEqual(go._s, 200, JSON.stringify(go._j));
+        assert.strictEqual(booked().length, 1);
+        assert.strictEqual(booked()[0].body.external_id, id);
+        assert.strictEqual(JSON.parse(booked()[0].body.dropoff_address).zip_code, 'T5K 2J5');
+        const o = stored()[0];
+        assert.strictEqual(o.details.staff_delivery, true);
+        assert.strictEqual(o.details.fulfillment, 'delivery');
+        assert.strictEqual(o.details.fulfillment_was, 'pickup');
+        assert.strictEqual(o.details.delivery_fee_cents, 1010, 'the fee on the order is not what Uber charged');
+        assert.strictEqual(o.details.food_cents, 2400);
+        assert.strictEqual(o.amount_cents, 3410, 'the order total is not food + Uber\'s fee');
+        assert.ok(/\$10\.10 delivery added/.test(go._j.emailed), go._j.emailed);
+        assert.ok(sent('api.resend.com').some((m) => m.body.to[0] === 'anna@example.invalid' && m.body.html.includes('track-test')), 'the guest was not emailed the tracking link');
+        assert.strictEqual(sent('squareup').length, 0, 'the site tried to charge the customer');
+        calls = [];
+        const twice = await call(admin, { body: Object.assign({ id, action: 'arrange_delivery' }, to) });
+        assert.strictEqual(twice._s, 409, JSON.stringify(twice._j));
+        assert.strictEqual(booked().length, 0, 'a second courier was booked');
+        assert.strictEqual(stored()[0].amount_cents, 3410, 'the fee was added twice');
+      });
+
+      await ta('Send by Uber: cancelling the courier takes the fee back off; sending again adds it once, with a new Uber key', async () => {
+        const id = stored()[0].id;
+        const c = await call(admin, { body: { id, action: 'cancel_courier' } });
+        assert.strictEqual(c._s, 200, JSON.stringify(c._j));
+        assert.strictEqual(stored()[0].amount_cents, 2400, 'the fee stayed on the order after the courier was cancelled');
+        assert.strictEqual(stored()[0].details.delivery_fee_cents, null);
+        calls = [];
+        const again = await call(admin, { body: Object.assign({ id, action: 'arrange_delivery' }, to) });
+        assert.strictEqual(again._s, 200, JSON.stringify(again._j));
+        assert.strictEqual(booked().length, 1);
+        assert.strictEqual(booked()[0].body.idempotency_key, 'dacecot-' + id + '-1', 'the cancelled delivery\'s key was reused, so Uber would return the cancelled one');
+        assert.strictEqual(stored()[0].amount_cents, 3410, 'the second fee was stacked on the first');
+      });
+
+      await ta('Send by Uber on a catering inquiry: the real form\'s subject is eligible; no food amount, so the fee is recorded and no total is invented', async () => {
+        fresh(); uberOn();
+        const html = fs.readFileSync(path.join(__dirname, '../catering.html'), 'utf8');
+        const subject = (html.match(/data-subject="([^"]+)"/) || [])[1];
+        assert.ok(subject, 'no subject on the catering form');
+        await call(send, { body: { _subject: subject, name: 'Marco Bianchi', email: 'marco@example.invalid', phone: '780-555-0111', guest_count: '40', event_date: '2099-01-10', notes: 'Office lunch' } });
+        const row = stored()[0];
+        assert.strictEqual(row.type, 'contact');
+        const list = await call(admin, { method: 'GET', url: '/api/admin/orders' });
+        assert.strictEqual(list._j.orders.find((x) => x.id === row.id).uber_ok, true, 'the catering inquiry does not offer Send by Uber');
+        calls = [];
+        const go = await call(admin, { body: Object.assign({ id: row.id, action: 'arrange_delivery' }, to) });
+        assert.strictEqual(go._s, 200, JSON.stringify(go._j));
+        assert.strictEqual(booked().length, 1);
+        const o = stored()[0];
+        assert.strictEqual(o.details.delivery_fee_cents, 1010);
+        assert.ok(o.amount_cents == null, 'a total was made up for an order with no food amount: ' + o.amount_cents);
+        const mail = sent('api.resend.com').find((m) => m.body.to[0] === 'marco@example.invalid');
+        assert.ok(mail && !/fresh pasta/i.test(mail.body.html), 'the catering guest was told their "fresh pasta" is on the way');
+      });
+
+      await ta('Send by Uber is refused: a general message, a class booking, a guest\'s own delivery order, a cancelled order, and with Uber not connected', async () => {
+        fresh(); switchOn = true; uberOn(); squareOn(); prices.setLookup(() => 1200);
+        await call(send, { body: { _subject: 'Message from the website', name: 'Lia', email: 'lia@example.invalid', message: 'Hello' } });
+        const general = stored()[0];
+        assert.strictEqual(general.type, 'contact');
+        await call(send, { body: order() });
+        const guestDelivery = stored().find((x) => x.type === 'order');
+        await call(send, { body: pickup() });
+        const cancelled = stored().find((x) => x.type === 'order' && x.id !== guestDelivery.id);
+        await store.update(cancelled.id, { details: Object.assign({}, cancelled.details, { cancelled: true }) });
+        calls = [];
+        const g = await call(admin, { body: Object.assign({ id: general.id, action: 'arrange_delivery' }, to) });
+        assert.strictEqual(g._s, 400, JSON.stringify(g._j));
+        const d = await call(admin, { body: Object.assign({ id: guestDelivery.id, action: 'arrange_delivery' }, to) });
+        assert.strictEqual(d._s, 409, JSON.stringify(d._j));
+        const x = await call(admin, { body: Object.assign({ id: cancelled.id, action: 'arrange_delivery' }, to) });
+        assert.strictEqual(x._s, 409, JSON.stringify(x._j));
+        assert.strictEqual(delivery.canArrange({ type: 'class', details: {} }).status, 400);
+        assert.strictEqual(delivery.canArrange({ type: 'reservation', details: {} }).status, 400);
+        fresh(); switchOn = false; delete process.env.UBER_DIRECT_CLIENT_ID;
+        await call(send, { body: pickup() });
+        const off = await call(admin, { body: Object.assign({ id: stored()[0].id, action: 'arrange_delivery' }, to) });
+        assert.strictEqual(off._s, 409, JSON.stringify(off._j));
+        assert.strictEqual(sent('uber.com').length, 0, 'Uber was called for a refused request');
+        assert.strictEqual(stored()[0].details.staff_delivery, undefined);
+      });
     } finally { auth.requireAuth = realAuth; }
+
+    await ta('Send by Uber needs the site manager session: without one, 401 and Uber is never called', async () => {
+      fresh(); switchOn = false; uberOn();
+      await call(send, { body: order({ fulfillment: 'pickup', pickup_day: when.iso, pickup_time: fmtTime(when.minutes) }) });
+      const id = stored()[0].id;
+      calls = [];
+      for (const action of ['uber_quote', 'arrange_delivery']) {
+        const r = await call(admin, { body: { id, action, delivery_address: '9909 102 Street NW', delivery_postal: 'T5K 2J5' } });
+        assert.strictEqual(r._s, 401, action + ' answered ' + r._s);
+      }
+      assert.strictEqual(sent('uber.com').length, 0);
+    });
 
     /* ----- Uber's webhook ----- */
     const dispatch = require('../lib/notify/dispatch');

@@ -1535,12 +1535,12 @@
         if (d.reservation_date && d.party_size) bits.push(d.party_size);
         if (d.pickup_day && d.pickup_time) bits.push('Pickup at ' + d.pickup_time);
         /* Delivery order: where it goes and what the guest paid for delivery. */
-        var isDelivery = o.type === 'order' && d.fulfillment === 'delivery';
+        var isDelivery = d.fulfillment === 'delivery' && (o.type === 'order' || !!d.staff_delivery);
         var ub = isDelivery ? (d.uber || null) : null;
         var ubActive = !!(ub && ub.delivery_id && ['delivered', 'canceled', 'returned'].indexOf(ub.status) < 0);
         if (isDelivery) {
           bits.push('Deliver to ' + d.delivery_address + (d.delivery_unit ? ', unit ' + d.delivery_unit : '') + ', ' + d.delivery_postal);
-          if (d.delivery_fee_cents != null) bits.push('Delivery fee paid ' + money(d.delivery_fee_cents));
+          if (d.delivery_fee_cents != null) bits.push((d.staff_delivery ? 'Delivery fee added to the order ' : 'Delivery fee paid ') + money(d.delivery_fee_cents));
         }
         if (d.school) bits.push(d.school + (d.grades ? ', ' + d.grades : '') + (d.students ? ', ' + d.students + ' students' : ''));
         if (d.preferred_dates) bits.push('Dates: ' + d.preferred_dates);
@@ -1567,9 +1567,54 @@
         if (!cancelled && unpaid) actions.appendChild(act('mark_paid', 'Mark paid', 'btn--green'));
         /* Send courier: only on a PAID delivery order with no courier out. It
            books a real Uber car, so it always asks first. */
-        if (isDelivery && !cancelled && o.payment_status === 'paid' && !ubActive && !(ub && ub.status === 'delivered')) {
+        if (isDelivery && !d.staff_delivery && !cancelled && o.payment_status === 'paid' && !ubActive && !(ub && ub.status === 'delivered')) {
           actions.appendChild(act('send_courier', ub ? 'Send another courier' : 'Send courier', 'btn--green', null,
             'Send an Uber courier now for ' + (o.name || 'this order') + '? Do this when the order is packed. Uber charges da Cecot for the delivery.'));
+        }
+        /* Send by Uber: Erika orders a courier for an order that was not placed
+           as a delivery (a pickup order, a catering inquiry). She types the
+           address, sees Uber's live price, then sends. The server decides
+           which orders may have one (uber_ok) and adds the fee to the order. */
+        var uberForm = null;
+        if (o.uber_ok) {
+          var uStreet = h('input', { type: 'text', 'aria-label': 'Street address', placeholder: 'Street address', maxlength: '120', autocomplete: 'off', value: d.delivery_address || '' });
+          var uUnit = h('input', { type: 'text', 'aria-label': 'Unit or buzzer (optional)', placeholder: 'Unit (optional)', maxlength: '40', autocomplete: 'off', value: d.delivery_unit || '' });
+          var uPostal = h('input', { type: 'text', 'aria-label': 'Postal code', placeholder: 'Postal code', maxlength: '7', autocomplete: 'off', value: d.delivery_postal || '' });
+          var uMsg = h('p', { class: 'order-bits uber-form__msg', role: 'status' });
+          var uAddr = function () { return { id: o.id, delivery_address: uStreet.value, delivery_unit: uUnit.value, delivery_postal: uPostal.value }; };
+          var uSend = h('button', { class: 'btn btn--sm btn--green', type: 'button', text: 'Send courier', hidden: '' });
+          var uQuote = h('button', { class: 'btn btn--sm btn--ghost', type: 'button', text: 'Get the Uber price' });
+          var stale = function () { uSend.hidden = true; uMsg.textContent = ''; };
+          [uStreet, uUnit, uPostal].forEach(function (i) { i.addEventListener('input', stale); });
+          uQuote.addEventListener('click', function () {
+            uQuote.disabled = true; stale(); uMsg.textContent = 'Asking Uber…';
+            api('orders', { method: 'POST', csrf: true, body: Object.assign({ action: 'uber_quote' }, uAddr()) }).then(function (rr) {
+              if (rr.status === 200 && rr.body.ok) {
+                var q = rr.body.quote;
+                uMsg.textContent = 'Uber price: ' + q.fee + (q.minutes ? ', about ' + q.minutes + ' minutes' : '') + '. It is added to the order when you send.' + (rr.body.test ? ' Test mode: no real car, no charge.' : '');
+                uSend.textContent = 'Send courier and add ' + q.fee;
+                uSend.hidden = false;
+              } else uMsg.textContent = (rr.body && rr.body.error) || 'Could not get a price.';
+            }).catch(function () { uMsg.textContent = 'Network error.'; }).then(function () { uQuote.disabled = false; });
+          });
+          uSend.addEventListener('click', function () {
+            if (!window.confirm('Send an Uber courier now for ' + (o.name || 'this order') + '? Do this when the order is packed. Uber charges da Cecot, and the delivery fee is added to this order.' + (o.email ? ' The customer is emailed the tracking link.' : ''))) return;
+            uSend.disabled = true;
+            api('orders', { method: 'POST', csrf: true, body: Object.assign({ action: 'arrange_delivery' }, uAddr()) }).then(function (rr) {
+              if (rr.status === 200 && rr.body.ok) { toast(rr.body.emailed || 'Courier booked.', 'ok'); renderShell(); }
+              else { toast((rr.body && rr.body.error) || 'Could not send the courier.', 'err'); uSend.disabled = false; }
+            }).catch(function () { toast('Network error.', 'err'); uSend.disabled = false; });
+          });
+          uberForm = h('div', { class: 'uber-form', hidden: '' }, [
+            h('p', { class: 'order-bits', text: 'Where is it going? Edmonton area only.' }),
+            h('div', { class: 'uber-form__row' }, [uStreet, uUnit, uPostal]),
+            h('div', { class: 'order-actions' }, [uQuote, uSend]),
+            uMsg
+          ]);
+          actions.appendChild(h('button', { class: 'btn btn--sm btn--green', type: 'button', text: ub ? 'Send another Uber' : 'Send by Uber', onclick: function () {
+            uberForm.hidden = !uberForm.hidden;
+            if (!uberForm.hidden) uStreet.focus();
+          } }));
         }
         if (isDelivery && ub && ub.delivery_id) actions.appendChild(act('refresh_delivery', 'Refresh status', 'btn--ghost'));
         if (isDelivery && ubActive) {
@@ -1636,7 +1681,7 @@
           ]),
           bookingDate(o) ? h('p', { class: 'order-booked-at', text: 'booked ' + when(o.created_at) }) : null,
           bits.length ? h('p', { class: 'order-bits', text: bits.join(' · ') }) : null,
-          (isDelivery && !ub) ? h('p', { class: 'order-bits order-uber', text: o.payment_status === 'paid' ? 'Paid. Tap Send courier when it is packed.' : 'Waiting for payment. The courier can be sent once this shows as paid.' }) : null,
+          (isDelivery && !ub && !d.staff_delivery) ? h('p', { class: 'order-bits order-uber', text: o.payment_status === 'paid' ? 'Paid. Tap Send courier when it is packed.' : 'Waiting for payment. The courier can be sent once this shows as paid.' }) : null,
           ub ? h('p', { class: 'order-bits order-uber' }, [
             h('span', { class: 'chip ' + (ub.status === 'delivered' ? 'chip--ok' : (ub.status === 'canceled' || ub.status === 'returned') ? 'chip--warn' : ''), text: UBER_STATUS[ub.status] || String(ub.status || 'Courier booked').replace(/_/g, ' ') }),
             ub.live_mode === false ? h('span', { class: 'chip chip--warn', text: 'Test delivery' }) : null,
@@ -1652,7 +1697,8 @@
             o.email && o.phone ? h('span', { text: ' · ' }) : null,
             o.phone ? h('a', { href: 'tel:' + o.phone, text: o.phone }) : null
           ]),
-          actions
+          actions,
+          uberForm
         ]));
       });
     }).catch(function () { listWrap.innerHTML = ''; listWrap.appendChild(h('div', { class: 'notice', text: 'Could not load orders.' })); });

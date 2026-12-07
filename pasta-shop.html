@@ -29,7 +29,7 @@
   <link rel="apple-touch-icon" href="favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="css/styles.min.css?v=1796673457864">
+  <link rel="stylesheet" href="css/styles.min.css?v=1796674125704">
   <!-- Vercel Web Analytics (cookieless). va() queues events until the script loads. -->
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script defer src="/_vercel/insights/script.js"></script>
@@ -161,7 +161,7 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
 .shape-pair .shape-group{margin-top:0;display:grid;grid-row:span 2;grid-template-rows:subgrid;align-content:start}
 .shape-pair .shape-group h2{align-self:end}
 .nowrap{white-space:nowrap}
-.tortellini-row{display:flex;justify-content:center;margin-top:64px;padding-top:110px;border-top:1px solid var(--line)}
+.tortellini-row{display:flex;flex-wrap:wrap;justify-content:center;gap:110px 36px;margin-top:64px;padding-top:110px;border-top:1px solid var(--line)}
 .tiles{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:34px 18px}
 .tile{position:relative;flex:0 0 176px;min-width:0}
 .tile[open]{z-index:6}
@@ -180,7 +180,7 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
 .mercato .btn--sm{display:block;width:100%;padding:11px 10px;margin-top:10px;font-size:.66rem;letter-spacing:1.2px;line-height:1.3}
 /* Traditional Tortellini: the one pre-order feature, centred under the shapes,
    its drawing sitting over the top edge of a double-ruled card (Haruun, 2026-12-01). */
-.tortellini{position:relative;width:100%;max-width:580px;text-align:center;background:#fffdf8;border:1px solid rgba(173,82,23,.38);border-radius:18px;box-shadow:var(--shadow);padding:0 38px 36px}
+.tortellini{position:relative;flex:1 1 340px;max-width:580px;text-align:center;background:#fffdf8;border:1px solid rgba(173,82,23,.38);border-radius:18px;box-shadow:var(--shadow);padding:0 38px 36px}
 .tortellini::before{content:"";position:absolute;inset:8px;border:1px solid rgba(173,82,23,.18);border-radius:12px;pointer-events:none}
 .tortellini>img{display:block;width:200px;height:auto;margin:-100px auto 4px;filter:drop-shadow(0 14px 18px rgba(74,46,34,.2))}
 .tortellini .label{display:block;color:var(--terracotta);margin-bottom:4px}
@@ -298,7 +298,7 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
 .tiles{gap:20px 14px}
 .tile summary{gap:8px;padding:2px 4px 6px}
 .tile summary img{width:138px;height:108px}
-.tortellini-row{margin-top:38px;padding-top:84px}
+.tortellini-row{margin-top:38px;padding-top:84px;gap:84px 32px}
 .tortellini{padding:0 34px 26px}
 .tortellini>img{width:156px;margin:-78px auto 2px}
 .tortellini h3{margin-bottom:8px}
@@ -358,7 +358,7 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
 .tile .detail{position:static;transform:none;width:auto;margin-top:4px}
 .tortellini{padding:0 20px 22px}
 .tortellini>img{width:128px;margin-top:-64px}
-.tortellini-row{padding-top:70px}
+.tortellini-row{padding-top:70px;row-gap:70px}
 .special-list ul{padding:4px 16px}
 .special-list ul:first-child{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
 .special-list ul:first-child li:nth-last-child(2){border-bottom:0}
@@ -501,7 +501,7 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
     <div class="detail"><span class="pill vegan">Vegan</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Radiatori">Order for pickup</button></div></details><details class="tile">
     <summary><img src="images/market/market-shape-caserecce.webp" alt="" width="192" height="152" loading="lazy" decoding="async"><strong>Caserecce</strong></summary>
     <div class="detail"><span class="pill vegan">Vegan</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Caserecce">Order for pickup</button></div></details></div></section>
-<!-- Gnocchi and filled pasta side by side (Haruun, 2026-12-01); Traditional Tortellini sits centred at the bottom as the pre-order feature. -->
+<!-- Gnocchi and filled pasta side by side (Haruun, 2026-12-01); Traditional Tortellini sits centred at the bottom as the pre-order feature, with Baked Lasagne beside it (Haruun, 2026-12-07). -->
 <div class="shape-pair">
 <section class="shape-group reveal" id="gnocchi"><h2>Gnocchi &amp; pasta sheets</h2><div class="tiles"><details class="tile">
     <summary><img src="images/market/market-shape-gnocchi.webp" alt="" width="252" height="160" loading="lazy" decoding="async"><strong>Gnocchi</strong></summary>
@@ -514,7 +514,7 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
     <summary><img src="images/market/market-shape-cappellacci.webp" alt="" width="152" height="112" loading="lazy" decoding="async"><strong>Cappellacci</strong></summary>
     <div class="detail"><span class="pill egg">Egg Dough</span><p><strong>By the portion</strong></p><p>House squash mix.</p><a class="btn btn--terra btn--sm" href="mailto:inquiries@dacecotfood.com?subject=Pasta%20Market%20pre-order%20inquiry%3A%20Cappellacci">Ask about a pre-order</a></div></details></div></section>
 </div>
-<div class="tortellini-row reveal"><article class="tortellini" aria-labelledby="tortellini-h"><img src="images/market/market-traditional-tortellini.webp" alt="" width="424" height="450" loading="lazy" decoding="async"><div><span class="label">Pre-order</span><h3 id="tortellini-h">Traditional Tortellini</h3><span class="pill egg">Egg Dough</span><p>Filling: pork loin, prosciutto crudo, mortadella, Parmigiano Reggiano, egg, nutmeg. Contains wheat, egg, milk.</p><p>Pre-order only. A 50% deposit confirms your order. The balance is due at pickup.</p><label class="broth"><input type="checkbox"> Add chicken broth (optional)</label><a class="btn btn--terra" href="mailto:inquiries@dacecotfood.com">Ask about a <span class="nowrap">pre-order</span></a></div></article></div>
+<div class="tortellini-row reveal"><article class="tortellini" aria-labelledby="tortellini-h"><img src="images/market/market-traditional-tortellini.webp" alt="" width="424" height="450" loading="lazy" decoding="async"><div><span class="label">Pre-order</span><h3 id="tortellini-h">Traditional Tortellini</h3><span class="pill egg">Egg Dough</span><p>Filling: pork loin, prosciutto crudo, mortadella, Parmigiano Reggiano, egg, nutmeg. Contains wheat, egg, milk.</p><p>Pre-order only. A 50% deposit confirms your order. The balance is due at pickup.</p><label class="broth"><input type="checkbox"> Add chicken broth (optional)</label><a class="btn btn--terra" href="mailto:inquiries@dacecotfood.com">Ask about a <span class="nowrap">pre-order</span></a></div></article><article class="tortellini" aria-labelledby="lasagne-h"><img src="images/market/market-baked-lasagne.svg" alt="" width="424" height="450" loading="lazy" decoding="async"><div><span class="label">Ready to reheat</span><h3 id="lasagne-h">Baked Lasagne</h3><span class="pill egg">Egg Dough</span><p>Our fresh pasta sheets, layered and baked in a tray to reheat at home.</p><p>Ask what is available this week.</p><a class="btn btn--terra" href="mailto:inquiries@dacecotfood.com?subject=Pasta%20Market%20inquiry%3A%20Baked%20Lasagne">Ask about <span class="nowrap">baked lasagne</span></a></div></article></div>
   </div>
 </section>
 
@@ -743,6 +743,6 @@ if (marketHeader) {
   </footer>
 
   <button class="back-to-top" aria-label="Back to top">↑</button>
-  <script src="js/main.js?v=1796673457864"></script>
+  <script src="js/main.js?v=1796674125704"></script>
 </body>
 </html>

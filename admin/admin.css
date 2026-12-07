@@ -295,3 +295,11 @@ textarea { min-height: 96px; resize: vertical; }
 .fillbar{flex:1;height:10px;background:var(--line);border-radius:6px;overflow:hidden;}
 .fillbar__in{height:100%;background:var(--olive);border-radius:6px;}
 .fillbar__in--full{background:var(--terracotta);}
+
+/* Send by Uber: the address Erika types on an order card. */
+.uber-form { margin-top: 10px; padding: 12px; border: 1px solid rgba(74, 30, 24, 0.14); border-radius: 10px; background: rgba(196, 160, 53, 0.07); }
+.uber-form[hidden], .uber-form [hidden] { display: none; }
+.uber-form__row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; margin: 8px 0 2px; }
+.uber-form__row input { min-height: 44px; }
+.uber-form__msg:empty { display: none; }
+@media (max-width: 600px) { .uber-form__row { grid-template-columns: 1fr 1fr; } .uber-form__row input:first-child { grid-column: 1 / -1; } }

@@ -111,6 +111,14 @@ t('preview page: no relative address (it is served from /preview/shop), and the 
   assert.ok(fs.existsSync(path.join(ROOT, 'js', 'cart.js')), 'js/cart.js is missing');
 });
 
+t('Add to cart closes the pasta card it was pressed in (Haruun, 2026-12-07: the open card stayed over the page)', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'js', 'cart.js'), 'utf8');
+  const at = src.indexOf("add(b.getAttribute('data-product')");
+  assert.ok(at > -1, 'the Add to cart handler moved: update this test');
+  const handler = src.slice(at, at + 400);
+  assert.ok(handler.includes("b.closest('details')") && handler.includes('tile.open = false'), 'Add to cart no longer closes its card');
+});
+
 t('preview page: the cart is told no price that is not on the list', () => {
   const m = /<script id="cart-config" type="application\/json">([\s\S]*?)<\/script>/.exec(PREVIEW);
   assert.ok(m, 'the cart has no config to read');

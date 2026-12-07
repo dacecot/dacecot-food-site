@@ -1201,6 +1201,15 @@ test('catering blocks follow the 2026 catering menu PDF', () => {
   assert.ok(!/La Condivisione|coffees per pot/.test(html), 'coffee is back on the catering page, but the 2026 catering menu has none');
 });
 
+/* An open pasta card hangs below its row; the next group's heading was drawn
+   over its button (Haruun's photo, 2026-12-07). The group with the open card
+   must be lifted above its neighbours, on the public page and the preview. */
+test('market: an open pasta card is lifted above the next group of shapes', () => {
+  const rule = '.shape-group:has(.tile[open]){position:relative;z-index:7}';
+  assert.ok(require('fs').readFileSync(require('path').join(__dirname, '..', 'pasta-shop.html'), 'utf8').includes(rule), 'pasta-shop.html lost the rule that keeps an open card above the next heading');
+  assert.ok(require('../lib/preview/shop-page.js').includes(rule), 'the preview page lost the rule that keeps an open card above the next heading');
+});
+
 if (failures.length) {
   console.error('\n' + failures.length + ' FAILED, ' + passed + ' passed\n');
   failures.forEach((f) => console.error('  ✗ ' + f.name + '\n      ' + f.message));

@@ -29,7 +29,7 @@
   <link rel="apple-touch-icon" href="favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="css/styles.min.css?v=1796672124229">
+  <link rel="stylesheet" href="css/styles.min.css?v=1796672304264">
   <!-- Vercel Web Analytics (cookieless). va() queues events until the script loads. -->
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script defer src="/_vercel/insights/script.js"></script>
@@ -165,6 +165,9 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
 .tiles{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:34px 18px}
 .tile{position:relative;flex:0 0 176px;min-width:0}
 .tile[open]{z-index:6}
+/* An open card hangs below its row. Each group is its own layer (.reveal), so
+   without this the next group's heading is drawn over the card and its button. */
+.shape-group:has(.tile[open]){position:relative;z-index:7}
 .tile summary{display:flex;flex-direction:column;align-items:center;gap:12px;padding:4px 4px 10px;text-align:center;cursor:pointer;list-style:none}
 .tile summary::-webkit-details-marker{display:none}
 .tile summary img{width:156px;height:132px;object-fit:contain;filter:drop-shadow(0 8px 12px rgba(74,46,34,.14));transition:transform .3s ease}
@@ -740,6 +743,6 @@ if (marketHeader) {
   </footer>
 
   <button class="back-to-top" aria-label="Back to top">↑</button>
-  <script src="js/main.js?v=1796672124229"></script>
+  <script src="js/main.js?v=1796672304264"></script>
 </body>
 </html>

@@ -78,6 +78,9 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
 .tiles{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:34px 18px}
 .tile{position:relative;flex:0 0 176px;min-width:0}
 .tile[open]{z-index:6}
+/* An open card hangs below its row. Each group is its own layer (.reveal), so
+   without this the next group's heading is drawn over the card and its button. */
+.shape-group:has(.tile[open]){position:relative;z-index:7}
 .tile summary{display:flex;flex-direction:column;align-items:center;gap:12px;padding:4px 4px 10px;text-align:center;cursor:pointer;list-style:none}
 .tile summary::-webkit-details-marker{display:none}
 .tile summary img{width:156px;height:132px;object-fit:contain;filter:drop-shadow(0 8px 12px rgba(74,46,34,.14));transition:transform .3s ease}

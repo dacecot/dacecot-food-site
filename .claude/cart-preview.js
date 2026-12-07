@@ -12,7 +12,10 @@
    preview and its script (js/cart.js) is only loaded by it.
    ============================================================ */
 
-const CART_ICON = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.2l2.3 11.2a1 1 0 0 0 1 .8h9.3a1 1 0 0 0 1-.8L20.5 8H6.3"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>';
+const { CADENCES } = require('../lib/account/guest');
+
+const ACCOUNT_ICON = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.2" r="3.7"/><path d="M4.5 20c.9-3.6 3.9-5.6 7.5-5.6s6.6 2 7.5 5.6"/></svg>';
+const CART_ICON ='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.2l2.3 11.2a1 1 0 0 0 1 .8h9.3a1 1 0 0 0 1-.8L20.5 8H6.3"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>';
 
 const CSS = `
 .preview-bar{background:#374225;color:#f9f7ef;text-align:center;padding:9px 16px;font-size:.88rem;line-height:1.4;font-weight:500}
@@ -47,6 +50,22 @@ const CSS = `
 .cart__error:empty{display:none}
 .cart__added{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:210;max-width:calc(100vw - 32px);padding:11px 18px;border-radius:999px;background:var(--brown);color:var(--cream);font-size:.92rem;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .cart__added[hidden]{display:none}
+.acct-btn{margin-left:auto}
+.acct-btn+.cart-btn{margin-left:2px}
+.acct-btn__dot{position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:50%;background:var(--olive);border:2px solid var(--cream)}
+.acct-btn__dot[hidden]{display:none}
+@media (min-width:901px){.acct-btn{margin-left:18px}.acct-btn+.cart-btn{margin-left:2px}}
+.acct [hidden]{display:none}
+.acct p{color:var(--brown)}
+.acct__h{font-family:var(--serif);font-size:1.2rem;font-weight:600;color:var(--brown);margin:18px 0 6px}
+.acct__upcoming{list-style:none;margin:0 0 10px;padding:0}
+.acct__upcoming li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(74,46,34,.14);color:var(--brown)}
+.acct__upcoming .is-off span{opacity:.62}
+.acct__upcoming small{grid-column:1;font-size:.86rem;opacity:.85}
+.acct__upcoming button{grid-row:1 / span 2;grid-column:2;min-height:44px;padding:0 6px;border:0;background:none;color:var(--warm-brown);text-decoration:underline;text-underline-offset:3px;font:inherit;font-size:.9rem;cursor:pointer}
+.acct__upcoming button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.acct .btn--outline{width:100%;margin-top:6px;color:var(--brown);border-color:var(--brown)}
+.cart__sub-note{margin:-4px 0 14px}
 @media (max-width:520px){.cart .order-modal__panel{padding:22px 18px}.cart .form-row{grid-template-columns:1fr;gap:0}}
 `.trim();
 
@@ -84,6 +103,12 @@ function cartHtml(config) {
             </div>
             <p class="field__hint">Delivered by Uber courier in the Edmonton area. The fee for your address shows on the next step, before you pay.</p>
           </div>
+          <fieldset class="fulfil">
+            <legend>One time, or a subscription?</legend>
+            <label><input type="radio" name="cadence" value="once" checked> One time</label>
+            ${Object.keys(CADENCES).map((k) => '<label><input type="radio" name="cadence" value="' + k + '"> ' + CADENCES[k].label + '</label>').join('\n            ')}
+          </fieldset>
+          <p class="field__hint cart__sub-note" data-cart-sub-note hidden>Your order repeats on the same weekday and time, starting on the day you choose. You can skip an order, pause or cancel from your account.</p>
           <div class="form-row">
             <div class="field"><label for="ct-day" data-cart-day-label>Day of pickup</label><input type="date" id="ct-day" name="day" required></div>
             <div class="field">
@@ -113,6 +138,51 @@ function cartHtml(config) {
         </div>
       </div>
     </div>
+    <div class="order-modal cart acct" data-account hidden>
+      <div class="order-modal__backdrop" data-account-close></div>
+      <div class="order-modal__panel" role="dialog" aria-modal="true" aria-labelledby="acct-title">
+        <button type="button" class="order-modal__close" data-account-close aria-label="Close">&times;</button>
+        <span class="label" style="color:var(--terracotta);">Pasta &amp; Market</span>
+        <h3 id="acct-title" data-account-title tabindex="-1">Your account</h3>
+
+        <div data-acct-step="signin">
+          <p>Sign in or sign up with your email. We send you a link, so there is no password to remember.</p>
+          <form data-acct-form novalidate>
+            <div class="field"><label for="ac-email">Email</label><input type="email" id="ac-email" name="email" autocomplete="email" required></div>
+            <button type="submit" class="btn btn--terra" style="width:100%;" data-acct-send>Email me a sign-in link</button>
+            <p class="cart__error" data-acct-error role="alert"></p>
+          </form>
+        </div>
+
+        <div data-acct-step="sent" hidden>
+          <p class="cart__notice" data-acct-sent></p>
+          <button type="button" class="cart__link" data-acct-again>Use a different email</button>
+        </div>
+
+        <div data-acct-step="finish" hidden>
+          <p>You opened your sign-in link. Press the button to finish.</p>
+          <button type="button" class="btn btn--terra" style="width:100%;" data-acct-finish>Finish signing in</button>
+          <p class="cart__error" data-acct-finish-error role="alert"></p>
+        </div>
+
+        <div data-acct-step="home" hidden>
+          <p class="cart__when" data-acct-who></p>
+          <p class="cart__notice"><strong>Preview only.</strong> No card is saved, nothing is charged and no order is made.</p>
+          <p data-acct-none>You have no subscription yet. Add pasta to your cart, then choose how often at checkout.</p>
+          <div data-acct-sub hidden>
+            <h4 class="acct__h">Your subscription</h4>
+            <p class="cart__when" data-acct-summary></p>
+            <ul class="cart__lines" data-acct-lines></ul>
+            <h4 class="acct__h" data-acct-upcoming-h>Upcoming orders</h4>
+            <ul class="acct__upcoming" data-acct-upcoming></ul>
+            <p class="cart__error" data-acct-home-error role="alert"></p>
+            <button type="button" class="btn btn--outline" data-acct-pause>Pause subscription</button>
+            <button type="button" class="cart__link" data-acct-cancel>Cancel subscription</button>
+          </div>
+          <button type="button" class="cart__link" data-acct-signout>Sign out</button>
+        </div>
+      </div>
+    </div>
     <p class="cart__added" data-cart-added role="status" hidden></p>
     <script id="cart-config" type="application/json">${JSON.stringify(config).replace(/</g, '\\u003c')}</script>`;
 }
@@ -138,10 +208,12 @@ function toPreview(html, version) {
     .replace(/data-order-open data-product="([^"]+)"( data-pay="[^"]*")?>Order for pickup<\/button>/g,
       (m, name) => 'data-cart-add data-product="' + name + '">Add to cart</button>')
     .replace('<button class="nav-toggle"',
+      '<button type="button" class="cart-btn acct-btn" data-account-open aria-label="Your account">' + ACCOUNT_ICON +
+      '<span class="acct-btn__dot" data-account-dot hidden></span></button>\n      ' +
       '<button type="button" class="cart-btn" data-cart-open aria-label="Open your cart">' + CART_ICON +
       '<span class="cart-btn__count" data-cart-count hidden>0</span></button>\n      <button class="nav-toggle"')
     .replace('</head>', '  <style>' + CSS + '</style>\n</head>')
-    .replace('<body>', '<body>\n  <div class="preview-bar" role="note">Preview: delivery and the cart, as guests will see them. Only you can open this page, and orders placed here are not sent.</div>')
+    .replace('<body>', '<body>\n  <div class="preview-bar" role="note">Preview: delivery, the cart and guest accounts, as guests will see them. Only you can open this page, and orders placed here are not sent.</div>')
     .replace(/(<script src="js\/main\.js\?v=[^"]*"><\/script>)/, '$1\n  <script src="js/cart.js?v=' + version + '"></script>');
 
   if (out.indexOf('data-order-open') > -1) throw new Error('cart preview: a pasta still opens the one-pasta order form');

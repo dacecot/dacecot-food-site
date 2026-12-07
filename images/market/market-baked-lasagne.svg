@@ -1,24 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 424 450" width="424" height="450" role="img" aria-hidden="true">
-  <!-- Baked lasagne: one thick slice, drawn in the flat style of the other market shapes. -->
-  <path d="M212 92 388 166 388 312 212 398 36 312 36 166Z" fill="#a8532c" stroke="#a8532c" stroke-width="30" stroke-linejoin="round"/>
+  <!-- Baked lasagne: a slice with melted cheese over ruffled layers and a basil leaf,
+       in the flat terracotta-and-cream style of the other market shapes. -->
+  <g fill="#a8532c">
+    <!-- basil -->
+    <path d="M214 150C176 122 184 70 232 52 262 92 254 132 214 150Z"/>
+    <path d="M196 150C160 150 132 128 130 96 166 92 194 112 196 150Z"/>
+    <!-- layers -->
+    <rect x="48" y="196" width="328" height="206" rx="30"/>
+    <!-- melted cheese and its drips -->
+    <rect x="30" y="134" width="364" height="100" rx="50"/>
+    <rect x="80" y="196" width="40" height="86" rx="20"/>
+    <rect x="286" y="196" width="36" height="66" rx="18"/>
+  </g>
   <g fill="none" stroke="#f8e9d6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
-    <!-- top crust -->
-    <path d="M212 98 380 168 212 250 44 168Z"/>
-    <path d="M150 150q20-14 44-4"/>
-    <path d="M232 138q22-6 40 8"/>
-    <path d="M118 176q26 10 52 2"/>
-    <path d="M206 186q24 12 54 0"/>
-    <path d="M286 172q18 2 30-8"/>
-    <path d="M176 212q18 8 38 4"/>
-    <!-- front corner -->
-    <path d="M212 250V392"/>
-    <!-- layers, left face -->
-    <path d="M46 204c30 2 44 28 76 34s52 30 82 44"/>
-    <path d="M46 240c32 4 46 28 78 36s50 28 80 42"/>
-    <path d="M46 276c30 4 46 28 78 36s50 28 80 42"/>
-    <!-- layers, right face -->
-    <path d="M378 204c-30 2-44 28-76 34s-52 30-82 44"/>
-    <path d="M378 240c-32 4-46 28-78 36s-50 28-80 42"/>
-    <path d="M378 276c-30 4-46 28-78 36s-50 28-80 42"/>
+    <!-- basil veins -->
+    <path d="M216 142c0-28 6-52 16-74"/>
+    <path d="M190 142c-8-18-24-32-46-38"/>
+    <!-- cheese edge with drips -->
+    <path d="M44 196c4 16 18 26 38 28v38a18 18 0 0 0 36 0v-36c56 6 116 6 170 0v18a16 16 0 0 0 32 0v-20c30-2 52-10 60-28"/>
+    <!-- baked top -->
+    <path d="M84 176q20-16 44-6"/>
+    <path d="M150 160q16-8 30 0"/>
+    <path d="M250 182q24 8 46-4"/>
+    <path d="M306 160q18-6 34 6"/>
+    <!-- ruffled pasta layers -->
+    <path d="M64 312q19-14 37 0t37 0 37 0 37 0 37 0 37 0 37 0 37 0"/>
+    <path d="M64 358q19-14 37 0t37 0 37 0 37 0 37 0 37 0 37 0 37 0"/>
+    <!-- filling -->
+    <path d="M150 284h28M214 280h30M254 334h28M96 336h24M176 336h30M320 300v0M300 380h26M120 382h30M206 382h36"/>
   </g>
 </svg>

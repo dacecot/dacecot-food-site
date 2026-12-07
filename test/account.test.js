@@ -387,6 +387,24 @@ t('public pages: no account, no subscription, no sign-in', () => {
     });
 
     visitor++;
+    await ta('guest checkout: a one-time order needs no account, creates none, and sets no guest cookie', async () => {
+      mem.clear(); calls = []; ordersTouched = 0;
+      const body = Object.assign(order(), { action: 'cart_preview', email: 'guest@example.invalid' });
+      delete body.cadence;
+      const r = await call(body, [adminCookie]);          // no guest cookie at all
+      assert.strictEqual(r._s, 200, 'a one-time order was refused without an account: ' + JSON.stringify(r._j));
+      assert.strictEqual(r._j.success, true);
+      assert.deepStrictEqual(r._j.lines.map((l) => [l.item, l.quantity]), [['Tagliatelle', 2], ['Rigatoni', 1]]);
+      assert.strictEqual(mem.size, 0, 'a guest checkout created an account');
+      assert.ok(!r._h['set-cookie'], 'a guest checkout signed someone in');
+      const sub = await call(order(), [adminCookie]);
+      assert.strictEqual(sub._s, 401, 'a subscription was started without an account');
+      assert.ok(PREVIEW.includes('data-cart-guest-note>Checking out as a guest: no account needed for a one-time order.'), 'the checkout does not say an account is not needed');
+      const js = read('js/cart.js');
+      assert.ok(js.includes("var sub = cadence() !== 'once';") && js.includes('if (sub && !account.signed_in)'), 'the cart no longer asks for an account only when the order is a subscription');
+    });
+
+    visitor++;
     await ta('sign out: the cookie is cleared', async () => {
       const g = await signIn('anna@example.invalid');
       const r = await call({ action: 'account_signout' }, [adminCookie, g.cookie]);

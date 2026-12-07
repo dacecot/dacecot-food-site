@@ -733,6 +733,15 @@ test('Pasta & Market items: no grams or prices, icons without a card behind them
   assert.ok(pairAt > -1 && tortAt > pairAt, 'the tortellini row is not below the Gnocchi / Filled pasta pair');
   assert.ok(/<article class="tortellini" aria-labelledby="tortellini-h">[^]*?<h3 id="tortellini-h">Traditional Tortellini<\/h3>/.test(cat), 'the tortellini feature card is gone');
   assert.ok(/\.tortellini-row\{[^}]*justify-content:center/.test(shop), 'the tortellini card is not centred');
+  // Haruun, 2026-12-07: Baked Lasagne, with its icon, beside the tortellini card.
+  const row = cat.slice(tortAt);
+  const lasAt = row.indexOf('<h3 id="lasagne-h">Baked Lasagne</h3>');
+  assert.ok(lasAt > row.indexOf('<h3 id="tortellini-h">'), 'Baked Lasagne is not beside (after) the tortellini card in the same row');
+  const icon = /<article class="tortellini" aria-labelledby="lasagne-h"><img src="([^"]+)"/.exec(row);
+  assert.ok(icon, 'the Baked Lasagne card has no icon');
+  assert.ok(fs.existsSync(path.join(__dirname, '..', icon[1])), 'the Baked Lasagne icon file is missing: ' + icon[1]);
+  assert.ok(!/\$\s?\d/.test(row.slice(row.indexOf('aria-labelledby="lasagne-h"'), lasAt + 600)), 'a price was put on the Baked Lasagne card');
+  assert.ok(/\.tortellini-row\{[^}]*flex-wrap:wrap/.test(shop), 'the two feature cards cannot stack on a phone');
 });
 
 // Haruun, 2026-12-01: "make it so they can purchase pasta once again from the

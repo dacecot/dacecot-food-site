@@ -102,7 +102,7 @@ module.exports = async (req, res) => {
       const followup = require('../../lib/orders/followup');
       const R2 = require('../../lib/orders/reservations');
       const today = R2.todayISO();
-      const withFollowup = orders.map((o) => Object.assign({}, o, { followup: followup.describe(o, today) }));
+      const withFollowup = orders.map((o) => Object.assign({}, o, { followup: followup.describe(o, today), uber_ok: require('../../lib/delivery/delivery').canArrange(o).ok }));
       return res.status(200).json({
         ok: true, store: store.backend(), count: orders.length, orders: withFollowup,
         today: today,
@@ -268,6 +268,35 @@ module.exports = async (req, res) => {
         } catch (e) { return res.status(e.status || 400).json({ error: e.message }); }
         updated = await store.update(id, { details });
 
+      } else if (action === 'uber_quote' || action === 'arrange_delivery') {
+        /* An Uber Erika orders for a customer, on an order that was not placed
+           as a delivery (lib/delivery/delivery.js). uber_quote shows Uber's
+           live price for the address she typed: free, books nothing, changes
+           nothing. arrange_delivery books ONE courier and adds Uber's fee to
+           the order. */
+        const delivery = require('../../lib/delivery/delivery');
+        const uber = require('../../lib/delivery/uber');
+        const content = require('../../lib/cms/content');
+        if (action === 'uber_quote') {
+          const q = await delivery.staffQuote(existing, body);
+          if (!q.ok) return res.status(q.status).json({ error: q.error });
+          return res.status(200).json({ ok: true, quote: { fee_cents: q.fee_cents, fee: q.fee, minutes: q.minutes, address: q.address }, test: uber.sandbox() });
+        }
+        const a = delivery.staffAddress(existing, body);
+        if (!a.ok) return res.status(a.status).json({ error: a.error });
+        const before = existing.details.uber || null;
+        const attempts = (Number(existing.details.uber_attempts) || 0) + (before && before.delivery_id ? 1 : 0);
+        let info;
+        try { info = await uber.dispatchOrder(delivery.forCourier(existing, a.address, attempts), delivery.shop(content)); }
+        catch (e) {
+          console.error('arrange delivery failed', e && e.message);
+          return res.status(502).json({ error: 'Uber did not book the courier: ' + String(e && e.message || e).replace(/^Uber Direct \S+ \S+: /, '') + '. Nothing was sent and the order is unchanged.' });
+        }
+        updated = await store.update(id, delivery.arranged(existing, a.address, info, attempts));
+        const m = existing.email ? await mailer.sendOutForDelivery(updated) : null;
+        emailed = 'Courier booked' + (uber.sandbox() ? ' (TEST mode, no real car)' : '') +
+          (info.fee_cents != null ? ' · ' + delivery.money(info.fee_cents) + ' delivery added to the order' : '') +
+          (m && m.ok ? ' · guest emailed the tracking link' : existing.email ? ' · the guest email failed' : '');
       } else if (action === 'send_courier' || action === 'refresh_delivery' || action === 'cancel_courier') {
         /* Pasta delivery (lib/delivery). send_courier books ONE Uber courier
            for a PAID delivery order, now; nothing else in the site ever books
@@ -304,7 +333,7 @@ module.exports = async (req, res) => {
             return res.status(502).json({ error: action === 'cancel_courier' ? 'Uber did not cancel the courier. Check the Uber Direct dashboard.' : 'Could not read the status from Uber just now.' });
           }
           const next = delivery.applyUpdate(existing, info);
-          updated = await store.update(id, { details: next.details });
+          updated = await store.update(id, action === 'cancel_courier' ? delivery.unarranged(existing, next.details) : { details: next.details });
           emailed = action === 'cancel_courier' ? 'Courier cancelled' : 'Status: ' + uber.statusLabel(info.status);
         }
       } else if (action === 'send_reminder') {
@@ -314,7 +343,7 @@ module.exports = async (req, res) => {
         updated = await store.markReminded(id);
         emailed = 'payment reminder sent';
       } else {
-        return res.status(400).json({ error: "Unknown action. Use 'mark_paid', 'mark_fulfilled', 'send_courier', 'refresh_delivery', 'cancel_courier', 'cancel', 'reschedule', 'send_reminder', 'push_class', 'mark_responded', 'reopen', 'set_reminder' or 'clear_reminder'." });
+        return res.status(400).json({ error: "Unknown action. Use 'mark_paid', 'mark_fulfilled', 'uber_quote', 'arrange_delivery', 'send_courier', 'refresh_delivery', 'cancel_courier', 'cancel', 'reschedule', 'send_reminder', 'push_class', 'mark_responded', 'reopen', 'set_reminder' or 'clear_reminder'." });
       }
       return res.status(200).json({ ok: true, order: updated, emailed });
     } catch (e) {

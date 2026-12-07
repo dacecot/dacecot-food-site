@@ -108,6 +108,7 @@ function cartHtml(config) {
             <label><input type="radio" name="cadence" value="once" checked> One time</label>
             ${Object.keys(CADENCES).map((k) => '<label><input type="radio" name="cadence" value="' + k + '"> ' + CADENCES[k].label + '</label>').join('\n            ')}
           </fieldset>
+          <p class="field__hint cart__sub-note" data-cart-guest-note>Checking out as a guest: no account needed for a one-time order.</p>
           <p class="field__hint cart__sub-note" data-cart-sub-note hidden>Your order repeats on the same weekday and time, starting on the day you choose. You can skip an order, pause or cancel from your account.</p>
           <div class="form-row">
             <div class="field"><label for="ct-day" data-cart-day-label>Day of pickup</label><input type="date" id="ct-day" name="day" required></div>

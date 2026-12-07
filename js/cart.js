@@ -154,7 +154,13 @@
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
   document.querySelectorAll('[data-cart-add]').forEach(function (b) {
-    b.addEventListener('click', function () { add(b.getAttribute('data-product') || 'Pasta'); });
+    b.addEventListener('click', function () {
+      add(b.getAttribute('data-product') || 'Pasta');
+      // The pasta's card has done its job: close it, so it does not sit open
+      // over the page after the pasta is in the cart (Haruun, 2026-12-07).
+      var tile = b.closest('details');
+      if (tile) { tile.open = false; var s = tile.querySelector('summary'); if (s) s.focus(); }
+    });
   });
   checkoutBtn.addEventListener('click', function () { if (cart.length) { errEl.textContent = ''; show('checkout'); } });
 
@@ -279,6 +285,14 @@
   function applyCadence() {
     var sub = cadence() !== 'once';
     if (subNote) subNote.hidden = !sub;
+    // A one-time order never needs an account; only a subscription does.
+    var guestNote = $('[data-cart-guest-note]');
+    if (guestNote) {
+      guestNote.hidden = sub;
+      guestNote.textContent = account.signed_in
+        ? 'Signed in as ' + account.email + '. A one-time order does not need your account.'
+        : 'Checking out as a guest: no account needed for a one-time order.';
+    }
     reviewBtn.textContent = sub ? 'Start my subscription' : 'Review my order';
     $('[data-cart-day-label]').textContent = (sub ? 'First day of ' : 'Day of ') + word();
   }
@@ -368,6 +382,7 @@
   function setAccount(r) {
     account = r && r.signed_in ? r : { signed_in: false };
     renderAccount();
+    applyCadence();
     if (acct && !acct.hidden && !signinToken) acctShow(account.signed_in ? 'home' : 'signin');
   }
   if (acct) {

@@ -29,7 +29,7 @@
   <link rel="apple-touch-icon" href="favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="css/styles.min.css?v=1796602429169">
+  <link rel="stylesheet" href="css/styles.min.css?v=1796672124229">
   <!-- Vercel Web Analytics (cookieless). va() queues events until the script loads. -->
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script defer src="/_vercel/insights/script.js"></script>
@@ -265,6 +265,72 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
 .closing .btn{margin-top:22px}
 
 
+/* Compact layout (Haruun, 2026-12-07): the same content in less scrolling.
+   Tighter section and card spacing, the photo cropped to the height of the
+   text beside it, smaller shape drawings. Nothing is removed or hidden. */
+.mercato .section{padding:clamp(36px,4.6vw,56px) 0}
+.mercato .hero--page{min-height:0;padding:76px 24px 54px}
+.mercato .hero h1{margin-bottom:12px}
+.mercato .market-hours{margin:12px auto 20px;padding-top:12px}
+.availability .two-col{gap:clamp(22px,4vw,46px);align-items:stretch}
+.availability h2{margin-bottom:10px}
+.availability-card{padding:20px 22px;margin-top:18px}
+.availability-card h3{margin-bottom:10px}
+.mercato .chips{margin:8px 0 14px}
+.weeks{margin:8px 0 12px}
+.weeks article{padding:11px 12px}
+.market-photo{position:relative;min-height:240px}
+.market-photo img{position:absolute;inset:0;height:100%;object-fit:cover}
+.featured{margin-top:24px}
+.featured>img{padding:14px}
+.featured>div{padding:16px 26px}
+.featured h3{font-size:clamp(1.5rem,2.4vw,1.9rem);margin-bottom:6px}
+.featured p{margin:8px 0 4px}
+.duos{gap:18px;margin-top:0}
+.duos article{padding:20px 24px}
+.duos h3{margin:10px 0 6px}
+.mercato .note{margin-top:16px}
+.shape-group+.shape-group,.shape-pair{margin-top:38px}
+.shape-group h2{margin-bottom:14px}
+.tiles{gap:20px 14px}
+.tile summary{gap:8px;padding:2px 4px 6px}
+.tile summary img{width:138px;height:108px}
+.tortellini-row{margin-top:38px;padding-top:84px}
+.tortellini{padding:0 34px 26px}
+.tortellini>img{width:156px;margin:-78px auto 2px}
+.tortellini h3{margin-bottom:8px}
+.tortellini p{margin-top:8px}
+.tortellini .broth{margin-top:8px}
+.tortellini .btn{margin-top:10px}
+.special-list{gap:18px;margin-top:24px}
+.special-list ul{padding:4px 22px}
+.special-list li{padding:9px 0}
+.special-list li p{margin-top:3px}
+.wholesale-band .container{padding-top:18px;padding-bottom:18px}
+.pair{gap:20px}
+.pair img{height:clamp(130px,13vw,170px)}
+.pair article>div{padding:20px 24px}
+.pair .label{margin:4px 0 8px}
+.pair ul{margin:4px 0 10px}
+.pair li,.bottega li{padding:6px 0}
+.bottega article{padding:18px 24px}
+.holiday-copy{margin-bottom:20px}
+.holiday .deadline{margin:10px 0 8px}
+.holiday-tabs{margin-bottom:16px}
+.holiday-tabs button{padding:9px 20px}
+.hsheet{padding:clamp(18px,2.6vw,30px) clamp(18px,3vw,36px) 20px}
+.hsheet__kind{margin-top:10px}
+.hsheet__how{margin-bottom:8px;padding-bottom:10px}
+.hsheet h4{margin:10px 0 2px}
+.hsheet__item{padding:4px 0}
+.hsheet__group{padding-top:14px}
+.hsheet__foot{margin-top:14px;padding-top:10px}
+.closing{gap:20px}
+.closing article{padding:clamp(20px,3vw,30px)}
+.closing h2{margin-bottom:8px}
+.closing p+p{margin-top:8px}
+.closing .btn{margin-top:14px}
+
 .mercato :focus-visible{outline:3px solid var(--terracotta);outline-offset:2px}
 
 @media(max-width:900px){
@@ -275,19 +341,26 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
 .market-strip span{display:block;margin:0 0 2px}
 .market-nav .container{justify-content:flex-start;gap:4px 24px}
 .weeks,.duos,.special-list,.pair,.closing,.availability .two-col{grid-template-columns:1fr}
-.availability-card{padding:20px}
+.availability-card{padding:16px}
 .featured{grid-template-columns:110px 1fr}
 .featured>img{padding:12px}
-.featured>div{padding:18px}
-.tiles{gap:26px 12px}
+.featured>div{padding:14px 16px}
+.tiles{gap:16px 12px}
+.tile summary img{width:120px;height:92px}
+.market-photo{min-height:210px}
+.mercato .hero--page{padding:64px 20px 44px}
 .shape-pair{grid-template-columns:1fr;row-gap:0}
-.shape-pair #filled{margin-top:64px}
+.shape-pair #filled{margin-top:38px}
 .tile{flex-basis:calc(50% - 6px)}
 .tile .detail{position:static;transform:none;width:auto;margin-top:4px}
-.tortellini{padding:0 20px 28px}
-.tortellini>img{width:150px;margin-top:-76px}
-.tortellini-row{padding-top:86px}
-.special-list ul{padding:6px 18px}
+.tortellini{padding:0 20px 22px}
+.tortellini>img{width:128px;margin-top:-64px}
+.tortellini-row{padding-top:70px}
+.special-list ul{padding:4px 16px}
+.special-list ul:first-child{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
+.special-list ul:first-child li:nth-last-child(2){border-bottom:0}
+.duos.bottega{grid-template-columns:1fr 1fr;gap:12px}
+.bottega article{padding:14px 16px}
 .hsheet__brand{font-size:.7rem}
 .hsheet__item{grid-template-columns:1fr}
 .hsheet__price{text-align:left;padding-top:0;white-space:normal}
@@ -392,7 +465,7 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
 
 <section class="section section--linen" aria-labelledby="dough-h">
   <div class="container">
-    <div class="text-center narrow reveal" style="margin-bottom:40px;">
+    <div class="text-center narrow reveal" style="margin-bottom:22px;">
       <span class="label" style="color:var(--terracotta);">Pasta fresca</span>
       <h2 id="dough-h">Our two doughs</h2>
     </div>
@@ -447,8 +520,8 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
     <div class="text-center narrow reveal">
       <span class="label" style="color:var(--terracotta);">Hand-cut · Hand-folded</span>
       <h2 id="specialty-h">Specialty pasta · Pre-order</h2>
-      <p style="margin-top:16px;">All specialty pasta is hand-cut, and filled shapes are hand-folded. Please allow at least 48 hours. This is a minimum, not a guarantee: we confirm availability and your pickup date after we receive your request. We then send a Square payment link for a 50% deposit. Your order is confirmed once the deposit is received, and the balance is due at pickup.</p>
-      <div class="btn-wrap" style="margin-top:28px;"><a class="btn btn--terra" href="mailto:inquiries@dacecotfood.com">Ask about a pre-order</a></div>
+      <p style="margin-top:10px;">All specialty pasta is hand-cut, and filled shapes are hand-folded. Please allow at least 48 hours. This is a minimum, not a guarantee: we confirm availability and your pickup date after we receive your request. We then send a Square payment link for a 50% deposit. Your order is confirmed once the deposit is received, and the balance is due at pickup.</p>
+      <div class="btn-wrap" style="margin-top:16px;"><a class="btn btn--terra" href="mailto:inquiries@dacecotfood.com">Ask about a pre-order</a></div>
     </div>
     <div class="special-list reveal"><ul class="m-card"><li><strong>Pappardelle</strong> <span class="pill egg">Egg Dough</span></li><li><strong>Tagliatelle Paglia e Fieno</strong> <span class="pill egg">Egg Dough</span><p>Egg tagliatelle and spinach tagliatelle.</p></li><li><strong>Squid Ink Spaghetti</strong> <span class="pill egg">Egg Dough</span></li><li><strong>Garganelli</strong> <span class="pill egg">Egg Dough</span></li><li><strong>Orecchiette</strong> <span class="pill vegan">Vegan</span></li><li><strong>Trofie</strong> <span class="pill vegan">Vegan</span></li><li><strong>Busiate</strong> <span class="pill vegan">Vegan</span></li><li><strong>Strozzapreti</strong> <span class="pill vegan">Vegan</span></li></ul><ul class="m-card"><li><strong>Agnolotti del Plin</strong> <span class="pill egg">Egg Dough</span><p>Filling changes. Ask when you order.</p></li><li><strong>Casoncelli</strong> <span class="pill egg">Egg Dough</span><p>Filling changes. Ask when you order.</p></li><li><strong>Balanzoni</strong> <span class="pill egg">Egg Dough</span><p>Filling changes. Ask when you order.</p></li><li><strong>Squid Ink Raviolo</strong> <span class="pill egg">Egg Dough</span><p>Filling: baccalà (salt cod), lemon, salt, olive oil. Contains wheat, egg, fish.</p></li><li><strong>Culurgiones</strong> <span class="pill egg">Egg Dough</span><p>Traditional Sardinian pasta. Filling: potato, pecorino and mint. Contains wheat, egg, milk.</p></li></ul></div>
   </div>
@@ -465,10 +538,10 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
 
 <section class="section section--linen" aria-labelledby="bottega-h">
   <div class="container">
-    <div class="text-center narrow reveal" style="margin-bottom:40px;">
+    <div class="text-center narrow reveal" style="margin-bottom:22px;">
       <span class="label" style="color:var(--terracotta);">Pantry</span>
       <h2 id="bottega-h">The Bottega</h2>
-      <p style="margin-top:16px;">Italian pantry favourites that remind us of home, and the ingredients we use to bring our pasta dishes together.</p>
+      <p style="margin-top:10px;">Italian pantry favourites that remind us of home, and the ingredients we use to bring our pasta dishes together.</p>
     </div>
     <div class="duos bottega reveal"><article class="m-card"><h3>On the shelf</h3><ul><li>Taralli</li><li>Italian jams</li><li>Olive oil</li></ul></article><article class="m-card"><h3>In the fridge</h3><ul><li>Cheese</li><li>Mozzarella</li><li>Ricotta</li></ul></article></div>
   </div>
@@ -478,9 +551,9 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
   <div class="container text-center narrow reveal">
     <span class="label">Da Cecot Family Kitchen</span>
     <h2 id="visit-market-h">Visit the market</h2>
-    <p style="margin-top:16px;">Da Cecot Family Kitchen, 8137 104 St NW, Edmonton.</p>
+    <p style="margin-top:10px;">Da Cecot Family Kitchen, 8137 104 St NW, Edmonton.</p>
     <p>December 28–30: Pasta Market, takeaway, and pre-order meal pickup.</p>
-    <div class="btn-group" style="margin-top:30px;"><a class="btn btn--terra" href="tel:+18258884218">Call (825) 888-4218</a><a class="btn btn--outline" href="mailto:inquiries@dacecotfood.com">Email Da Cecot</a></div>
+    <div class="btn-group" style="margin-top:18px;"><a class="btn btn--terra" href="tel:+18258884218">Call (825) 888-4218</a><a class="btn btn--outline" href="mailto:inquiries@dacecotfood.com">Email Da Cecot</a></div>
   </div>
 </section>
 
@@ -667,6 +740,6 @@ if (marketHeader) {
   </footer>
 
   <button class="back-to-top" aria-label="Back to top">↑</button>
-  <script src="js/main.js?v=1796602429169"></script>
+  <script src="js/main.js?v=1796672124229"></script>
 </body>
 </html>

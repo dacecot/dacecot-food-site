@@ -133,6 +133,8 @@ textarea { min-height: 96px; resize: vertical; }
 .order-contact { margin: 6px 0 0; font-size: 0.85rem; }
 .order-actions { display: flex; gap: 8px; margin-top: 10px; }
 .order-actions:empty { display: none; }
+.order-uber { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.order-uber a { font-weight: 600; }
 .chip { display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 20px; background: var(--line); color: var(--muted); }
 .chip--type { background: rgba(173, 82, 23, 0.14); color: var(--terracotta); }
 .chip--ok { background: rgba(48, 99, 30, 0.15); color: var(--ok); }

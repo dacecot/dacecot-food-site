@@ -1068,6 +1068,38 @@ test('delivery reads coming soon and nothing offers it', () => {
     const text = read(p).replace(/<!--[\s\S]*?-->/g, '');
     assert.ok(!/Delivery available|Request delivery|orders of \$30 or more/i.test(text), p + ' still offers delivery');
   });
+  // The Uber delivery form exists only while the site manager's switch is on.
+  assert.ok(!/name="fulfillment"|name="delivery_address"|data-delivery-check/.test(shop), 'the order form offers delivery while the switch is off');
+});
+
+/* Delivery by Uber Direct (Haruun, 2026-12-06). One switch. This builds the
+   site with it ON (content.bool patched in a preload, content.json untouched)
+   and reads the page a guest would get, then rebuilds it OFF. */
+test('with the Delivery switch on, the order form offers Pickup or Delivery and the card stops saying coming soon', () => {
+  const os = require('os');
+  const pre = path.join(os.tmpdir(), 'dacecot-delivery-on-' + process.pid + '.js');
+  fs.writeFileSync(pre, 'const c=require(' + JSON.stringify(path.join(ROOT, 'lib', 'cms', 'content.js')) + ');const b=c.bool;c.bool=(k)=>k==="deliveryEnabled"?true:b(k);');
+  try {
+    execFileSync(process.execPath, ['-r', pre, path.join('.claude', 'build.js')], { cwd: ROOT, stdio: 'pipe' });
+    const shop = read('pasta-shop.html');
+    const form = /<form data-formsubmit aria-label="Pasta order">([\s\S]*?)<\/form>/.exec(shop);
+    assert.ok(form, 'the pasta order form is gone');
+    assert.ok(/<input type="radio" name="fulfillment" value="pickup" checked>/.test(form[1]), 'pickup is not the default choice');
+    assert.ok(/<input type="radio" name="fulfillment" value="delivery">/.test(form[1]), 'no Delivery choice');
+    ['delivery_address', 'delivery_unit', 'delivery_postal'].forEach((n) => assert.ok(form[1].includes('name="' + n + '"'), n + ' field missing'));
+    assert.ok(/data-delivery-fields hidden/.test(form[1]), 'the address fields show before Delivery is chosen');
+    assert.ok(/data-delivery-check/.test(form[1]) && /data-delivery-quote/.test(form[1]), 'no way to check the delivery fee');
+    assert.ok(!/[$]\s?\d/.test(form[1]), 'a dollar amount is printed in the form: the fee is Uber\'s, per address');
+    const card = /<article class="m-card reveal" id="delivery">([\s\S]*?)<\/article>/.exec(shop);
+    assert.ok(card && !/coming soon/i.test(card[1]) && /Thursday to Sunday/.test(card[1]), 'the Delivery card still reads coming soon: ' + (card && card[1]));
+    // The page script must carry what the form needs.
+    const js = read('js/main.js');
+    assert.ok(js.includes("action: 'delivery_quote'") && js.includes("omDay.name = del ? 'delivery_day' : 'pickup_day'"), 'main.js lost the delivery handling');
+  } finally {
+    fs.unlinkSync(pre);
+    execFileSync(process.execPath, [path.join('.claude', 'build.js')], { cwd: ROOT, stdio: 'pipe' });
+  }
+  assert.ok(!/name="fulfillment"/.test(read('pasta-shop.html')), 'the rebuild left delivery on the page');
 });
 
 /* Seasonal Events (Le Feste, events.html; Haruun, 2026-12-01). Natale da Cecot

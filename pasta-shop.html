@@ -29,7 +29,7 @@
   <link rel="apple-touch-icon" href="favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="css/styles.min.css?v=1796181464181">
+  <link rel="stylesheet" href="css/styles.min.css?v=1796602429169">
   <!-- Vercel Web Analytics (cookieless). va() queues events until the script loads. -->
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script defer src="/_vercel/insights/script.js"></script>
@@ -544,7 +544,7 @@ if (marketHeader) {
       <div class="order-modal__backdrop" data-order-close></div>
       <div class="order-modal__panel" role="dialog" aria-modal="true" aria-labelledby="order-modal-title">
         <button type="button" class="order-modal__close" data-order-close aria-label="Close">&times;</button>
-        <span class="label" style="color:var(--terracotta);">Order for pickup</span>
+        <span class="label" style="color:var(--terracotta);" data-order-kicker>Order for pickup</span>
         <h3 id="order-modal-title" data-order-title>Your order</h3>
         <p class="order-modal__price" data-order-price></p>
         <form data-formsubmit aria-label="Pasta order">
@@ -552,10 +552,10 @@ if (marketHeader) {
           <input type="hidden" name="item" data-order-product>
           <div class="form-row">
             <div class="field"><label for="om-qty">Quantity</label><input type="number" id="om-qty" name="quantity" min="1" value="1" required></div>
-            <div class="field"><label for="om-pickup">Day of pickup</label><input type="date" id="om-pickup" name="pickup_day" required></div>
+            <div class="field"><label for="om-pickup" data-day-label>Day of pickup</label><input type="date" id="om-pickup" name="pickup_day" required></div>
           </div>
           <div class="field">
-            <label for="om-time">Pickup time</label>
+            <label for="om-time" data-time-label>Pickup time</label>
             <select id="om-time" name="pickup_time" required disabled><option value="">Choose a pickup day first…</option></select>
             <p class="field__hint" data-pickup-note>Pickup times follow the market hours.</p>
           </div>
@@ -569,7 +569,7 @@ if (marketHeader) {
           <div class="field"><label for="om-email">Email</label><input type="email" id="om-email" name="email" autocomplete="email" required></div>
           <button type="submit" class="btn btn--terra" style="width:100%;" data-order-submit>Send My Order</button>
           <p class="cal__pay-note" data-order-note style="display:none;">After you send this, our secure Square checkout opens so you can pay.</p>
-          <div class="form-success" style="background:rgba(48,99,30,0.12); color:var(--brown); border-color:var(--deep-green);">Grazie! We've got your order. We'll confirm your pickup by phone or email shortly.</div>
+          <div class="form-success" style="background:rgba(48,99,30,0.12); color:var(--brown); border-color:var(--deep-green);" data-order-success>Grazie! We've got your order. We'll confirm your pickup by phone or email shortly.</div>
           <div class="form-error" style="color:var(--brown);">Something went wrong — please call us at (825) 888-4218 or email inquiries@dacecotfood.com.</div>
         </form>
       </div>
@@ -667,6 +667,6 @@ if (marketHeader) {
   </footer>
 
   <button class="back-to-top" aria-label="Back to top">↑</button>
-  <script src="js/main.js?v=1796181464181"></script>
+  <script src="js/main.js?v=1796602429169"></script>
 </body>
 </html>

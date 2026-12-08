@@ -257,6 +257,9 @@ function marketContent(o) {
   ['{{MARKET_HOURS}}', '{{HOLIDAY_MENUS}}'].forEach((slot) => {
     if (html.indexOf(slot) < 0) throw new Error('.claude/market-content.html lost its ' + slot + ' slot');
   });
+  Object.keys(PRICE_LIST.PRICES).forEach((name) => {
+    if (html.indexOf('data-order-open data-product="' + name + '">') < 0) throw new Error('price-list.js prices "' + name + '", but no pasta has that Order button');
+  });
   Object.keys(MARKET_PAY).forEach((name) => {
     const btn = 'data-order-open data-product="' + name + '">';
     if (html.indexOf(btn) < 0) throw new Error('MARKET_PAY names "' + name + '", but no pasta has that Order button');
@@ -265,7 +268,20 @@ function marketContent(o) {
   const card = /<article class="m-card reveal" id="delivery">[\s\S]*?<\/article>/;
   if (!card.test(html)) throw new Error('.claude/market-content.html lost its Delivery card');
   return (deliveryOn ? html.replace(card, () => DELIVERY_CARD_ON) : html).split('{{MARKET_HOURS}}').join(marketHoursHtml()).split('{{HOLIDAY_MENUS}}').join(holidayMenusHtml())
-    .replace(/data-order-open data-product="([^"]+)">/g, (m, name) => MARKET_PAY[name] ? 'data-order-open data-product="' + name + '" data-pay="' + MARKET_PAY[name] + '">' : m);
+    .replace(/data-order-open data-product="([^"]+)">/g, (m, name) => MARKET_PAY[name] ? 'data-order-open data-product="' + name + '" data-pay="' + MARKET_PAY[name] + '">' : m)
+    .replace(/<button type="button" class="btn btn--terra btn--sm" data-order-open data-product="([^"]+)"/g, (m, name) => tilePricesHtml(name) + m);
+}
+
+/* Each priced pasta's sizes and prices on its tile, from
+   lib/delivery/price-list.js (Erika, 2026-12-07; Haruun: on the public page
+   and in the preview cart). Never typed into the HTML. A pasta with no price
+   yet shows none. The intro offer line sits under the short shapes. */
+function tilePricesHtml(name) {
+  const opts = PRICE_LIST.options(name);
+  if (!opts.length) return '';
+  const rows = opts.filter((o) => !o.trial).map((o) => '<li><span>' + o.size + '</span><strong>' + PRICE_LIST.money(o.cents) + '</strong></li>').join('');
+  const offer = opts.some((o) => o.trial) ? '<p class="tile-offer"><strong>Intro offer:</strong> ' + PRICE_LIST.TRIAL_NOTE + '</p>' : '';
+  return '<ul class="tile-prices" aria-label="' + name + ' sizes and prices">' + rows + '</ul>' + offer;
 }
 
 /* Buying market pasta online again (Haruun, 2026-12-01: "make it so they can
@@ -277,8 +293,11 @@ function marketContent(o) {
    sending a Square link per pasta. Put each one in MARKET_PAY under the
    shape's name exactly as the tile shows it; that shape's form then opens its
    checkout after the order is sent. A shape with no link sends the order
-   without payment and Erika confirms the total. No price is printed on the
-   page: Square holds it. */
+   without payment and Erika confirms the total.
+   Sizes and prices (Erika, 2026-12-07): lib/delivery/price-list.js. The tile
+   lists them, the form asks for a size and shows its price, and the server
+   (api/send.js) works the order total out from the list, never from what the
+   browser sent. */
 const MARKET_PAY = {
   // 'Tagliatelle': 'https://square.link/u/…',
 };
@@ -307,14 +326,15 @@ const DELIVERY_FORM = DELIVERY_ON ? `
             <p class="field__hint" data-delivery-quote aria-live="polite">Delivered by Uber courier in the Edmonton area. The fee depends on your address.</p>
           </div>` : '';
 /* What the preview cart reads (js/cart.js): the same pickup hours and
-   closures as the order form, and each pasta's price in cents. No price is
-   printed for a pasta that has none (lib/delivery/price-list.js). */
+   closures as the order form, and each pasta's sizes with their prices in
+   cents (lib/delivery/price-list.js). No price is printed for a pasta that
+   has none. */
 const CART_PREVIEW = require('./cart-preview');
 const PRICE_LIST = require('../lib/delivery/price-list');
 function cartConfig() {
   const pastaHours = {};
   Object.keys(PICKUP_HOURS).forEach((d) => { pastaHours[d] = PASTA_PICKUP_DAYS.includes(Number(d)) ? PICKUP_HOURS[d] : []; });
-  return { hours: pastaHours, firstSundayClosed: FIRST_SUNDAY_CLOSED, closed: CLOSED_DATES, prices: PRICE_LIST.PRICES, maxQty: 20 };
+  return { hours: pastaHours, firstSundayClosed: FIRST_SUNDAY_CLOSED, closed: CLOSED_DATES, prices: PRICE_LIST.table(), trialLimit: PRICE_LIST.TRIAL_LIMIT, maxQty: 20 };
 }
 function orderFormHtml() {
   // Fresh pasta is sold Thursday to Sunday (the page says so; Mon and Tue are
@@ -334,6 +354,12 @@ function orderFormHtml() {
         <form data-formsubmit aria-label="Pasta order">
           <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
           <input type="hidden" name="item" data-order-product>${DELIVERY_FORM}
+          <div class="field" data-order-size-field hidden>
+            <label for="om-size">Size</label>
+            <select id="om-size" name="size" data-order-size></select>
+            <p class="field__hint" data-order-offer hidden>Intro offer: ${PRICE_LIST.TRIAL_NOTE}</p>
+          </div>
+          <script id="pasta-prices" type="application/json">${JSON.stringify(PRICE_LIST.table())}</script>
           <div class="form-row">
             <div class="field"><label for="om-qty">Quantity</label><input type="number" id="om-qty" name="quantity" min="1" value="1" required></div>
             <div class="field"><label for="om-pickup" data-day-label>Day of pickup</label><input type="date" id="om-pickup" name="pickup_day" required></div>

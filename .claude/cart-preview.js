@@ -13,6 +13,16 @@
    ============================================================ */
 
 const { CADENCES } = require('../lib/account/guest');
+const PRICE_LIST = require('../lib/delivery/price-list');
+
+/* The size picker on a priced pasta's tile (lib/delivery/price-list.js).
+   js/cart.js reads it when Add to cart is pressed. */
+function sizePicker(name) {
+  const opts = PRICE_LIST.options(name);
+  if (!opts.length) return '';
+  return '<label class="tile-size"><span>Size</span><select data-cart-size aria-label="' + name + ' size">' +
+    opts.map((o) => '<option value="' + o.size + '">' + o.size + ' · ' + PRICE_LIST.money(o.cents) + '</option>').join('') + '</select></label>';
+}
 
 const ACCOUNT_ICON = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.2" r="3.7"/><path d="M4.5 20c.9-3.6 3.9-5.6 7.5-5.6s6.6 2 7.5 5.6"/></svg>';
 const CART_ICON ='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.2l2.3 11.2a1 1 0 0 0 1 .8h9.3a1 1 0 0 0 1-.8L20.5 8H6.3"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>';
@@ -71,7 +81,7 @@ const CSS = `
 
 /* The cart dialog. `config` is what js/cart.js reads: the pickup hours and
    closures the order form already uses, and each pasta's price in cents
-   (lib/delivery/price-list.js; empty until Erika sends her prices). */
+   (lib/delivery/price-list.js: each pasta's sizes and prices, Erika 2026-12-07). */
 function cartHtml(config) {
   return `
     <div class="order-modal cart" data-cart hidden>
@@ -208,6 +218,7 @@ function toPreview(html, version) {
     // Every pasta's button adds to the cart instead of opening the one-pasta form.
     .replace(/data-order-open data-product="([^"]+)"( data-pay="[^"]*")?>Order for pickup<\/button>/g,
       (m, name) => 'data-cart-add data-product="' + name + '">Add to cart</button>')
+    .replace(/<button type="button" class="btn btn--terra btn--sm" data-cart-add data-product="([^"]+)"/g, (m, name) => sizePicker(name) + m)
     .replace('<button class="nav-toggle"',
       '<button type="button" class="cart-btn acct-btn" data-account-open aria-label="Your account">' + ACCOUNT_ICON +
       '<span class="acct-btn__dot" data-account-dot hidden></span></button>\n      ' +

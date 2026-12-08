@@ -56,16 +56,27 @@ function fmtTime(m) {
 
 /* ---------- the cart's rules ---------- */
 t('cart: the same pasta twice is one line; empty, zero, too many are refused with a sentence', () => {
-  const ok = cart.parseItems([{ item: ' Tagliatelle ', quantity: 2 }, { item: 'Rigatoni', quantity: '1' }, { item: 'Tagliatelle', quantity: 1 }]);
-  assert.deepStrictEqual(ok, { ok: true, lines: [{ item: 'Tagliatelle', quantity: 3 }, { item: 'Rigatoni', quantity: 1 }] });
-  assert.deepStrictEqual(cart.parseItems(JSON.stringify([{ item: 'Gigli', quantity: 4 }])).lines, [{ item: 'Gigli', quantity: 4 }], 'a JSON string of the cart was not read');
+  const ok = cart.parseItems([{ item: ' Tagliatelle ', size: '450 g', quantity: 2 }, { item: 'Rigatoni', size: '1 kg', quantity: '1' }, { item: 'Tagliatelle', size: '450 g', quantity: 1 }, { item: 'Tagliatelle', size: '175 g', quantity: 1 }]);
+  assert.deepStrictEqual(ok, { ok: true, lines: [{ item: 'Tagliatelle', size: '450 g', quantity: 3 }, { item: 'Rigatoni', size: '1 kg', quantity: 1 }, { item: 'Tagliatelle', size: '175 g', quantity: 1 }] }, 'one line per pasta AND size');
+  assert.deepStrictEqual(cart.parseItems(JSON.stringify([{ item: 'Gigli', size: '175 g', quantity: 4 }])).lines, [{ item: 'Gigli', size: '175 g', quantity: 4 }], 'a JSON string of the cart was not read');
+  assert.deepStrictEqual(cart.parseItems([{ item: 'Spaghetti', quantity: 1 }]).lines, [{ item: 'Spaghetti', quantity: 1 }], 'a pasta with no price yet could not be added');
   assert.strictEqual(cart.parseItems([]).status, 400);
   assert.strictEqual(cart.parseItems('nonsense').status, 400);
-  assert.strictEqual(cart.parseItems([{ item: 'Gigli', quantity: 0 }]).status, 400);
+  assert.strictEqual(cart.parseItems([{ item: 'Gigli', size: '175 g', quantity: 0 }]).status, 400);
   assert.strictEqual(cart.parseItems([{ item: '', quantity: 1 }]).status, 400);
-  assert.strictEqual(cart.parseItems([{ item: 'Gigli', quantity: 12 }, { item: 'Gigli', quantity: 9 }]).status, 400, '21 of one pasta accepted');
+  assert.strictEqual(cart.parseItems([{ item: 'Gigli', size: '175 g', quantity: 12 }, { item: 'Gigli', size: '175 g', quantity: 9 }]).status, 400, '21 of one pasta accepted');
   assert.strictEqual(cart.parseItems(Array.from({ length: 13 }, (_, i) => ({ item: 'Pasta ' + i, quantity: 1 }))).status, 400, '13 different lines accepted');
   assert.strictEqual(cart.parseItems([{ item: '<b>Gigli</b>', quantity: 1 }]).lines[0].item, 'bGigli/b', 'markup kept in a pasta name');
+});
+
+t('cart sizes: a priced pasta needs one of its sizes; one trial pack per order, short shapes only', () => {
+  assert.match(cart.parseItems([{ item: 'Gigli', quantity: 1 }]).error, /choose a size for Gigli/);
+  assert.strictEqual(cart.parseItems([{ item: 'Gigli', size: '250 g', quantity: 1 }]).status, 400, 'a size Erika does not sell was accepted');
+  assert.strictEqual(cart.parseItems([{ item: 'Spaghetti', size: '450 g', quantity: 1 }]).status, 400, 'a size was accepted for a pasta with no price yet');
+  assert.ok(cart.parseItems([{ item: 'Rigatoni', size: '175 g trial pack', quantity: 1 }]).ok);
+  assert.match(cart.parseItems([{ item: 'Rigatoni', size: '175 g trial pack', quantity: 2 }]).error, /one per customer/);
+  assert.match(cart.parseItems([{ item: 'Rigatoni', size: '175 g trial pack', quantity: 1 }, { item: 'Fusilli', size: '175 g trial pack', quantity: 1 }]).error, /one per customer/, 'two trial packs of different shapes were accepted');
+  assert.strictEqual(cart.parseItems([{ item: 'Tagliatelle', size: '175 g trial pack', quantity: 1 }]).status, 400, 'a trial pack was accepted on a long pasta');
 });
 
 t('cart: a subtotal exists only when EVERY pasta has a price', () => {
@@ -78,12 +89,22 @@ t('cart: a subtotal exists only when EVERY pasta has a price', () => {
   assert.strictEqual(some.lines[1].line_cents, null);
 });
 
-t('prices: every price on the list is a whole number of cents for a pasta that has a tile', () => {
+t('prices: the list is Erika\'s email of 2026-12-07, and every priced pasta has a tile', () => {
+  // Her table, typed from the email, not from price-list.js.
+  const ERIKA = {
+    short: { names: ['Rigatoni', 'Fusilli', 'Paccheri', 'Gigli', 'Radiatori', 'Caserecce'], '175 g': '$4.95', '450 g': '$11.95', '1 kg': '$24.95' },
+    long: { names: ['Tagliatelle', 'Bucatini', 'Mafalde'], '175 g': '$5.50', '450 g': '$12.95', '1 kg': '$26.95' }
+  };
   const shop = read('pasta-shop.html');
-  Object.keys(priceList.PRICES).forEach((name) => {
-    assert.ok(Number.isInteger(priceList.PRICES[name]) && priceList.PRICES[name] > 0, name + ' has a price that is not a whole number of cents');
+  const priced = [];
+  Object.values(ERIKA).forEach((g) => g.names.forEach((name) => {
+    priced.push(name);
+    ['175 g', '450 g', '1 kg'].forEach((s) => assert.strictEqual(priceList.money(priceList.cents(name, s)), g[s], name + ' ' + s));
+    assert.strictEqual(priceList.cents(name, '175 g trial pack'), g === ERIKA.short ? 350 : null, name + ' trial pack');
     assert.ok(shop.includes('data-product="' + name + '"'), 'price-list.js prices "' + name + '", but no pasta on the page has that name');
-  });
+  }));
+  assert.deepStrictEqual(Object.keys(priceList.PRICES).sort(), priced.sort(), 'a pasta is priced that Erika did not price');
+  ['Spaghetti', 'Gnocchi', 'Fresh Pasta Sheets', 'Ravioli Ricotta e Spinaci', 'Cappellacci'].forEach((n) => assert.deepStrictEqual(priceList.options(n), [], n + ' has a price before Erika confirmed it'));
   assert.strictEqual(priceList.cents('No such pasta'), null);
   assert.strictEqual(priceList.cents('constructor'), null, 'an inherited property was read as a price');
 });
@@ -123,7 +144,8 @@ t('preview page: the cart is told no price that is not on the list', () => {
   const m = /<script id="cart-config" type="application\/json">([\s\S]*?)<\/script>/.exec(PREVIEW);
   assert.ok(m, 'the cart has no config to read');
   const cfg = JSON.parse(m[1]);
-  assert.deepStrictEqual(cfg.prices, priceList.PRICES);
+  assert.deepStrictEqual(cfg.prices, priceList.table());
+  assert.strictEqual(cfg.trialLimit, 1);
   assert.ok(cfg.hours && Object.keys(cfg.hours).length === 7, 'the cart has no pickup hours');
   [1, 2, 3].forEach((d) => assert.deepStrictEqual(cfg.hours[d], [], 'the cart offers pasta on a day it is not sold (day ' + d + ')'));
 });
@@ -212,7 +234,7 @@ t('vercel.json: /preview/shop is handed to the site manager auth function, and n
   const when = nextThursday();
   const order = (over) => Object.assign({
     action: 'cart_preview',
-    items: [{ item: 'Tagliatelle', quantity: 2 }, { item: 'Rigatoni', quantity: 1 }],
+    items: [{ item: 'Tagliatelle', size: '450 g', quantity: 2 }, { item: 'Rigatoni', size: '175 g', quantity: 1 }],
     fulfillment: 'delivery', day: when.iso, time: fmtTime(when.minutes),
     delivery_address: '10123 82 Avenue NW', delivery_unit: '204', delivery_postal: 't6e 1z9',
     name: 'Anna Rossi', phone: '780-555-0100', email: 'anna@example.invalid'
@@ -292,12 +314,19 @@ t('vercel.json: /preview/shop is handed to the site manager auth function, and n
       assert.ok(!('pay_url' in r._j), 'the preview answered with a checkout link');
     });
 
-    await ta('checkout: with no price on the list there is NO pasta total, only Uber\'s fee', async () => {
-      assert.deepStrictEqual(priceList.PRICES, {}, 'price-list.js now has prices: this test describes the empty list, update it with the real figures');
+    await ta('checkout: Erika\'s prices — 2 × Tagliatelle 450 g + Rigatoni 175 g = $30.85, plus Uber\'s $9.50', async () => {
       const r = await call(send, { body: order(), headers: signedIn });
+      assert.strictEqual(r._j.subtotal, '$30.85', JSON.stringify(r._j));
+      assert.strictEqual(r._j.total, '$40.35');
+      assert.deepStrictEqual(r._j.lines.map((l) => [l.item, l.size, l.unit_cents]), [['Tagliatelle', '450 g', 1295], ['Rigatoni', '175 g', 495]]);
+    });
+
+    await ta('checkout: with a pasta that has no price yet there is NO pasta total, only Uber\'s fee', async () => {
+      const r = await call(send, { body: order({ items: [{ item: 'Spaghetti', quantity: 2 }, { item: 'Rigatoni', size: '175 g', quantity: 1 }] }), headers: signedIn });
+      assert.strictEqual(r._j.success, true, JSON.stringify(r._j));
       assert.strictEqual(r._j.subtotal, null);
       assert.strictEqual(r._j.total, null, 'a total was shown without a pasta price');
-      r._j.lines.forEach((l) => { assert.strictEqual(l.unit_cents, null); assert.strictEqual(l.line_cents, null); });
+      assert.strictEqual(r._j.lines[0].unit_cents, null, 'Spaghetti was given a price');
     });
 
     await ta('checkout: with prices, the total is pasta + Uber\'s fee, worked out on the server', async () => {

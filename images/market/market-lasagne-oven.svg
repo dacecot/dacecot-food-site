@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 424 450" width="424" height="450" role="img" aria-hidden="true">
+  <!-- An oven with a tray of lasagne inside, for "Ready to bake at home"
+       (Erika, 2026-12-07), in the flat terracotta-and-cream style of the
+       other market shapes. -->
+  <g fill="#a8532c">
+    <rect x="52" y="64" width="320" height="338" rx="30"/>
+    <rect x="84" y="396" width="44" height="22" rx="8"/>
+    <rect x="296" y="396" width="44" height="22" rx="8"/>
+  </g>
+  <g fill="none" stroke="#f8e9d6" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <!-- control panel -->
+    <path d="M52 140h320"/>
+    <circle cx="104" cy="102" r="14"/>
+    <circle cx="152" cy="102" r="14"/>
+    <path d="M104 102v-9M152 102l7-6"/>
+    <rect x="232" y="88" width="104" height="28" rx="8"/>
+    <!-- door handle -->
+    <path d="M128 172h168" stroke-width="12"/>
+    <!-- window -->
+    <rect x="92" y="198" width="240" height="172" rx="20"/>
+    <!-- heat -->
+    <path d="M168 266c-8-10 8-18 0-28M212 266c-8-10 8-18 0-28M256 266c-8-10 8-18 0-28"/>
+  </g>
+  <!-- the lasagne tray -->
+  <rect x="126" y="290" width="172" height="58" rx="10" fill="#f8e9d6"/>
+  <g fill="none" stroke="#a8532c" stroke-width="7" stroke-linecap="round">
+    <path d="M142 310q11-9 22 0t22 0 22 0 22 0 22 0 22 0 22 0"/>
+    <path d="M142 330q11-9 22 0t22 0 22 0 22 0 22 0 22 0 22 0"/>
+  </g>
+</svg>

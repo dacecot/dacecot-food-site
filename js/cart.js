@@ -17,22 +17,29 @@
   var cfg = {};
   try { cfg = JSON.parse(document.getElementById('cart-config').textContent) || {}; } catch (e) { cfg = {}; }
   var PRICES = cfg.prices || {}, HOURS = cfg.hours || {}, CLOSED = cfg.closed || [];
-  var FIRST_SUN = !!cfg.firstSundayClosed, MAX = cfg.maxQty || 20, KEY = 'dacecot_cart_preview';
+  var FIRST_SUN = !!cfg.firstSundayClosed, MAX = cfg.maxQty || 20, TRIAL_MAX = cfg.trialLimit || 1, KEY = 'dacecot_cart_preview';
 
   function $(sel, el) { return (el || root).querySelector(sel); }
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function money(c) { return '$' + (c / 100).toFixed(2); }
-  function price(name) { var n = PRICES[name]; return typeof n === 'number' && n > 0 ? n : null; }
+  /* PRICES = { pasta: [{ size, cents, trial }] } from lib/delivery/price-list.js. */
+  function sizes(name) { var o = PRICES[name]; return Array.isArray(o) ? o : []; }
+  function opt(name, size) { var o = sizes(name); for (var i = 0; i < o.length; i++) if (o[i].size === size) return o[i]; return null; }
+  function price(name, size) { var o = opt(name, size); return o && typeof o.cents === 'number' && o.cents > 0 ? o.cents : null; }
+  function isTrial(l) { var o = opt(l.item, l.size); return !!(o && o.trial); }
+  function label(l) { return l.size ? l.item + ', ' + l.size : l.item; }
+  function keyOf(l) { return l.item + '|' + (l.size || ''); }
 
-  /* ---- the cart itself: [{ item, quantity }], kept across page loads ---- */
+  /* ---- the cart itself: [{ item, size, quantity }], kept across page loads ---- */
   var cart = [];
   try {
     var saved = JSON.parse(localStorage.getItem(KEY) || '[]');
-    if (Array.isArray(saved)) cart = saved.filter(function (l) { return l && typeof l.item === 'string' && l.item && l.quantity >= 1 && l.quantity <= MAX; });
+    if (Array.isArray(saved)) cart = saved.filter(function (l) { return l && typeof l.item === 'string' && l.item && l.quantity >= 1 && l.quantity <= MAX && (sizes(l.item).length ? !!opt(l.item, l.size) : !l.size); });
   } catch (e) { cart = []; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) {} }
   function count() { return cart.reduce(function (s, l) { return s + l.quantity; }, 0); }
-  function find(name) { for (var i = 0; i < cart.length; i++) if (cart[i].item === name) return cart[i]; return null; }
+  function find(key) { for (var i = 0; i < cart.length; i++) if (keyOf(cart[i]) === key) return cart[i]; return null; }
+  function trials() { return cart.reduce(function (s, l) { return s + (isTrial(l) ? l.quantity : 0); }, 0); }
 
   var countEl = document.querySelector('[data-cart-count]');
   var openBtn = document.querySelector('[data-cart-open]');
@@ -49,24 +56,24 @@
 
   function line(l) {
     var li = el('li', 'cart__line');
-    li.appendChild(el('span', 'cart__name', l.item));
-    var unit = price(l.item);
+    li.appendChild(el('span', 'cart__name', label(l)));
+    var unit = price(l.item, l.size);
     li.appendChild(el('span', 'cart__line-total', unit == null ? '' : money(unit * l.quantity)));
     li.appendChild(el('span', 'cart__price', unit == null ? 'Price not set yet' : money(unit) + ' each'));
     li.appendChild(el('span', ''));
     var qty = el('span', 'cart__qty');
-    var minus = el('button', '', '−'); minus.type = 'button'; minus.setAttribute('aria-label', 'One less ' + l.item);
-    var out = el('output', '', String(l.quantity)); out.setAttribute('aria-label', 'Quantity of ' + l.item);
-    var plus = el('button', '', '+'); plus.type = 'button'; plus.setAttribute('aria-label', 'One more ' + l.item);
-    minus.disabled = l.quantity <= 1; plus.disabled = l.quantity >= MAX;
-    minus.addEventListener('click', function () { setQty(l.item, l.quantity - 1, 'minus'); });
-    plus.addEventListener('click', function () { setQty(l.item, l.quantity + 1, 'plus'); });
+    var minus = el('button', '', '−'); minus.type = 'button'; minus.setAttribute('aria-label', 'One less ' + label(l));
+    var out = el('output', '', String(l.quantity)); out.setAttribute('aria-label', 'Quantity of ' + label(l));
+    var plus = el('button', '', '+'); plus.type = 'button'; plus.setAttribute('aria-label', 'One more ' + label(l));
+    minus.disabled = l.quantity <= 1; plus.disabled = l.quantity >= (isTrial(l) ? TRIAL_MAX : MAX);
+    minus.addEventListener('click', function () { setQty(keyOf(l), l.quantity - 1, 'minus'); });
+    plus.addEventListener('click', function () { setQty(keyOf(l), l.quantity + 1, 'plus'); });
     qty.appendChild(minus); qty.appendChild(out); qty.appendChild(plus);
     li.appendChild(qty);
-    var rm = el('button', 'cart__remove', 'Remove'); rm.type = 'button'; rm.setAttribute('aria-label', 'Remove ' + l.item);
-    rm.addEventListener('click', function () { cart = cart.filter(function (x) { return x.item !== l.item; }); changed(); if (titleEl) titleEl.focus(); });
+    var rm = el('button', 'cart__remove', 'Remove'); rm.type = 'button'; rm.setAttribute('aria-label', 'Remove ' + label(l));
+    rm.addEventListener('click', function () { cart = cart.filter(function (x) { return keyOf(x) !== keyOf(l); }); changed(); if (titleEl) titleEl.focus(); });
     li.appendChild(rm);
-    li.setAttribute('data-item', l.item);
+    li.setAttribute('data-item', keyOf(l));
     return li;
   }
 
@@ -78,19 +85,19 @@
     checkoutBtn.hidden = !has;
     sumEl.textContent = '';
     if (has) {
-      var all = cart.every(function (l) { return price(l.item) != null; });
+      var all = cart.every(function (l) { return price(l.item, l.size) != null; });
       if (all) {
         sumEl.appendChild(document.createTextNode('Subtotal '));
-        sumEl.appendChild(el('strong', '', money(cart.reduce(function (s, l) { return s + price(l.item) * l.quantity; }, 0))));
+        sumEl.appendChild(el('strong', '', money(cart.reduce(function (s, l) { return s + price(l.item, l.size) * l.quantity; }, 0))));
       } else {
-        sumEl.textContent = 'Pasta prices are not set yet, so there is no subtotal to show.';
+        sumEl.textContent = 'Some pastas in your cart have no price yet, so there is no subtotal to show.';
       }
     }
   }
   function changed() { save(); renderCount(); renderCart(); }
   function setQty(name, q, which) {
     var l = find(name); if (!l) return;
-    l.quantity = Math.max(1, Math.min(MAX, q));
+    l.quantity = Math.max(1, Math.min(isTrial(l) ? TRIAL_MAX : MAX, q));
     changed();
     // The list was rebuilt, so put the focus back on the button just used.
     var row = null;
@@ -102,12 +109,19 @@
       if (b) b.focus();
     }
   }
-  function add(name) {
-    var l = find(name);
-    if (l) l.quantity = Math.min(MAX, l.quantity + 1); else cart.push({ item: name, quantity: 1 });
-    changed();
+  function add(name, size) {
+    var line = size ? { item: name, size: size, quantity: 1 } : { item: name, quantity: 1 };
+    var trial = isTrial(line), msg;
+    if (trial && trials() >= TRIAL_MAX) {
+      msg = 'The trial pack is one per customer, and one is already in your cart.';
+    } else {
+      var l = find(keyOf(line));
+      if (l) l.quantity = Math.min(MAX, l.quantity + 1); else cart.push(line);
+      changed();
+      msg = label(line) + ' added to your cart.';
+    }
     if (toast) {
-      toast.textContent = name + ' added to your cart.';
+      toast.textContent = msg;
       toast.hidden = false;
       clearTimeout(toastTimer);
       toastTimer = setTimeout(function () { toast.hidden = true; }, 2600);
@@ -155,7 +169,11 @@
   });
   document.querySelectorAll('[data-cart-add]').forEach(function (b) {
     b.addEventListener('click', function () {
-      add(b.getAttribute('data-product') || 'Pasta');
+      // The size picked on the tile (price-list.js). A pasta with no price yet
+      // has no size to pick and goes in without one.
+      var tileEl = b.closest('details') || b.parentNode;
+      var pick = tileEl ? tileEl.querySelector('[data-cart-size]') : null;
+      add(b.getAttribute('data-product') || 'Pasta', pick ? pick.value : '');
       // The pasta's card has done its job: close it, so it does not sit open
       // over the page after the pasta is in the cart (Haruun, 2026-12-07).
       var tile = b.closest('details');
@@ -228,7 +246,7 @@
     list.textContent = ''; totals.textContent = '';
     (r.lines || []).forEach(function (l) {
       var li = el('li', 'cart__line');
-      li.appendChild(el('span', 'cart__name', l.item + ' × ' + l.quantity));
+      li.appendChild(el('span', 'cart__name', label(l) + ' × ' + l.quantity));
       li.appendChild(el('span', 'cart__line-total', l.line_cents == null ? '' : money(l.line_cents)));
       li.appendChild(el('span', 'cart__price', l.unit_cents == null ? 'Price not set yet' : money(l.unit_cents) + ' each'));
       list.appendChild(li);
@@ -359,7 +377,7 @@
     var lines = A('[data-acct-lines]'); lines.textContent = '';
     (s.lines || []).forEach(function (l) {
       var li = el('li', 'cart__line');
-      li.appendChild(el('span', 'cart__name', l.item + ' × ' + l.quantity));
+      li.appendChild(el('span', 'cart__name', label(l) + ' × ' + l.quantity));
       li.appendChild(el('span', 'cart__line-total', l.line_cents == null ? '' : money(l.line_cents)));
       lines.appendChild(li);
     });

@@ -29,7 +29,7 @@
   <link rel="apple-touch-icon" href="favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="css/styles.min.css?v=1796674244839">
+  <link rel="stylesheet" href="css/styles.min.css?v=1796690547775">
   <!-- Vercel Web Analytics (cookieless). va() queues events until the script loads. -->
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script defer src="/_vercel/insights/script.js"></script>
@@ -177,6 +177,13 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
 .tile .detail .btn{margin-top:10px}
 .tile .detail{position:absolute;top:100%;left:50%;transform:translateX(-50%);width:230px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:14px;font-size:.85rem;line-height:1.5;text-align:center;overflow-wrap:anywhere}
 .tile .detail p{margin-top:8px}
+/* Sizes and prices on a priced tile (lib/delivery/price-list.js, Erika 2026-12-07) */
+.tile-prices{list-style:none;margin:10px 0 0;padding:0;text-align:left}
+.tile-prices li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dotted var(--line)}
+.tile-prices li:last-child{border-bottom:0}
+.detail .tile-offer{margin-top:8px;font-size:.8rem;line-height:1.4;text-align:left}
+.tile-size{display:block;margin-top:10px;text-align:left;font-weight:600}
+.tile-size select{display:block;width:100%;min-height:44px;margin-top:4px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:inherit;font:inherit;font-weight:400}
 .mercato .btn--sm{display:block;width:100%;padding:11px 10px;margin-top:10px;font-size:.66rem;letter-spacing:1.2px;line-height:1.3}
 /* Traditional Tortellini: the one pre-order feature, centred under the shapes,
    its drawing sitting over the top edge of a double-ruled card (Haruun, 2026-12-01). */
@@ -481,26 +488,26 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
   <div class="container">
 <section class="shape-group reveal" id="long"><h2>Long pasta</h2><div class="tiles"><details class="tile">
     <summary><img src="images/market/market-shape-tagliatelle.webp" alt="" width="192" height="166" loading="lazy" decoding="async"><strong>Tagliatelle</strong></summary>
-    <div class="detail"><span class="pill egg">Egg Dough</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Tagliatelle">Order for pickup</button></div></details><details class="tile">
+    <div class="detail"><span class="pill egg">Egg Dough</span><ul class="tile-prices" aria-label="Tagliatelle sizes and prices"><li><span>175 g</span><strong>$5.50</strong></li><li><span>450 g</span><strong>$12.95</strong></li><li><span>1 kg</span><strong>$26.95</strong></li></ul><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Tagliatelle">Order for pickup</button></div></details><details class="tile">
     <summary><img src="images/market/market-shape-spaghetti.webp" alt="" width="192" height="182" loading="lazy" decoding="async"><strong>Spaghetti</strong></summary>
     <div class="detail"><span class="pill egg">Egg Dough</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Spaghetti">Order for pickup</button></div></details><details class="tile">
     <summary><img src="images/market/market-shape-bucatini.webp" alt="" width="189" height="179" loading="lazy" decoding="async"><strong>Bucatini</strong></summary>
-    <div class="detail"><span class="pill vegan">Vegan</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Bucatini">Order for pickup</button></div></details><details class="tile">
+    <div class="detail"><span class="pill vegan">Vegan</span><ul class="tile-prices" aria-label="Bucatini sizes and prices"><li><span>175 g</span><strong>$5.50</strong></li><li><span>450 g</span><strong>$12.95</strong></li><li><span>1 kg</span><strong>$26.95</strong></li></ul><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Bucatini">Order for pickup</button></div></details><details class="tile">
     <summary><img src="images/market/market-shape-mafalde.webp" alt="" width="190" height="127" loading="lazy" decoding="async"><strong>Mafalde</strong></summary>
-    <div class="detail"><span class="pill vegan">Vegan</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Mafalde">Order for pickup</button></div></details></div></section>
+    <div class="detail"><span class="pill vegan">Vegan</span><ul class="tile-prices" aria-label="Mafalde sizes and prices"><li><span>175 g</span><strong>$5.50</strong></li><li><span>450 g</span><strong>$12.95</strong></li><li><span>1 kg</span><strong>$26.95</strong></li></ul><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Mafalde">Order for pickup</button></div></details></div></section>
 <section class="shape-group reveal" id="short"><h2>Short pasta</h2><div class="tiles"><details class="tile">
     <summary><img src="images/market/market-shape-rigatoni.webp" alt="" width="189" height="148" loading="lazy" decoding="async"><strong>Rigatoni</strong></summary>
-    <div class="detail"><span class="pill egg">Egg Dough</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Rigatoni">Order for pickup</button></div></details><details class="tile">
+    <div class="detail"><span class="pill egg">Egg Dough</span><ul class="tile-prices" aria-label="Rigatoni sizes and prices"><li><span>175 g</span><strong>$4.95</strong></li><li><span>450 g</span><strong>$11.95</strong></li><li><span>1 kg</span><strong>$24.95</strong></li></ul><p class="tile-offer"><strong>Intro offer:</strong> 175 g for $3.50. Limit one trial pack per customer.</p><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Rigatoni">Order for pickup</button></div></details><details class="tile">
     <summary><img src="images/market/market-shape-fusilli.webp" alt="" width="190" height="168" loading="lazy" decoding="async"><strong>Fusilli</strong></summary>
-    <div class="detail"><span class="pill egg">Egg Dough</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Fusilli">Order for pickup</button></div></details><details class="tile">
+    <div class="detail"><span class="pill egg">Egg Dough</span><ul class="tile-prices" aria-label="Fusilli sizes and prices"><li><span>175 g</span><strong>$4.95</strong></li><li><span>450 g</span><strong>$11.95</strong></li><li><span>1 kg</span><strong>$24.95</strong></li></ul><p class="tile-offer"><strong>Intro offer:</strong> 175 g for $3.50. Limit one trial pack per customer.</p><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Fusilli">Order for pickup</button></div></details><details class="tile">
     <summary><img src="images/market/market-pasta-of-the-month.webp" alt="" width="191" height="158" loading="lazy" decoding="async"><strong>Paccheri</strong></summary>
-    <div class="detail"><span class="pill egg">Egg Dough</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Paccheri">Order for pickup</button></div></details><details class="tile">
+    <div class="detail"><span class="pill egg">Egg Dough</span><ul class="tile-prices" aria-label="Paccheri sizes and prices"><li><span>175 g</span><strong>$4.95</strong></li><li><span>450 g</span><strong>$11.95</strong></li><li><span>1 kg</span><strong>$24.95</strong></li></ul><p class="tile-offer"><strong>Intro offer:</strong> 175 g for $3.50. Limit one trial pack per customer.</p><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Paccheri">Order for pickup</button></div></details><details class="tile">
     <summary><img src="images/market/market-shape-gigli.webp" alt="" width="450" height="363" loading="lazy" decoding="async"><strong>Gigli</strong></summary>
-    <div class="detail"><span class="pill egg">Egg Dough</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Gigli">Order for pickup</button></div></details><details class="tile">
+    <div class="detail"><span class="pill egg">Egg Dough</span><ul class="tile-prices" aria-label="Gigli sizes and prices"><li><span>175 g</span><strong>$4.95</strong></li><li><span>450 g</span><strong>$11.95</strong></li><li><span>1 kg</span><strong>$24.95</strong></li></ul><p class="tile-offer"><strong>Intro offer:</strong> 175 g for $3.50. Limit one trial pack per customer.</p><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Gigli">Order for pickup</button></div></details><details class="tile">
     <summary><img src="images/market/market-shape-radiatori.webp" alt="" width="192" height="175" loading="lazy" decoding="async"><strong>Radiatori</strong></summary>
-    <div class="detail"><span class="pill vegan">Vegan</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Radiatori">Order for pickup</button></div></details><details class="tile">
+    <div class="detail"><span class="pill vegan">Vegan</span><ul class="tile-prices" aria-label="Radiatori sizes and prices"><li><span>175 g</span><strong>$4.95</strong></li><li><span>450 g</span><strong>$11.95</strong></li><li><span>1 kg</span><strong>$24.95</strong></li></ul><p class="tile-offer"><strong>Intro offer:</strong> 175 g for $3.50. Limit one trial pack per customer.</p><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Radiatori">Order for pickup</button></div></details><details class="tile">
     <summary><img src="images/market/market-shape-caserecce.webp" alt="" width="192" height="152" loading="lazy" decoding="async"><strong>Caserecce</strong></summary>
-    <div class="detail"><span class="pill vegan">Vegan</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Caserecce">Order for pickup</button></div></details></div></section>
+    <div class="detail"><span class="pill vegan">Vegan</span><ul class="tile-prices" aria-label="Caserecce sizes and prices"><li><span>175 g</span><strong>$4.95</strong></li><li><span>450 g</span><strong>$11.95</strong></li><li><span>1 kg</span><strong>$24.95</strong></li></ul><p class="tile-offer"><strong>Intro offer:</strong> 175 g for $3.50. Limit one trial pack per customer.</p><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Caserecce">Order for pickup</button></div></details></div></section>
 <!-- Gnocchi and filled pasta side by side (Haruun, 2026-12-01); Traditional Tortellini sits centred at the bottom as the pre-order feature, with Baked Lasagne beside it (Haruun, 2026-12-07). -->
 <div class="shape-pair">
 <section class="shape-group reveal" id="gnocchi"><h2>Gnocchi &amp; pasta sheets</h2><div class="tiles"><details class="tile">
@@ -514,7 +521,7 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
     <summary><img src="images/market/market-shape-cappellacci.webp" alt="" width="152" height="112" loading="lazy" decoding="async"><strong>Cappellacci</strong></summary>
     <div class="detail"><span class="pill egg">Egg Dough</span><p><strong>By the portion</strong></p><p>House squash mix.</p><a class="btn btn--terra btn--sm" href="mailto:inquiries@dacecotfood.com?subject=Pasta%20Market%20pre-order%20inquiry%3A%20Cappellacci">Ask about a pre-order</a></div></details></div></section>
 </div>
-<div class="tortellini-row reveal"><article class="tortellini" aria-labelledby="tortellini-h"><img src="images/market/market-traditional-tortellini.webp" alt="" width="424" height="450" loading="lazy" decoding="async"><div><span class="label">Pre-order</span><h3 id="tortellini-h">Traditional Tortellini</h3><span class="pill egg">Egg Dough</span><p>Filling: pork loin, prosciutto crudo, mortadella, Parmigiano Reggiano, egg, nutmeg. Contains wheat, egg, milk.</p><p>Pre-order only. A 50% deposit confirms your order. The balance is due at pickup.</p><label class="broth"><input type="checkbox"> Add chicken broth (optional)</label><a class="btn btn--terra" href="mailto:inquiries@dacecotfood.com">Ask about a <span class="nowrap">pre-order</span></a></div></article><article class="tortellini" aria-labelledby="lasagne-h"><img src="images/market/market-baked-lasagne.svg" alt="" width="424" height="450" loading="lazy" decoding="async"><div><span class="label">Ready to reheat</span><h3 id="lasagne-h">Baked Lasagne</h3><span class="pill egg">Egg Dough</span><p>Our fresh pasta sheets, layered and baked in a tray to reheat at home.</p><p>Ask what is available this week.</p><a class="btn btn--terra" href="mailto:inquiries@dacecotfood.com?subject=Pasta%20Market%20inquiry%3A%20Baked%20Lasagne">Ask about <span class="nowrap">baked lasagne</span></a></div></article></div>
+<div class="tortellini-row reveal"><article class="tortellini" aria-labelledby="tortellini-h"><img src="images/market/market-traditional-tortellini.webp" alt="" width="424" height="450" loading="lazy" decoding="async"><div><span class="label">Pre-order</span><h3 id="tortellini-h">Traditional Tortellini</h3><span class="pill egg">Egg Dough</span><p>Filling: pork loin, prosciutto crudo, mortadella, Parmigiano Reggiano, egg, nutmeg. Contains wheat, egg, milk.</p><p>Pre-order only. A 50% deposit confirms your order. The balance is due at pickup.</p><label class="broth"><input type="checkbox"> Add chicken broth (optional)</label><a class="btn btn--terra" href="mailto:inquiries@dacecotfood.com">Ask about a <span class="nowrap">pre-order</span></a></div></article><article class="tortellini" aria-labelledby="lasagne-h"><img src="images/market/market-lasagne-oven.svg" alt="" width="424" height="450" loading="lazy" decoding="async"><div><span class="label">Ready to bake at home</span><h3 id="lasagne-h">Baked Lasagne</h3><span class="pill egg">Egg Dough</span><p>Our fresh pasta sheets, layered in a tray. Ready to bake at home.</p><p>Ask what is available this week.</p><a class="btn btn--terra" href="mailto:inquiries@dacecotfood.com?subject=Pasta%20Market%20inquiry%3A%20Baked%20Lasagne">Ask about <span class="nowrap">baked lasagne</span></a></div></article></div>
   </div>
 </section>
 
@@ -626,6 +633,12 @@ if (marketHeader) {
         <form data-formsubmit aria-label="Pasta order">
           <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
           <input type="hidden" name="item" data-order-product>
+          <div class="field" data-order-size-field hidden>
+            <label for="om-size">Size</label>
+            <select id="om-size" name="size" data-order-size></select>
+            <p class="field__hint" data-order-offer hidden>Intro offer: 175 g for $3.50. Limit one trial pack per customer.</p>
+          </div>
+          <script id="pasta-prices" type="application/json">{"Rigatoni":[{"size":"175 g","cents":495,"trial":false},{"size":"450 g","cents":1195,"trial":false},{"size":"1 kg","cents":2495,"trial":false},{"size":"175 g trial pack","cents":350,"trial":true}],"Fusilli":[{"size":"175 g","cents":495,"trial":false},{"size":"450 g","cents":1195,"trial":false},{"size":"1 kg","cents":2495,"trial":false},{"size":"175 g trial pack","cents":350,"trial":true}],"Paccheri":[{"size":"175 g","cents":495,"trial":false},{"size":"450 g","cents":1195,"trial":false},{"size":"1 kg","cents":2495,"trial":false},{"size":"175 g trial pack","cents":350,"trial":true}],"Gigli":[{"size":"175 g","cents":495,"trial":false},{"size":"450 g","cents":1195,"trial":false},{"size":"1 kg","cents":2495,"trial":false},{"size":"175 g trial pack","cents":350,"trial":true}],"Radiatori":[{"size":"175 g","cents":495,"trial":false},{"size":"450 g","cents":1195,"trial":false},{"size":"1 kg","cents":2495,"trial":false},{"size":"175 g trial pack","cents":350,"trial":true}],"Caserecce":[{"size":"175 g","cents":495,"trial":false},{"size":"450 g","cents":1195,"trial":false},{"size":"1 kg","cents":2495,"trial":false},{"size":"175 g trial pack","cents":350,"trial":true}],"Tagliatelle":[{"size":"175 g","cents":550,"trial":false},{"size":"450 g","cents":1295,"trial":false},{"size":"1 kg","cents":2695,"trial":false}],"Bucatini":[{"size":"175 g","cents":550,"trial":false},{"size":"450 g","cents":1295,"trial":false},{"size":"1 kg","cents":2695,"trial":false}],"Mafalde":[{"size":"175 g","cents":550,"trial":false},{"size":"450 g","cents":1295,"trial":false},{"size":"1 kg","cents":2695,"trial":false}]}</script>
           <div class="form-row">
             <div class="field"><label for="om-qty">Quantity</label><input type="number" id="om-qty" name="quantity" min="1" value="1" required></div>
             <div class="field"><label for="om-pickup" data-day-label>Day of pickup</label><input type="date" id="om-pickup" name="pickup_day" required></div>
@@ -743,6 +756,6 @@ if (marketHeader) {
   </footer>
 
   <button class="back-to-top" aria-label="Back to top">↑</button>
-  <script src="js/main.js?v=1796674244839"></script>
+  <script src="js/main.js?v=1796690547775"></script>
 </body>
 </html>

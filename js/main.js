@@ -439,15 +439,47 @@
         omDay.addEventListener('change', updatePickup);
       }
 
+      /* Sizes and prices (lib/delivery/price-list.js, Erika 2026-12-07). The
+         price shown here is for the guest; the server works the order total
+         out from the same list and ignores any price the browser sends. */
+      var PASTA_PRICES = {};
+      try { var ppRaw = document.getElementById('pasta-prices'); PASTA_PRICES = ppRaw ? JSON.parse(ppRaw.textContent) || {} : {}; } catch (e) { PASTA_PRICES = {}; }
+      var omSizeField = orderModal.querySelector('[data-order-size-field]');
+      var omSize = orderModal.querySelector('[data-order-size]');
+      var omOffer = orderModal.querySelector('[data-order-offer]');
+      var omQty = orderModal.querySelector('[name="quantity"]');
+      var omCurrent = '';
+      var money = function (c) { return '$' + (c / 100).toFixed(2); };
+      var sizeOpts = function () { var o = PASTA_PRICES[omCurrent]; return Array.isArray(o) ? o : []; };
+      var applySize = function () {
+        var opts = sizeOpts(), pick = null;
+        for (var i = 0; i < opts.length; i++) if (omSize && opts[i].size === omSize.value) pick = opts[i];
+        if (omPrice) omPrice.textContent = pick ? money(pick.cents) + ' each' : '';
+        omForm.dataset.subject = 'Pasta Shop Order: ' + omCurrent + (pick ? ', ' + pick.size : '');
+        if (pick) omForm.dataset.price = money(pick.cents); else delete omForm.dataset.price;
+        if (omQty) {
+          // The trial pack is one per customer.
+          omQty.max = pick && pick.trial ? '1' : '';
+          if (pick && pick.trial) omQty.value = '1';
+        }
+      };
+      if (omSize) omSize.addEventListener('change', applySize);
+
       var openOrder = function (btn) {
         var product = btn.getAttribute('data-product') || 'Order';
-        var price = btn.getAttribute('data-price') || '';
         var pay = btn.getAttribute('data-pay') || '';
+        omCurrent = product;
         if (omTitle) omTitle.textContent = product;
-        if (omPrice) omPrice.textContent = price ? price + ' each' : '';
         if (omProduct) omProduct.value = product;
-        omForm.dataset.subject = 'Pasta Shop Order: ' + product;
-        if (price) omForm.dataset.price = price; else delete omForm.dataset.price;
+        var opts = sizeOpts();
+        if (omSize) {
+          omSize.innerHTML = opts.map(function (o) { return '<option value="' + o.size + '">' + o.size + ' · ' + money(o.cents) + '</option>'; }).join('');
+          omSize.required = opts.length > 0;
+          omSize.disabled = !opts.length;
+        }
+        if (omSizeField) omSizeField.hidden = !opts.length;
+        if (omOffer) omOffer.hidden = !opts.some(function (o) { return o.trial; });
+        applySize();
         if (pay) { omForm.dataset.payUrl = pay; if (omNote) omNote.style.display = ''; if (omSubmit) omSubmit.textContent = 'Proceed to Payment'; }
         else { delete omForm.dataset.payUrl; if (omNote) omNote.style.display = 'none'; if (omSubmit) omSubmit.textContent = 'Send My Order'; }
         omForm.querySelectorAll('.form-success, .form-error').forEach(function (e) { e.classList.remove('show'); });

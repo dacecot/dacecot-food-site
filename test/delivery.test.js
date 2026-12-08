@@ -288,7 +288,7 @@ async function handlerTests() {
 
     await ta('pickup is untouched: a pickup order still goes through, with no delivery fields and no Uber or Square call', async () => {
       fresh(); switchOn = true; uberOn(); squareOn(); prices.setLookup(() => 1200);
-      const r = await call(send, { body: order({ fulfillment: 'pickup', pickup_day: when.iso, pickup_time: fmtTime(when.minutes), delivery_day: undefined, delivery_time: undefined }) });
+      const r = await call(send, { body: order({ fulfillment: 'pickup', size: '450 g', pickup_day: when.iso, pickup_time: fmtTime(when.minutes), delivery_day: undefined, delivery_time: undefined }) });
       assert.strictEqual(r._s, 200, JSON.stringify(r._j));
       assert.strictEqual(r._j.pay_url, undefined);
       const o = stored()[0];
@@ -296,6 +296,50 @@ async function handlerTests() {
       assert.strictEqual(o.details.delivery_address, undefined, 'a pickup order kept an address');
       assert.strictEqual(o.details.pickup_day, when.iso);
       assert.strictEqual(sent('uber.com').length + sent('squareup').length, 0);
+    });
+
+    /* Erika's prices (2026-12-07): the server prices a pickup order from
+       lib/delivery/price-list.js by pasta and size; the browser's price is
+       never used. */
+    const pickupOrder = (over) => order(Object.assign({ fulfillment: 'pickup', pickup_day: when.iso, pickup_time: fmtTime(when.minutes), delivery_day: undefined, delivery_time: undefined }, over));
+    await ta('pickup prices: 2 × Tagliatelle 450 g = $25.90 from Erika\'s list, whatever price the browser sent', async () => {
+      fresh(); switchOn = false;
+      const r = await call(send, { body: pickupOrder({ size: '450 g', quantity: '2', price: '$0.01' }) });
+      assert.strictEqual(r._s, 200, JSON.stringify(r._j));
+      const o = stored()[0];
+      assert.strictEqual(o.details.size, '450 g');
+      assert.strictEqual(o.amount_cents, 2590, 'Tagliatelle 450 g is $12.95 on Erika\'s list');
+    });
+    await ta('pickup prices: Rigatoni 1 kg = $24.95; the trial pack is $3.50', async () => {
+      fresh(); switchOn = false;
+      let r = await call(send, { body: pickupOrder({ _subject: 'Pasta Shop Order: Rigatoni', item: 'Rigatoni', size: '1 kg', quantity: '1' }) });
+      assert.strictEqual(r._s, 200, JSON.stringify(r._j));
+      assert.strictEqual(stored()[0].amount_cents, 2495);
+      fresh();
+      r = await call(send, { body: pickupOrder({ _subject: 'Pasta Shop Order: Rigatoni', item: 'Rigatoni', size: '175 g trial pack', quantity: '1' }) });
+      assert.strictEqual(r._s, 200, JSON.stringify(r._j));
+      assert.strictEqual(stored()[0].amount_cents, 350);
+    });
+    await ta('pickup prices refused: no size, a size not sold, two trial packs, a trial pack on a long pasta', async () => {
+      fresh(); switchOn = false;
+      const bad = async (over, re) => {
+        const r = await call(send, { body: pickupOrder(over) });
+        assert.strictEqual(r._s, 400, JSON.stringify(over) + ' → ' + JSON.stringify(r._j));
+        assert.ok(re.test(r._j.error), r._j.error);
+      };
+      await bad({ size: '' }, /choose a size for Tagliatelle/);
+      await bad({ size: '250 g' }, /choose a size/);
+      await bad({ item: 'Rigatoni', size: '175 g trial pack', quantity: '2' }, /one per customer/);
+      await bad({ size: '175 g trial pack' }, /choose a size/);
+      assert.strictEqual(stored().length, 0, 'a refused order was stored');
+    });
+    await ta('pickup prices: a pasta Erika has not priced (Spaghetti) goes through with no price and no size', async () => {
+      fresh(); switchOn = false;
+      const r = await call(send, { body: pickupOrder({ _subject: 'Pasta Shop Order: Spaghetti', item: 'Spaghetti', size: '450 g', price: '$9.99' }) });
+      assert.strictEqual(r._s, 200, JSON.stringify(r._j));
+      const o = stored()[0];
+      assert.ok(o.amount_cents == null, 'an amount was made up for an unpriced pasta: ' + o.amount_cents);
+      assert.strictEqual(o.details.size, undefined);
     });
 
     /* ----- site manager: Send courier ----- */
@@ -349,7 +393,7 @@ async function handlerTests() {
 
       await ta('Send courier is refused on a pickup order', async () => {
         fresh(); switchOn = true; uberOn();
-        await call(send, { body: order({ fulfillment: 'pickup', pickup_day: when.iso, pickup_time: fmtTime(when.minutes) }) });
+        await call(send, { body: order({ fulfillment: 'pickup', size: '450 g', pickup_day: when.iso, pickup_time: fmtTime(when.minutes) }) });
         const id = stored()[0].id;
         await store.markPaid(id, { paidAt: new Date().toISOString() });
         calls = [];
@@ -359,7 +403,7 @@ async function handlerTests() {
       });
 
       /* ----- site manager: an Uber Erika orders for a customer (Haruun, 2026-12-07) ----- */
-      const pickup = () => order({ fulfillment: 'pickup', pickup_day: when.iso, pickup_time: fmtTime(when.minutes) });
+      const pickup = () => order({ fulfillment: 'pickup', size: '450 g', pickup_day: when.iso, pickup_time: fmtTime(when.minutes) });
       const to = { delivery_address: '9909 102 Street NW', delivery_unit: '', delivery_postal: 't5k 2j5' };
       const booked = () => calls.filter((c) => /\/deliveries$/.test(c.url));
 
@@ -475,7 +519,7 @@ async function handlerTests() {
 
     await ta('Send by Uber needs the site manager session: without one, 401 and Uber is never called', async () => {
       fresh(); switchOn = false; uberOn();
-      await call(send, { body: order({ fulfillment: 'pickup', pickup_day: when.iso, pickup_time: fmtTime(when.minutes) }) });
+      await call(send, { body: order({ fulfillment: 'pickup', size: '450 g', pickup_day: when.iso, pickup_time: fmtTime(when.minutes) }) });
       const id = stored()[0].id;
       calls = [];
       for (const action of ['uber_quote', 'arrange_delivery']) {

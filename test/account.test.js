@@ -65,7 +65,7 @@ const addDays = (iso, n) => { const p = iso.split('-').map(Number); return new D
 const when = nextThursday();
 const order = (over) => Object.assign({
   action: 'account_subscribe', cadence: 'weekly',
-  items: [{ item: 'Tagliatelle', quantity: 2 }, { item: 'Rigatoni', quantity: 1 }],
+  items: [{ item: 'Tagliatelle', size: '450 g', quantity: 2 }, { item: 'Rigatoni', size: '175 g', quantity: 1 }],
   fulfillment: 'pickup', day: when.iso, time: fmtTime(when.minutes),
   name: 'Anna Rossi', phone: '780-555-0100'
 }, over || {});
@@ -103,7 +103,7 @@ t('email: only a real-looking address is accepted, and it is lower-cased', () =>
 t('subscription: checked like a real order (rhythm, cart, day, address)', () => {
   const ok = guest.readSubscription(order());
   assert.strictEqual(ok.ok, true, JSON.stringify(ok));
-  assert.deepStrictEqual(ok.subscription.items, [{ item: 'Tagliatelle', quantity: 2 }, { item: 'Rigatoni', quantity: 1 }]);
+  assert.deepStrictEqual(ok.subscription.items, [{ item: 'Tagliatelle', size: '450 g', quantity: 2 }, { item: 'Rigatoni', size: '175 g', quantity: 1 }]);
   assert.strictEqual(ok.subscription.start, when.iso);
   assert.strictEqual(ok.subscription.address, null);
   const bad = (over, status, word) => {
@@ -317,9 +317,9 @@ t('public pages: no account, no subscription, no sign-in', () => {
       assert.deepStrictEqual(calls, [], 'starting a subscription reached the network (email, Square or Uber)');
       assert.strictEqual(ordersTouched, 0, 'starting a subscription wrote to the orders table');
       assert.strictEqual(r._j.payment.status, 'not_connected', 'the preview claims a card is connected');
-      assert.deepStrictEqual(priceList.PRICES, {}, 'price-list.js now has prices: update the amounts this test expects');
-      assert.strictEqual(s.per_order, null, 'an amount was shown with no price on the list');
-      s.lines.forEach((l) => assert.strictEqual(l.line_cents, null));
+      // Erika's prices: 2 × Tagliatelle 450 g ($12.95) + Rigatoni 175 g ($4.95).
+      assert.deepStrictEqual(s.lines.map((l) => l.line_cents), [2590, 495]);
+      assert.strictEqual(priceList.money(2590 + 495), '$30.85');
       const again = await call({ action: 'account_me' }, [adminCookie, g.cookie]);
       assert.deepStrictEqual(again._j.subscription, s, 'the subscription read back is not the one saved');
     });

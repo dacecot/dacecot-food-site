@@ -402,6 +402,26 @@ module.exports = async (req, res) => {
     delete data.pay_link; delete data.price; delete data.pickup_day; delete data.pickup_time;
   } else {
     ['fulfillment', 'delivery_address', 'delivery_unit', 'delivery_postal', 'delivery_day', 'delivery_time'].forEach((k) => { delete data[k]; });
+    /* A pickup order's price comes from Erika's list (lib/delivery/price-list.js,
+       2026-12-07), by pasta and size, never from the browser. A pasta sold in
+       sizes needs one; the trial pack is one per order. A pasta with no price
+       yet goes through without one and Erika confirms the total. */
+    if (data.item != null) {
+      const priceList = require('../lib/delivery/price-list');
+      delete data.price;
+      const opts = priceList.options(data.item);
+      if (opts.length) {
+        const size = String(data.size == null ? '' : data.size).trim();
+        const o = opts.find((x) => x.size === size);
+        if (!o) return res.status(400).json({ success: false, error: 'Please choose a size for ' + String(data.item).trim() + '.' });
+        const qty = parseInt(String(data.quantity == null ? '' : data.quantity).replace(/[^\d]/g, ''), 10) || 1;
+        if (o.trial && qty > priceList.TRIAL_LIMIT) return res.status(400).json({ success: false, error: 'The trial pack is one per customer. Please order one, or choose a regular size for more.' });
+        data.size = o.size;
+        data.price = priceList.money(o.cents);
+      } else {
+        delete data.size;
+      }
+    }
   }
 
   // A delivery order that is not on record cannot be paid for or sent, so for
@@ -516,7 +536,7 @@ module.exports = async (req, res) => {
     const showClassDates = isClass && !!classFirst && !data.drop_in_date;
 
     // Detail rows shown back to the customer — order, booking AND reservation fields.
-    const detailKeys = ['item', 'quantity', 'class_date', 'class_date_2', 'drop_in_date', 'reservation_date', 'reservation_time', 'party_size', 'guests', 'pickup_day', 'pickup_time', 'delivery_day', 'delivery_time', 'delivery_address', 'delivery_unit', 'delivery_postal', 'delivery_fee', 'order_total', 'allergies', 'notes'];
+    const detailKeys = ['item', 'size', 'quantity', 'class_date', 'class_date_2', 'drop_in_date', 'reservation_date', 'reservation_time', 'party_size', 'guests', 'pickup_day', 'pickup_time', 'delivery_day', 'delivery_time', 'delivery_address', 'delivery_unit', 'delivery_postal', 'delivery_fee', 'order_total', 'allergies', 'notes'];
     const detailRows = detailKeys
       .filter((k) => !(showClassDates && (k === 'class_date' || k === 'class_date_2')))
       .filter((k) => String(data[k] == null ? '' : data[k]).trim() !== '')

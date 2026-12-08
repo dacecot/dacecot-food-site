@@ -709,12 +709,28 @@ test('top nav: Home, Menu ▾, Experiences ▾ (with Visit Us), Pasta & Market, 
 
 // Haruun, 2026-12-01: no weight or price on the individual market items, and
 // the shape drawings stand on their own — no card behind them.
-test('Pasta & Market items: no grams or prices, icons without a card behind them', () => {
+// Erika, 2026-12-07 (Haruun: public page too): the priced pastas list their
+// sizes and prices, and ONLY in the tile's price list and offer line.
+test('Pasta & Market items: sizes and prices only where Erika priced them, icons without a card behind them', () => {
   const shop = read('pasta-shop.html');
   const cat = shop.slice(shop.indexOf('id="shop"'), shop.indexOf('id="specialty"'));
   assert.ok(cat.length > 1000 && count(cat, '<details class="tile">') >= 13, 'market catalogue not found');
-  const grams = cat.match(/\d+\s?g\b|\$\s?\d/g);
-  assert.ok(!grams, 'a market item still shows a weight or price: ' + JSON.stringify(grams));
+  const bare = cat.replace(/<ul class="tile-prices"[^]*?<\/ul>/g, '').replace(/<p class="tile-offer">[^]*?<\/p>/g, '');
+  const grams = bare.match(/\d+\s?g\b|\$\s?\d/g);
+  assert.ok(!grams, 'a weight or price is printed outside a tile price list: ' + JSON.stringify(grams));
+  // Erika's table, typed from her email: what each tile must print.
+  const SHORT = '175 g $4.95|450 g $11.95|1 kg $24.95', LONG = '175 g $5.50|450 g $12.95|1 kg $26.95';
+  const want = { Rigatoni: SHORT, Fusilli: SHORT, Paccheri: SHORT, Gigli: SHORT, Radiatori: SHORT, Caserecce: SHORT, Tagliatelle: LONG, Bucatini: LONG, Mafalde: LONG };
+  ['Tagliatelle', 'Spaghetti', 'Bucatini', 'Mafalde', 'Rigatoni', 'Fusilli', 'Paccheri', 'Gigli', 'Radiatori', 'Caserecce', 'Fresh Pasta Sheets', 'Gnocchi', 'Ravioli Ricotta e Spinaci', 'Cappellacci'].forEach((name) => {
+    const tile = new RegExp('<strong>' + name + '</strong></summary>\\s*<div class="detail">([^]*?)</div></details>').exec(cat);
+    assert.ok(tile, name + ': tile not found');
+    const list = /<ul class="tile-prices"[^>]*>([^]*?)<\/ul>/.exec(tile[1]);
+    const got = list ? list[1].replace(/<li><span>([^<]+)<\/span><strong>([^<]+)<\/strong><\/li>/g, '$1 $2|').replace(/\|$/, '') : null;
+    assert.strictEqual(got, want[name] || null, name + ': the tile prints ' + got + ', Erika\'s list says ' + (want[name] || 'no price yet'));
+    const offer = /<p class="tile-offer">([^]*?)<\/p>/.exec(tile[1]);
+    assert.strictEqual(!!offer, want[name] === SHORT, name + ': the intro offer line is ' + (offer ? 'shown' : 'missing'));
+    if (offer) assert.ok(offer[1].includes('175 g for $3.50. Limit one trial pack per customer.'), name + ': the offer wording is not Erika\'s');
+  });
   const month = /Pasta of the month[^]*?<\/article>/.exec(shop);
   assert.ok(month && !/\d+\s?g\b|\$\s?\d/.test(month[0]), 'the pasta of the month still shows a weight or price');
   const tileCss = /\.tile\{([^}]*)\}/.exec(shop);
@@ -741,18 +757,25 @@ test('Pasta & Market items: no grams or prices, icons without a card behind them
   assert.ok(icon, 'the Baked Lasagne card has no icon');
   assert.ok(fs.existsSync(path.join(__dirname, '..', icon[1])), 'the Baked Lasagne icon file is missing: ' + icon[1]);
   assert.ok(!/\$\s?\d/.test(row.slice(row.indexOf('aria-labelledby="lasagne-h"'), lasAt + 600)), 'a price was put on the Baked Lasagne card');
+  // Erika, 2026-12-07: an oven icon and "Ready to bake at home", no reheating wording.
+  const las = row.slice(row.indexOf('aria-labelledby="lasagne-h"'), row.indexOf('</article>', lasAt));
+  assert.strictEqual(icon[1], 'images/market/market-lasagne-oven.svg', 'the Baked Lasagne card does not use the oven icon');
+  assert.ok(las.includes('Ready to bake at home'), 'the lasagne card does not say Ready to bake at home');
+  assert.ok(!/reheat/i.test(las), 'the lasagne card still talks about reheating');
   assert.ok(/\.tortellini-row\{[^}]*flex-wrap:wrap/.test(shop), 'the two feature cards cannot stack on a phone');
 });
 
 // Haruun, 2026-12-01: "make it so they can purchase pasta once again from the
-// Pasta & Market". Every plain fresh-pasta shape opens the order form. No size
-// or per-gram price: payment is per pasta (MARKET_PAY in build.js, links from
-// Erika). Pickup only Thu to Sun.
-test('market pasta can be bought again: Order for pickup per pasta, no sizes, Thu to Sun pickup', () => {
+// Pasta & Market". Every plain fresh-pasta shape opens the order form. Pickup
+// only Thu to Sun. Erika, 2026-12-07: the form asks for a size, with its
+// price, for the pastas she priced (lib/delivery/price-list.js).
+test('market pasta can be bought again: Order for pickup per pasta, a size for priced pastas, Thu to Sun pickup', () => {
   const shop = read('pasta-shop.html');
   const modals = shop.match(/data-order-modal/g) || [];
   assert.strictEqual(modals.length, 1, 'pasta-shop.html should carry exactly one order form, found ' + modals.length);
-  assert.ok(!/data-order-size|data-sizes|\b450 ?g\b|\b1 ?kg\b/.test(shop), 'a size or per-gram choice is back on the market page');
+  assert.ok(/<select id="om-size" name="size" data-order-size><\/select>/.test(shop), 'the order form has no size choice');
+  const table = JSON.parse(/<script id="pasta-prices" type="application\/json">([^<]*)<\/script>/.exec(shop)[1]);
+  assert.deepStrictEqual(table, require('../lib/delivery/price-list').table(), 'the order form is not given the price list');
   ['Tagliatelle', 'Spaghetti', 'Bucatini', 'Mafalde', 'Rigatoni', 'Fusilli', 'Paccheri', 'Gigli', 'Radiatori', 'Caserecce', 'Fresh Pasta Sheets'].forEach((name) => {
     const tile = new RegExp('<strong>' + name + '</strong></summary>\\s*<div class="detail">([^]*?)</div></details>').exec(shop);
     assert.ok(tile, name + ': tile not found');
@@ -770,7 +793,7 @@ test('market pasta can be bought again: Order for pickup per pasta, no sizes, Th
   [1, 2, 3].forEach((d) => assert.deepStrictEqual(pick.hours[d], [], 'pasta pickup offered on weekday ' + d));
   [4, 5, 6, 0].forEach((d) => assert.deepStrictEqual(pick.hours[d], market[d], 'pasta pickup on weekday ' + d + ' is not the market hours'));
   const js = fs.readFileSync(path.join(ROOT, 'js', 'main.js'), 'utf8');
-  assert.ok(/omForm\.dataset\.subject = 'Pasta Shop Order: ' \+ product;/.test(js), 'main.js no longer names the pasta in the order subject');
+  assert.ok(js.includes("omForm.dataset.subject = 'Pasta Shop Order: ' + omCurrent + (pick ? ', ' + pick.size : '');"), 'main.js no longer names the pasta and size in the order subject');
 });
 
 test('the Experiences hub shows its four cards in one row of four on desktop', () => {
@@ -1098,7 +1121,9 @@ test('with the Delivery switch on, the order form offers Pickup or Delivery and 
     ['delivery_address', 'delivery_unit', 'delivery_postal'].forEach((n) => assert.ok(form[1].includes('name="' + n + '"'), n + ' field missing'));
     assert.ok(/data-delivery-fields hidden/.test(form[1]), 'the address fields show before Delivery is chosen');
     assert.ok(/data-delivery-check/.test(form[1]) && /data-delivery-quote/.test(form[1]), 'no way to check the delivery fee');
-    assert.ok(!/[$]\s?\d/.test(form[1]), 'a dollar amount is printed in the form: the fee is Uber\'s, per address');
+    const fulfil = form[1].slice(form[1].indexOf('data-fulfil'), form[1].indexOf('data-order-size-field'));
+    assert.ok(fulfil.length > 200, 'the delivery part of the form was not found');
+    assert.ok(!/[$]\s?\d/.test(fulfil), 'a dollar amount is printed in the delivery part of the form: the fee is Uber\'s, per address');
     const card = /<article class="m-card reveal" id="delivery">([\s\S]*?)<\/article>/.exec(shop);
     assert.ok(card && !/coming soon/i.test(card[1]) && /Thursday to Sunday/.test(card[1]), 'the Delivery card still reads coming soon: ' + (card && card[1]));
     // The page script must carry what the form needs.

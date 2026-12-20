@@ -127,7 +127,7 @@
         if (r.body.push) { state.pushConfigured = !!r.body.push.configured; state.vapidKey = r.body.push.publicKey || ''; }
         // Only touch the badge if the count changed and we're not already on the
         // notifications view (which re-renders itself).
-        if (prev !== state.unread && state.active !== '__notifications') {
+        if (prev !== state.unread && state.active !== '__notifications' && state.active !== '__pastificio') {
           var badgeHost = document.querySelector('.navbtn--bell');
           if (badgeHost) renderShell();
         }
@@ -319,6 +319,9 @@
     nav.appendChild(h('button', { class: 'navbtn' + (state.active === '__analytics' ? ' active' : ''), onclick: function () { state.active = '__analytics'; renderShell(); } }, [
       h('span', { class: 'ic', text: '📈' }), h('span', { text: 'Analytics' })
     ]));
+    nav.appendChild(h('button', { class: 'navbtn' + (state.active === '__pastificio' ? ' active' : ''), onclick: function () { state.active = '__pastificio'; renderShell(); } }, [
+      h('span', { class: 'ic', text: '📦' }), h('span', { text: 'Pastificio — Inventory' })
+    ]));
     state.groups.forEach(function (g) {
       nav.appendChild(h('button', { class: 'navbtn' + (state.active === g.id ? ' active' : ''), onclick: function () { state.active = g.id; renderShell(); } }, [
         h('span', { class: 'ic', text: g.icon || '•' }), h('span', { text: g.title })
@@ -347,6 +350,7 @@
     else if (state.active === '__classes') renderClasses(main);
     else if (state.active === '__contacts') renderContacts(main);
     else if (state.active === '__analytics') renderAnalytics(main);
+    else if (state.active === '__pastificio') renderPastificio(main);
     else renderGroup(main, state.groups.filter(function (g) { return g.id === state.active; })[0]);
 
     app.innerHTML = ''; app.appendChild(h('div', { class: 'shell' }, [nav, main]));
@@ -355,6 +359,104 @@
   function logout() {
     api('auth?action=logout', { method: 'POST', csrf: true }).then(function () { state.csrf = null; renderLogin(false); });
   }
+
+  /* ---------- Pastificio: weekly capacity, physical lots and movements ---------- */
+  function renderPastificio(main) {
+    main.appendChild(h('div',{class:'page-head'},[
+      h('h1',{text:'Pastificio — Production & Inventory'}),
+      h('p',{text:'Plan Market and Family Kitchen separately. Physical stock stays with its lot across weeks.'})
+    ]));
+    var host=h('div',{},[h('p',{text:'Loading inventory…'})]); main.appendChild(host);
+    function readWeek(week) {
+      host.textContent='Loading inventory…';
+      api('orders?sub=pastificio'+(week?'&week='+encodeURIComponent(week):'')).then(function(r){
+        if(r.status!==200) throw Error(r.body.error||'Could not load inventory.');
+        state.pastificioWeek=r.body.week; draw(r.body);
+      }).catch(function(e){host.textContent='';host.appendChild(h('div',{class:'notice',text:e.message}));host.appendChild(h('button',{class:'btn',text:'Retry',onclick:function(){readWeek(week);}}));});
+    }
+    function draw(data) {
+      host.textContent='';
+      var rows=data.rows, productMap={};
+      rows.forEach(function(r){productMap[r.product]=r;});
+      function card(title,children){return h('section',{class:'card'},[h('h2',{class:'card-title',text:title})].concat(children));}
+      function text(s){return h('p',{class:'help',text:s});}
+      function qty(n,unit){return unit==='g'?(n/1000).toLocaleString('en-CA',{maximumFractionDigits:3})+' kg':n+' portions';}
+      function field(label,el){return h('div',{class:'field'},[h('label',{},[label,el])]);}
+      function row(children){return h('div',{class:'field-row'},children);}
+      function input(type,attrs){return h('input',Object.assign({type:type,required:'required',style:'display:block;width:100%;margin-top:6px'},attrs||{}));}
+      function select(options){return h('select',{style:'display:block;width:100%;margin-top:6px',required:'required'},options.map(function(o){return h('option',{value:o[0],text:o[1]});}));}
+      function pickProduct(){return select(rows.map(function(r){return [r.product,r.product];}));}
+      function amount(el,product){var n=Number(el.value);return productMap[product].unit==='g'?Math.round(n*1000):n;}
+      function numeric(){return input('number',{min:'0',step:'0.001',max:'1000',value:'0'});}
+      function configureNumber(el,unit){el.step=unit==='g'?'0.001':'1';el.max=unit==='g'?'1000':'1000000';}
+      function showAmount(el,n,u){configureNumber(el,u);el.value=u==='g'?n/1000:n;}
+      function form(fields,label,getBody) {
+        var submit=h('button',{class:'btn',type:'submit',text:label});
+        var message=h('p',{role:'status',class:'help'});
+        var signature='', requestId='';
+        return h('form',{onsubmit:function(e){
+          e.preventDefault(); if(submit.disabled) return;
+          var body=getBody(); if(!body)return;
+          var next=JSON.stringify(body);
+          if(next!==signature){signature=next;requestId=crypto.randomUUID();}
+          body.requestId=requestId; submit.disabled=true;message.textContent='Saving…';
+          api('orders?sub=pastificio',{method:'POST',csrf:true,body:body}).then(function(r){
+            if(r.status!==200||!r.body.ok) throw Error(r.body.error||'Could not save.');
+            toast('Inventory saved.','ok');readWeek(data.week);
+          }).catch(function(e){message.textContent=e.message;submit.disabled=false;});
+        }},fields.concat([submit,message]));
+      }
+      function table(headers,body){
+        return h('div',{style:'overflow-x:auto'},[h('table',{style:'width:100%;border-collapse:collapse;text-align:left;min-width:590px;font-size:.88rem'},[
+          h('thead',{},[h('tr',{},headers.map(function(c){return h('th',{style:'padding:9px;border-bottom:2px solid var(--line);white-space:nowrap',text:c});}))]),
+          h('tbody',{},body.map(function(r){return h('tr',{},r.map(function(c){return h('td',{style:'padding:9px;border-bottom:1px solid var(--line);vertical-align:top',text:String(c)});}));}))
+        ])]);
+      }
+      var week=input('date',{value:data.week});
+      function shift(days){var d=new Date(data.week+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+days);readWeek(d.toISOString().slice(0,10));}
+      host.appendChild(card('Production week',[row([
+        field('Week beginning Monday',week),
+        h('div',{style:'align-self:end;display:flex;gap:7px;flex-wrap:wrap'},[
+          h('button',{class:'btn btn--ghost btn--sm',text:'Previous',onclick:function(){shift(-7);}}),
+          h('button',{class:'btn btn--ghost btn--sm',text:'Next',onclick:function(){shift(7);}}),
+          h('button',{class:'btn btn--ghost btn--sm',text:'Go',onclick:function(){if(week.value)readWeek(week.value);}})
+        ])
+      ]),text('Order quantities are from existing dashboard records; in-store sales and withdrawals must be recorded manually. Public checkout is not yet stock-limited.')]));
+      if(!data.demand)host.appendChild(h('p',{class:'notice',text:'Online preorder data unavailable; check Orders & Bookings before planning.'}));
+      else if(data.demand.exceptions.length)host.appendChild(h('p',{class:'notice',text:data.demand.exceptions.length+' open order(s) lack a mapped product, size or date. Review Orders & Bookings before planning.'}));
+      var active=rows.filter(function(r){
+        var d=data.demand&&data.demand.byProduct[r.product];
+        return r.plan.market||r.plan.restaurant||r.produced.market||r.produced.restaurant||r.stock.market||r.stock.restaurant||d;
+      });
+      host.appendChild(card('Weekly allocations and available physical stock',[
+        text('Plans and production refer to the selected week; usable stock shows all lots not past their recorded use-by date. Paid preorders are open orders due in the selected week, not deductions from physical stock.'),
+        active.length?table(['Pasta','Market plan','Restaurant plan','Produced M / R','Paid / other orders','Market stock','Restaurant stock'],active.map(function(r){var d=data.demand&&data.demand.byProduct[r.product]||{paid:0,pending:0};return [r.product,qty(r.plan.market,r.unit),qty(r.plan.restaurant,r.unit),qty(r.produced.market,r.unit)+' / '+qty(r.produced.restaurant,r.unit),data.demand?qty(d.paid,r.unit)+' / '+qty(d.pending,r.unit):'Unavailable',qty(r.stock.market,r.unit),qty(r.stock.restaurant,r.unit)];})):text('No plan or inventory recorded yet. Start below.')
+      ]));
+      var pp=pickProduct(), pm=numeric(), pr=numeric(), pl=h('p',{class:'help'});
+      function planFields(){var r=productMap[pp.value];showAmount(pm,r.plan.market,r.unit);showAmount(pr,r.plan.restaurant,r.unit);pl.textContent=r.unit==='g'?'Enter capacity in kg (e.g. 5.450).':'Enter whole portions.';}
+      pp.addEventListener('change',planFields);planFields();
+      host.appendChild(card('Set weekly maximums',[form([field('Pasta',pp),pl,row([field('Market maximum',pm),field('Family Kitchen maximum',pr)])],'Save allocation',function(){return {action:'plan',week:data.week,product:pp.value,market:amount(pm,pp.value),restaurant:amount(pr,pp.value)};})]));
+      var bp=pickProduct(), bm=numeric(), br=numeric(), bl=h('p',{class:'help'});
+      function batchFields(){var r=productMap[bp.value];configureNumber(bm,r.unit);configureNumber(br,r.unit);bl.textContent=r.unit==='g'?'Enter actual weights in kg.':'Enter actual whole portions.';}
+      bp.addEventListener('change',batchFields);batchFields();
+      var lot=input('text',{maxlength:64,placeholder:'TAG-20270113-01'}), date=input('date',{value:data.today,max:data.today}), expiry=input('date'), operator=input('text',{maxlength:100}), ingredients=input('text',{maxlength:1000,placeholder:'Flour batch / eggs batch / supplier lots'}), storage=select([['Refrigerated','Refrigerated'],['Frozen','Frozen'],['Other documented storage','Other documented storage']]);
+      host.appendChild(card('Record a production lot',[text('Set maximums for the production date’s week first. Record actual production, ingredient lot references, storage and the verified use-by date.'),form([row([field('Pasta',bp),field('Unique lot code',lot)]),row([field('Production date',date),field('Use-by date',expiry)]),bl,row([field('Market allocation',bm),field('Family Kitchen allocation',br)]),row([field('Operator',operator),field('Storage',storage)]),field('Ingredient / supplier lot references',ingredients)],'Record lot',function(){return {action:'batch',product:bp.value,lot:lot.value,date:date.value,expiry:expiry.value,market:amount(bm,bp.value),restaurant:amount(br,bp.value),operator:operator.value,ingredients:ingredients.value,storage:storage.value};})]));
+      var lots=data.batches.filter(function(b){return b.marketRemaining||b.restaurantRemaining;});
+      host.appendChild(card('Physical lots',[lots.length?table(['Lot / pasta','Made / use-by','Operator / storage','Market','Restaurant','Ingredient lots'],lots.map(function(b){var u=productMap[b.product].unit;return [b.lot+' · '+b.product,b.date+' / '+b.expiry+(b.expiry<data.today?' · past use-by':''),b.operator+' / '+b.storage,qty(b.marketRemaining,u),qty(b.restaurantRemaining,u),b.ingredients];})):text('No remaining physical lots.')]));
+      if(lots.length){
+        var ml=select(lots.map(function(b){return [b.lot,b.lot+' · '+b.product];})), kind=select([['transfer','Internal transfer'],['sale','Market sale / fulfilled preorder'],['consumption','Restaurant consumption'],['waste','Waste']]), from=select([['market','Market'],['restaurant','Family Kitchen']]), to=select([['restaurant','Family Kitchen'],['market','Market']]), ma=numeric(), mn=input('text',{maxlength:500}), mh=h('p',{class:'help'});
+        mn.required=false;ma.min='0.001';
+        var tofield=field('To',to);
+        function moveFields(){var b=lots.find(function(b){return b.lot===ml.value;});if(kind.value==='sale')from.value='market';if(kind.value==='consumption')from.value='restaurant';from.disabled=kind.value==='sale'||kind.value==='consumption';tofield.hidden=kind.value!=='transfer';to.value=from.value==='market'?'restaurant':'market';var u=productMap[b.product].unit;configureNumber(ma,u);ma.min=u==='g'?'0.001':'1';mh.textContent='Remaining at source: '+qty(b[from.value+'Remaining'],u)+' — enter '+(u==='g'?'kg':'portions')+'.';mn.required=kind.value==='waste';}
+        [ml,kind,from].forEach(function(el){el.addEventListener('change',moveFields);});moveFields();
+        host.appendChild(card('Record inventory movement',[form([row([field('Lot',ml),field('Movement',kind)]),row([field('From',from),tofield]),mh,row([field('Quantity',ma),field('Reference / waste reason',mn)])],'Record movement',function(){var b=lots.find(function(b){return b.lot===ml.value;});return {action:'movement',lot:ml.value,kind:kind.value,from:from.value,to:to.value,amount:amount(ma,b.product),note:mn.value};})]));
+      }
+      var history=data.history;
+      host.appendChild(card('Activity log — selected week',[history.length?table(['Recorded','Action','Product / lot','Details','Recorded by'],history.map(function(e){var u=productMap[e.product].unit, detail=e.action==='movement'?qty(e.amount,u)+' '+e.kind+' from '+e.from+(e.to?' to '+e.to:'')+(e.note?' · '+e.note:''):'Market '+qty(e.market,u)+' / Restaurant '+qty(e.restaurant,u);return [e.recordedAt?new Date(e.recordedAt).toLocaleString('en-CA',{timeZone:'America/Edmonton'}):'',e.action,e.product+(e.lot?' · '+e.lot:''),detail,e.recordedBy||'admin'];})):text('No activity this week.')]));
+    }
+    readWeek(state.pastificioWeek);
+  }
+
 
   /* ---------- group form ---------- */
   function renderGroup(main, group) {

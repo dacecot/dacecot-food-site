@@ -30,6 +30,7 @@ module.exports = async (req, res) => {
   if (req.method === 'GET') {
     if (!auth.requireAuth(req, res, false)) return;
     const q = parseQuery(req);
+    if (q.sub === 'pastificio') return require('../../lib/pastificio/service').handle(req, res, null, q.week);
     // ?sub=analytics&days=7|30|90 → the site's own visit counts (lib/analytics.js).
     if (q.sub === 'analytics') {
       try {
@@ -125,6 +126,7 @@ module.exports = async (req, res) => {
 
     const id = String(body.id || '').trim();
     const action = String(body.action || '').trim();
+    if (parseQuery(req).sub === 'pastificio') return require('../../lib/pastificio/service').handle(req, res, s, null, body);
 
     // Notification bell: mark read / mark all read, and save/remove a push
     // subscription (?sub=notify). Grouped here to add no new serverless file.

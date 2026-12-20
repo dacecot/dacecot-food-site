@@ -577,16 +577,43 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
 </div>
 
 <script>
-const hover=matchMedia('(hover: hover) and (pointer: fine)');
-document.querySelectorAll('.tile').forEach(tile=>{
-  const summary=tile.querySelector('summary');
-  let pinned=false;
-  const detail=tile.querySelector('.detail');
-  tile.addEventListener('pointerenter',e=>{if(hover.matches&&e.pointerType==='mouse')tile.open=true});
-  tile.addEventListener('pointerleave',()=>{if(hover.matches&&!pinned&&!detail.contains(document.activeElement))tile.open=false});
-  summary.addEventListener('click',e=>{e.preventDefault();pinned=!pinned;tile.open=pinned});
-  tile.addEventListener('keydown',e=>{if(e.key==='Escape'){pinned=false;tile.open=false;summary.focus()}});
-});
+// One card at a time. Mouse hover never pins a card; touch and keyboard
+// can toggle it, and tapping elsewhere or pressing Escape closes it.
+(() => {
+  const tiles = [...document.querySelectorAll('.tile')];
+  const openOnly = tile => tiles.forEach(other => { other.open = other === tile; });
+  tiles.forEach(tile => {
+    const summary = tile.querySelector('summary');
+    let lastPointer = '';
+    tile.addEventListener('pointerenter', e => {
+      if (e.pointerType === 'mouse') openOnly(tile);
+    });
+    tile.addEventListener('pointerleave', e => {
+      if (e.pointerType === 'mouse') tile.open = false;
+    });
+    summary.addEventListener('pointerdown', e => { lastPointer = e.pointerType; });
+    summary.addEventListener('click', e => {
+      e.preventDefault();
+      const pointer = e.detail === 0 ? '' : (e.pointerType || lastPointer);
+      if (pointer === 'mouse') openOnly(tile);
+      else openOnly(tile.open ? null : tile);
+      lastPointer = '';
+    });
+    tile.addEventListener('focusout', e => {
+      if (!tile.contains(e.relatedTarget)) tile.open = false;
+    });
+    tile.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && tile.open) {
+        e.preventDefault();
+        tile.open = false;
+        summary.focus();
+      }
+    });
+  });
+  document.addEventListener('pointerdown', e => {
+    if (!tiles.some(tile => tile.contains(e.target))) openOnly(null);
+  });
+})();
 </script>
 <script>
 (() => {

@@ -159,12 +159,12 @@ function specialtyCardOn(day) {
   return els.filter((e) => !e.removed && !e.hidden);
 }
 
-test('in December the Monthly Specialty Menu goes to the Christmas and New Year menus on Pasta & Market', () => {
+test('in December the Monthly Specialty Menu goes to the Christmas and New Year menus on this page', () => {
   assert.strictEqual(count(menu, 'Dessert Menu'), 0, 'the Dessert card is back');
-  assert.ok(/id="holidays"/.test(pastaShop), 'pasta-shop.html has no #holidays section to land on');
+  if (BUILD_DAY <= SPECIALTY.HOLIDAY_UNTIL) assert.ok(/id="holidays"/.test(menu), 'menu.html has no #holidays section to land on');
   if (content.get('specialtyMenuPdf') || BUILD_DAY > SPECIALTY.HOLIDAY_UNTIL) return;
   const shown = specialtyCardOn(BUILD_DAY);
-  assert.ok(shown.length === 1 && shown[0].body.includes('href="pasta-shop.html#holidays"'), 'Monthly Specialty Menu does not link pasta-shop.html#holidays');
+  assert.ok(shown.length === 1 && shown[0].body.includes('href="#holidays"'), 'Monthly Specialty Menu does not link #holidays');
 });
 
 test('the specialty card shows the right window each day without a rebuild (holiday menus, then coming soon from Jan 1)', () => {
@@ -722,7 +722,7 @@ test('Pasta & Market items: sizes and prices only where Erika priced them, icons
   const SHORT = '175 g $4.95|450 g $11.95|1 kg $24.95', LONG = '175 g $5.50|450 g $12.95|1 kg $26.95';
   const want = { Rigatoni: SHORT, Fusilli: SHORT, Paccheri: SHORT, Gigli: SHORT, Radiatori: SHORT, Caserecce: SHORT, Tagliatelle: LONG, Bucatini: LONG, Mafalde: LONG };
   ['Tagliatelle', 'Spaghetti', 'Bucatini', 'Mafalde', 'Rigatoni', 'Fusilli', 'Paccheri', 'Gigli', 'Radiatori', 'Caserecce', 'Fresh Pasta Sheets', 'Gnocchi', 'Ravioli Ricotta e Spinaci', 'Cappellacci'].forEach((name) => {
-    const tile = new RegExp('<strong>' + name + '</strong></summary>\\s*<div class="detail">([^]*?)</div></details>').exec(cat);
+    const tile = new RegExp('<strong>' + name + '</strong>(?:<span class="(?:tag|stock)[^]*?)?</summary>\\s*<div class="detail">([^]*?)</div></details>').exec(cat);
     assert.ok(tile, name + ': tile not found');
     const list = /<ul class="tile-prices"[^>]*>([^]*?)<\/ul>/.exec(tile[1]);
     const got = list ? list[1].replace(/<li><span>([^<]+)<\/span><strong>([^<]+)<\/strong><\/li>/g, '$1 $2|').replace(/\|$/, '') : null;
@@ -731,8 +731,7 @@ test('Pasta & Market items: sizes and prices only where Erika priced them, icons
     assert.strictEqual(!!offer, want[name] === SHORT, name + ': the intro offer line is ' + (offer ? 'shown' : 'missing'));
     if (offer) assert.ok(offer[1].includes('175 g for $3.50. Limit one trial pack per customer.'), name + ': the offer wording is not Erika\'s');
   });
-  const month = /Pasta of the month[^]*?<\/article>/.exec(shop);
-  assert.ok(month && !/\d+\s?g\b|\$\s?\d/.test(month[0]), 'the pasta of the month still shows a weight or price');
+  assert.ok(!/Pasta of the month/i.test(shop), 'the Paccheri block is back (taken off 2026-12-21)');
   const tileCss = /\.tile\{([^}]*)\}/.exec(shop);
   assert.ok(tileCss, 'no .tile rule');
   assert.ok(!/background|border|box-shadow/.test(tileCss[1]), 'the tile has a card again: ' + tileCss[1]);
@@ -775,9 +774,12 @@ test('market pasta can be bought again: Order for pickup per pasta, a size for p
   assert.strictEqual(modals.length, 1, 'pasta-shop.html should carry exactly one order form, found ' + modals.length);
   assert.ok(/<select id="om-size" name="size" data-order-size><\/select>/.test(shop), 'the order form has no size choice');
   const table = JSON.parse(/<script id="pasta-prices" type="application\/json">([^<]*)<\/script>/.exec(shop)[1]);
-  assert.deepStrictEqual(table, require('../lib/delivery/price-list').table(), 'the order form is not given the price list');
+  const list = require('../lib/delivery/price-list').table();
+  assert.deepStrictEqual(table.Spaghetti.map((o) => [o.size, o.cents]), [['175 g', null], ['450 g', null], ['1 kg', null]], 'Spaghetti: a size for its weekly limit, and no price until Erika confirms one');
+  delete table.Spaghetti;
+  assert.deepStrictEqual(table, list, 'the order form is not given the price list');
   ['Tagliatelle', 'Spaghetti', 'Bucatini', 'Mafalde', 'Rigatoni', 'Fusilli', 'Paccheri', 'Gigli', 'Radiatori', 'Caserecce', 'Fresh Pasta Sheets'].forEach((name) => {
-    const tile = new RegExp('<strong>' + name + '</strong></summary>\\s*<div class="detail">([^]*?)</div></details>').exec(shop);
+    const tile = new RegExp('<strong>' + name + '</strong>(?:<span class="(?:tag|stock)[^]*?)?</summary>\\s*<div class="detail">([^]*?)</div></details>').exec(shop);
     assert.ok(tile, name + ': tile not found');
     assert.ok(new RegExp('data-order-open data-product="' + name + '"( data-pay="https://square\\.link/u/\\w+")?>Order for pickup</button>').test(tile[1]), name + ' has no Order for pickup button');
     assert.ok(!/mailto:/.test(tile[1]), name + ' still sends guests to email instead of the order form');
@@ -891,7 +893,7 @@ test('Pasta & Market page is built from the site design, with its photos as file
     'pasta-shop.html redefines the site palette with its own colours');
   assert.ok((html.match(/class="btn btn--/g) || []).length >= 8, 'pasta-shop.html buttons are not the site .btn pills');
   const srcs = [...html.matchAll(/(?:src="|url\(')(images\/market\/[^"')]+)/g)].map((m) => m[1]);
-  assert.ok(srcs.length >= 20, 'expected the market photos as images/market files, found ' + srcs.length);
+  assert.ok(srcs.length >= 18, 'expected the market photos as images/market files, found ' + srcs.length);
   srcs.forEach((s) => assert.ok(fs.existsSync(path.join(ROOT, s)), s + ' is referenced but missing'));
 });
 
@@ -1027,12 +1029,26 @@ test('Google gets the restaurant hours on the Restaurant and the market hours on
   });
 });
 
-/* Pasta & Market holiday menus: Erika's Christmas and New Year's pages drawn
+/* The holiday menus (on the Menu page since 2026-12-21): Erika's Christmas and New Year's pages drawn
    as text (Haruun, 2026-12-01), every name and price from holiday-menu-data.js,
-   placed right after "Fresh pasta, Thursday to Sunday". */
-test('the holiday menus on Pasta & Market print every dish and price from the data, in order', () => {
+   up through December 31. */
+test('no page shows an unfilled {{SLOT}}, and nothing is filled in inside a comment', () => {
+  const pages = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'));
+  const previews = fs.readdirSync(path.join(ROOT, 'lib', 'preview')).map((f) => 'lib/preview/' + f);
+  assert.ok(pages.length > 10 && previews.length >= 3, 'found too few pages to check');
+  pages.concat(previews).forEach((f) => {
+    const left = read(f).match(/\{\{[A-Z_]+\}\}/);
+    assert.ok(!left, f + ' prints ' + (left && left[0]));
+  });
+});
+
+test('the holiday menus on the Menu page print every dish and price from the data, in order', () => {
+  assert.ok(!/id="holidays"|holiday-panel/.test(pastaShop), 'the holiday menus are still on Pasta & Market');
+  if (BUILD_DAY > SPECIALTY.HOLIDAY_UNTIL) return assert.ok(!/id="holidays"/.test(menu), 'the holiday menus are still up in the new year');
   const HOL = require('../.claude/holiday-menu-data');
-  const shop = read('pasta-shop.html');
+  const shop = menu.replace(/<!--[\s\S]*?-->/g, ''); // what a guest sees, not what a comment holds
+  assert.ok(shop.includes('Orders closed December 18') && !/To order, email/.test(shop), 'the page still invites holiday orders after the deadline');
+  assert.ok(/id="holidays" data-show-until="2026-12-31"/.test(shop), 'the section does not take itself down');
   HOL.menus.forEach((m) => {
     const at = shop.indexOf('id="hm-' + m.id + '"');
     assert.ok(at > -1, 'no ' + m.title + ' menu panel');
@@ -1046,10 +1062,34 @@ test('the holiday menus on Pasta & Market print every dish and price from the da
   assert.ok(!/<dialog/.test(shop), 'the old picture pop-ups are back');
 });
 
-test('the holiday menus sit right after the fresh-pasta section, and no market title is in capitals', () => {
+/* Meeting with Erika, 2026-12-21: what came off the Pasta & Market page, and
+   what every pasta says about when it can be had. */
+test('Pasta & Market: nothing out of date, no Takeaway, a tag on every orderable pasta and a bar on every made-to-order one', () => {
+  const shop = pastaShop.replace(/<!--[\s\S]*?-->/g, '');
+  [/This week ·/, /Dec 3–6|Dec 10–13|Dec 17–20/, /Opens December 3/, /close December 18/, /Takeaway/i, /market-pasta-of-the-month\.webp" alt=""[^>]*><div>/].forEach((re) => assert.ok(!re.test(shop), 'still on the page: ' + re));
+  const cat = require('../lib/market/catalog');
+  cat.PREORDER.filter((p) => p.unit === 'kg').forEach((p) => assert.ok(shop.includes('<strong>' + p.name + '</strong><span class="tag tag--order">Pre-order</span><span class="stock" data-stock="' + p.name + '" hidden>'), p.name + ' has no pre-order tag and bar'));
+  cat.ALWAYS.forEach((n) => assert.ok(shop.includes('<strong>' + n + '</strong><span class="tag">Always available</span>'), n + ' is not marked always available'));
+  assert.strictEqual(count(shop, 'data-stock="'), cat.PREORDER.length);
+  assert.ok(/data-stock="Baked Lasagne"[\s\S]{0,260}data-order-open data-product="Baked Lasagne"/.test(shop), 'the lasagne cannot be pre-ordered');
+  assert.ok(/js\/market\.js\?v=/.test(shop), 'nothing fills the bars');
+  assert.ok(shop.includes('id="wholesale"'), 'Wholesale stays (Haruun, 2026-12-21)');
+});
+
+test('Specialty pasta: a request form with phone, pasta and notes, offering exactly the pastas listed', () => {
+  const form = /<form class="m-card" data-formsubmit data-subject="Specialty Pasta Request — da Cecot"[\s\S]*?<\/form>/.exec(pastaShop);
+  assert.ok(form, 'no request form');
+  ['name="phone" autocomplete="tel" required', 'name="pasta_type" required', 'data-word-limit="300"'].forEach((n) => assert.ok(form[0].includes(n), n));
+  const listed = [...pastaShop.slice(pastaShop.indexOf('<div class="special-list')).split('</div>')[0].matchAll(/<li><strong>([^<]+)</g)].map((m) => m[1]);
+  const offered = [...form[0].matchAll(/<option>([^<]+)</g)].map((m) => m[1]);
+  assert.strictEqual(listed.length, 13);
+  assert.deepStrictEqual(offered, listed.concat('Something else'));
+});
+
+test('the market sections are in order, and no market title is in capitals', () => {
   const shop = read('pasta-shop.html');
-  const avail = shop.indexOf('id="avail-h"'), hol = shop.indexOf('id="holidays"'), dough = shop.indexOf('id="dough-h"');
-  assert.ok(avail > -1 && avail < hol && hol < dough, 'expected availability → holidays → doughs');
+  const avail = shop.indexOf('id="avail-h"'), dough = shop.indexOf('id="dough-h"');
+  assert.ok(avail > -1 && avail < dough, 'expected availability → doughs');
   const body = shop.slice(shop.indexOf('<div class="mercato">'), shop.indexOf('<footer'));
   const caps = [...body.matchAll(/<(h\d|strong|summary|li|p|span)[^>]*>([^<]*[A-Z]{4,}[^<]*)</g)].map((x) => x[2]).filter((t) => !/^(CAD|EVOO)$/.test(t.trim()));
   assert.deepStrictEqual(caps, [], 'all-capitals text on the market page');
@@ -1064,7 +1104,7 @@ test('the homepage and the Pasta & Market page print the market hours from the d
   // The market page lists the days one by one in two columns (Haruun, 2026-12-01).
   const heroAt = shop.indexOf('id="hours-market-hero"');
   assert.ok(heroAt > -1, 'no #hours-market-hero on the Pasta & Market page');
-  const hero = shop.slice(heroAt, shop.indexOf('class="market-hours__open"', heroAt));
+  const hero = shop.slice(heroAt, shop.indexOf('class="btn-group"', heroAt));
   const rows = [...hero.matchAll(/<tr><th scope="row">([^<]+)<\/th><td>([^<]+)<\/td><\/tr>/g)].map((m) => m[1] + ' ' + m[2]);
   assert.deepStrictEqual([...rows].sort(), [...expectRows('market')].sort(), 'Pasta & Market hero hours');
   assert.strictEqual(rows[rows.length - 1].endsWith('Closed'), expectRows('market').some((r) => r.endsWith('Closed')), 'closed days go last');
@@ -1085,7 +1125,7 @@ test('the market page draws nothing in capitals with CSS either, apart from the 
   const css = shop.slice(0, shop.indexOf('<div class="mercato">'));
   const rules = [...css.matchAll(/([^{}]+)\{[^}]*text-transform:\s*uppercase[^}]*\}/g)].map((m) => m[1].trim())
     .filter((sel) => /mercato|market|holiday|hsheet|pill|chips/.test(sel));
-  assert.deepStrictEqual(rules, ['.hsheet__brand'], 'market CSS that draws capitals: ' + rules.join(' | '));
+  assert.deepStrictEqual(rules, [], 'market CSS that draws capitals: ' + rules.join(' | '));
   assert.ok(/\.mercato \.label\{text-transform:none/.test(shop), 'the site-wide .label eyebrow still capitalises market labels');
 });
 

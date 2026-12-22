@@ -1,0 +1,99 @@
+<!-- Christmas and New Year's take-home menus, on the Menu page since 2026-12-21
+     (meeting with Erika; before that on Pasta & Market). build.js fills
+     the menus slot below from holiday-menu-data.js. Pre-orders closed December 18;
+     the section takes itself down after December 31. -->
+<style>
+/* Holiday meals: dark photo band; Erika's Christmas and New Year's menus drawn
+   as text in her design (rust / maroon sheet, gold title, italic subtitle,
+   letterhead row, gold rules). Palatino is the face her pages use; the stack
+   falls back to Georgia where Palatino is not installed. */
+.holiday{position:relative;color:var(--cream);background:linear-gradient(180deg,rgba(25,18,12,.78),rgba(25,18,12,.9)),var(--holiday-photo) center/cover no-repeat,var(--charcoal)}
+.holiday h2{color:var(--cream)}
+.holiday .label{margin-bottom:12px}
+.holiday-copy{max-width:640px;margin:0 auto 34px}
+.holiday-copy a{text-decoration:underline;text-underline-offset:3px}
+.holiday .deadline{display:inline-block;margin:16px 0 10px;padding:6px 16px;border-radius:var(--radius);background:var(--gold);color:var(--brown);font-family:var(--sans);font-weight:600;font-size:.86rem;letter-spacing:.3px}
+.holiday-tabs{display:flex;justify-content:center;gap:12px;margin:0 0 26px;flex-wrap:wrap}
+.holiday-tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:200px;padding:12px 22px;border:1px solid rgba(211,168,58,.7);border-radius:var(--radius);background:transparent;color:var(--cream);font-family:var(--sans);font-weight:600;font-size:.95rem;cursor:pointer}
+.holiday-tabs button small{font-weight:400;font-size:.8rem;opacity:.85}
+.holiday-tabs button[aria-selected="true"]{background:#d3a83a;border-color:#d3a83a;color:#3a1608}
+.holiday-panel+.holiday-panel{margin-top:30px}
+.hsheets{display:grid;gap:26px;justify-content:center;grid-template-columns:minmax(0,600px)}
+.hsheets--2{grid-template-columns:repeat(2,minmax(0,560px))}
+.hsheet{--bg:#82381c;--gold:#d3a83a;--ink:#fbf6ea;--rule:rgba(211,168,58,.75);background:var(--bg);color:var(--ink);padding:clamp(22px,3.4vw,40px) clamp(20px,3.4vw,42px) 26px;box-shadow:0 18px 50px rgba(0,0,0,.45);display:flex;flex-direction:column;font-family:var(--sans);text-align:left}
+.hsheet--new-year{--bg:#561606}
+.hsheet a{color:inherit;text-decoration:none}
+.hsheet a:hover{text-decoration:underline}
+.hsheet__brand{display:flex;justify-content:space-between;font-size:.8rem;letter-spacing:.4px;text-transform:uppercase;margin:0 0 14px}
+.hsheet__title{font-family:"Palatino Linotype","Book Antiqua",Palatino,"URW Palladio L",Georgia,serif;font-weight:400;color:var(--gold);text-align:center;font-size:clamp(2.6rem,6vw,4rem);line-height:1;margin:0;letter-spacing:.5px}
+.hsheet__script{display:block;font-style:italic;color:var(--ink);font-size:clamp(1.15rem,2.2vw,1.5rem);margin-top:6px;letter-spacing:0}
+.hsheet__kind{text-align:center;margin:16px 0 2px;font-size:.98rem;letter-spacing:.3px}
+.hsheet__how{text-align:center;margin:0 0 14px;font-size:.86rem;opacity:.92;padding-bottom:14px;border-bottom:1px solid var(--rule)}
+.hsheet h4{font-family:"Palatino Linotype","Book Antiqua",Palatino,"URW Palladio L",Georgia,serif;font-weight:700;color:var(--gold);font-size:1.45rem;margin:16px 0 6px}
+.hsheet ul{list-style:none;margin:0;padding:0}
+.hsheet__item{display:grid;grid-template-columns:1fr auto;gap:2px 16px;padding:7px 0}
+.hsheet__name{font-family:"Palatino Linotype","Book Antiqua",Palatino,"URW Palladio L",Georgia,serif;font-weight:700;font-size:1.18rem;line-height:1.25}
+.hsheet__price{font-size:.95rem;white-space:nowrap;padding-top:3px;text-align:right}
+.hsheet__desc{grid-column:1/-1;font-size:.88rem;line-height:1.45;opacity:.95;max-width:46ch}
+.hsheet__group{margin:auto 0 0;padding-top:24px;text-align:center;font-size:.95rem}
+.hsheet__group p{margin:4px 0}
+.hsheet__group-q{font-size:1.02rem}
+.hsheet__small{font-size:.85rem;opacity:.92}
+.hsheet__foot{margin-top:22px;padding-top:14px;border-top:1px solid var(--rule);text-align:center;font-size:.98rem}
+.hsheet__foot p{margin:2px 0}
+.hsheets--1 .hsheet__group{margin-top:10px}
+/* Compact (Haruun, 2026-12-07) */
+.holiday-copy{margin-bottom:20px}
+.holiday .deadline{margin:10px 0 8px}
+.holiday-tabs{margin-bottom:16px}
+.holiday-tabs button{padding:9px 20px}
+.hsheet{padding:clamp(18px,2.6vw,30px) clamp(18px,3vw,36px) 20px}
+.hsheet__kind{margin-top:10px}
+.hsheet__how{margin-bottom:8px;padding-bottom:10px}
+.hsheet h4{margin:10px 0 2px}
+.hsheet__item{padding:4px 0}
+.hsheet__group{padding-top:14px}
+.hsheet__foot{margin-top:14px;padding-top:10px}
+.holiday :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.holiday .label{text-transform:none;letter-spacing:.4px;font-size:.92rem}
+@media(max-width:900px){.hsheets--2{grid-template-columns:minmax(0,600px)}}
+@media(max-width:700px){
+.hsheet__brand{font-size:.7rem}
+.hsheet__item{grid-template-columns:1fr}
+.hsheet__price{text-align:left;padding-top:0;white-space:normal}
+}
+</style>
+<section class="section holiday" id="holidays" data-show-until="2026-12-31" style="--holiday-photo:url('images/market/market-holiday-background.webp')" aria-labelledby="holiday-h">
+  <div class="container">
+    <div class="holiday-copy text-center reveal">
+      <span class="label">Christmas &amp; New Year</span>
+      <h2 id="holiday-h">Holiday meals</h2>
+      <p class="deadline">Orders closed December 18</p>
+      <p>Already ordered? The balance is due at pickup. For questions about your order, email <a href="mailto:info@dacecotfood.com">info@dacecotfood.com</a> or call <a href="tel:+18258884218">(825) 888-4218</a>.</p>
+    </div>
+{{HOLIDAY_MENUS}}
+  </div>
+</section>
+<script>
+(() => {
+  const tabs = document.querySelector('.holiday-tabs');
+  if (!tabs) return;
+  const buttons = [...tabs.querySelectorAll('[role="tab"]')];
+  const show = (btn, focus) => buttons.forEach((b) => {
+    const on = b === btn;
+    b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1;
+    document.getElementById(b.getAttribute('aria-controls')).hidden = !on;
+    if (on && focus) b.focus();
+  });
+  buttons.forEach((b, i) => {
+    b.addEventListener('click', () => show(b));
+    b.addEventListener('keydown', (e) => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (d) { e.preventDefault(); show(buttons[(i + d + buttons.length) % buttons.length], true); }
+      else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); show(buttons[e.key === 'Home' ? 0 : buttons.length - 1], true); }
+    });
+  });
+  tabs.hidden = false;
+  show(buttons[0]);
+})();
+</script>

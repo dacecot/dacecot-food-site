@@ -93,6 +93,9 @@ const handler = async (req, res) => {
         squarePaymentId: squarePaymentId,
         paidAt: new Date().toISOString()
       });
+      // A cart order is confirmed here: stock kept, emails and bell sent.
+      try { await require('../../lib/market/checkout').onPaid(sub); }
+      catch (e) { console.error('cart order confirmation failed', e && e.message); }
     }
 
     return res.status(200).json({ ok: true, matched: !!sub });

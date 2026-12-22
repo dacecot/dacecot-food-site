@@ -53,7 +53,7 @@ module.exports = async (req, res) => {
     if (q.sub === 'contacts') {
       try {
         const { aggregate } = require('../../lib/orders/contacts');
-        const contacts = aggregate(await store.list({}));
+        const contacts = aggregate((await store.list({})).filter((o) => o.type !== 'preview'));
         return res.status(200).json({ ok: true, count: contacts.length, contacts });
       } catch (e) { return res.status(502).json({ error: 'Could not load contacts: ' + (e && e.message || e) }); }
     }
@@ -95,7 +95,8 @@ module.exports = async (req, res) => {
     if (q.status) opts.status = String(q.status);
     if (q.limit) opts.limit = q.limit;
     try {
-      const orders = await store.list(opts);
+      // 'preview' = a test order from a /preview page (lib/market/checkout.js).
+      const orders = (await store.list(opts)).filter((o) => o.type !== 'preview');
       /* Attach follow-up state rather than letting the browser recompute it.
          The admin would otherwise need its own copy of the date maths, and the
          two would drift the first time either changed. */
@@ -236,6 +237,8 @@ module.exports = async (req, res) => {
       } else if (action === 'cancel') {
         const details = Object.assign({}, existing.details, { cancelled: true, cancelled_at: new Date().toISOString() });
         updated = await store.update(id, { details });
+        // The pasta goes back into the week's limit.
+        if (existing.type === 'order') { try { await require('../../lib/market/holds').release(id); } catch (e) { console.error('stock release failed', e && e.message); } }
         if (existing.email) { const r2 = await mailer.sendCancelled(updated); emailed = r2 && r2.ok ? 'cancellation email sent' : 'cancellation email failed'; }
       } else if (action === 'reschedule') {
         // new_date: free-form date string shown to the customer (class_date or pickup_day).

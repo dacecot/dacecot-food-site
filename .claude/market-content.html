@@ -13,11 +13,7 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
 .market-hours th{font-family:var(--sans);font-weight:600;padding-right:14px;white-space:nowrap}
 .market-hours td{text-align:right}
 .market-hours__note{margin-top:10px;font-size:.88rem;opacity:.9}
-.market-hours__open{margin-top:14px;font-weight:600}
 @media(max-width:520px){.market-hours__cols{gap:0 18px}.market-hours table,.market-hours__note{font-size:.84rem}.market-hours th{padding-right:8px}}
-.market-strip{background:var(--terracotta);color:#fff;text-align:center;padding:12px 24px;font-size:.95rem}
-.market-strip span{font-family:var(--sans);font-weight:600;letter-spacing:.4px;font-size:.78rem;margin-right:14px}
-.market-strip a{text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 
 /* Sticky shape navigation */
 .market-nav{position:sticky;top:var(--market-header-height,0px);z-index:8;background:var(--linen);border-bottom:1px solid var(--line)}
@@ -25,6 +21,8 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
 .market-nav .container::-webkit-scrollbar{display:none}
 .market-nav a{display:inline-flex;align-items:center;min-height:54px;font-family:var(--sans);font-weight:600;font-size:.84rem;letter-spacing:.3px;color:var(--brown);border-bottom:2px solid transparent;transition:color .2s,border-color .2s}
 .market-nav a:hover,.market-nav a:focus-visible{color:var(--terracotta);border-bottom-color:var(--terracotta)}
+
+.mercato .label{text-transform:none;letter-spacing:.4px;font-size:.92rem}
 
 /* Pills and chips */
 .mercato .pill,.mercato .chips span{display:inline-block;font-family:var(--sans);font-size:.76rem;font-weight:600;letter-spacing:.3px;line-height:1.4;padding:5px 12px;border-radius:var(--radius);background:var(--linen);color:var(--brown)}
@@ -43,20 +41,9 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
 .availability-card h3{margin-bottom:16px}
 .availability-card>strong{display:block;font-size:.95rem;margin-top:4px}
 .mercato .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 20px}
-.weeks{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:10px 0 16px}
-.weeks article{border:1px solid var(--line);border-radius:10px;padding:14px;font-size:.92rem}
-.weeks article:first-child{background:var(--linen);border-left:4px solid var(--olive)}
-.weeks p{margin-top:4px;font-size:.85rem;letter-spacing:.4px}
 .availability-card>p{font-size:.9rem;opacity:.85}
 .market-photo{border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
 .market-photo img{width:100%;height:auto}
-.featured{display:grid;grid-template-columns:180px 1fr;align-items:center;background:var(--olive);color:var(--cream);border-radius:12px;overflow:hidden;margin-top:48px;box-shadow:var(--shadow)}
-.featured>img{width:100%;height:100%;object-fit:contain;padding:22px;background:var(--linen)}
-.featured>div{padding:26px 32px}
-.featured .label{margin-bottom:8px}
-.featured h3{color:var(--cream);font-size:clamp(1.8rem,3vw,2.4rem);margin-bottom:10px}
-.featured p{margin:12px 0 6px}
-.featured strong{color:var(--gold)}
 
 /* Two doughs */
 .duos{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:8px}
@@ -111,7 +98,25 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
 .broth{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:8px;font-size:.92rem}
 .broth input{width:18px;height:18px;accent-color:var(--olive)}
 
+/* Always available / pre-order tags, and what is left this week (js/market.js) */
+.tag{display:inline-block;font-family:var(--sans);font-size:.78rem;font-weight:600;line-height:1.3;color:var(--olive)}
+.tag--order{color:var(--terracotta)}
+.tile summary .tag,.tile summary .stock{margin-top:-4px}
+.stock{display:block;width:130px;max-width:100%}
+.stock[hidden]{display:none}
+.stock__bar{display:block;height:7px;border-radius:99px;background:rgba(74,46,34,.14);overflow:hidden}
+.stock__bar>span{display:block;height:100%;width:0;border-radius:99px;background:var(--olive);transition:width .5s ease}
+.stock__text{display:block;margin-top:4px;font-family:var(--sans);font-size:.78rem;line-height:1.3;color:var(--brown)}
+.stock--out .stock__text{font-weight:600;color:#8a1c1c}
+.tortellini .stock{margin:12px auto 0;width:180px}
+.mercato button[disabled]{opacity:.55;cursor:not-allowed}
+
 /* Specialty pre-order */
+.request{max-width:640px;margin:16px auto 0;text-align:left}
+.request>summary{display:table;margin:0 auto;list-style:none;cursor:pointer}
+.request>summary::-webkit-details-marker{display:none}
+.request form{margin-top:18px;padding:22px 24px}
+.request .field__hint{margin-top:4px}
 .special-list{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:44px;text-align:left}
 .special-list ul{list-style:none;padding:10px 26px}
 .special-list li{border-bottom:1px solid var(--line);padding:14px 0}
@@ -123,7 +128,7 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
 .wholesale-band{background:var(--cream);border-bottom:1px solid var(--line)}
 .wholesale-band .container{display:flex;align-items:center;justify-content:center;gap:16px 34px;flex-wrap:wrap;padding-top:30px;padding-bottom:30px;text-align:center}
 
-/* House sauces & takeaway */
+/* House sauces */
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:30px}
 .pair article{overflow:hidden}
 .pair img{width:100%;height:clamp(180px,19vw,250px);object-fit:cover}
@@ -133,52 +138,15 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
 .pair ul{list-style:none;margin:6px 0 14px}
 .pair li{border-bottom:1px solid var(--line);padding:9px 0}
 
+.pair--one{grid-template-columns:minmax(0,820px);justify-content:center}
+.pair--one article{display:grid;grid-template-columns:1fr 1fr;align-items:stretch}
+.pair--one img{height:100%;min-height:200px}
+
 /* Bottega */
 .bottega article{padding:30px;text-align:left}
 .bottega ul{list-style:none}
 .bottega li{border-bottom:1px solid var(--line);padding:9px 0}
 .bottega li:last-child{border-bottom:0}
-
-/* Holiday meals: dark photo band; Erika's Christmas and New Year's menus drawn
-   as text in her design (rust / maroon sheet, gold title, italic subtitle,
-   letterhead row, gold rules). Palatino is the face her pages use; the stack
-   falls back to Georgia where Palatino is not installed. */
-.holiday{position:relative;color:var(--cream);background:linear-gradient(180deg,rgba(25,18,12,.78),rgba(25,18,12,.9)),var(--holiday-photo) center/cover no-repeat,var(--charcoal)}
-.holiday h2{color:var(--cream)}
-.holiday .label{margin-bottom:12px}
-.holiday-copy{max-width:640px;margin:0 auto 34px}
-.holiday-copy a{text-decoration:underline;text-underline-offset:3px}
-.mercato .label{text-transform:none;letter-spacing:.4px;font-size:.92rem}
-.holiday .deadline{display:inline-block;margin:16px 0 10px;padding:6px 16px;border-radius:var(--radius);background:var(--gold);color:var(--brown);font-family:var(--sans);font-weight:600;font-size:.86rem;letter-spacing:.3px}
-.holiday-tabs{display:flex;justify-content:center;gap:12px;margin:0 0 26px;flex-wrap:wrap}
-.holiday-tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:200px;padding:12px 22px;border:1px solid rgba(211,168,58,.7);border-radius:var(--radius);background:transparent;color:var(--cream);font-family:var(--sans);font-weight:600;font-size:.95rem;cursor:pointer}
-.holiday-tabs button small{font-weight:400;font-size:.8rem;opacity:.85}
-.holiday-tabs button[aria-selected="true"]{background:#d3a83a;border-color:#d3a83a;color:#3a1608}
-.holiday-panel+.holiday-panel{margin-top:30px}
-.hsheets{display:grid;gap:26px;justify-content:center;grid-template-columns:minmax(0,600px)}
-.hsheets--2{grid-template-columns:repeat(2,minmax(0,560px))}
-.hsheet{--bg:#82381c;--gold:#d3a83a;--ink:#fbf6ea;--rule:rgba(211,168,58,.75);background:var(--bg);color:var(--ink);padding:clamp(22px,3.4vw,40px) clamp(20px,3.4vw,42px) 26px;box-shadow:0 18px 50px rgba(0,0,0,.45);display:flex;flex-direction:column;font-family:var(--sans);text-align:left}
-.hsheet--new-year{--bg:#561606}
-.hsheet a{color:inherit;text-decoration:none}
-.hsheet a:hover{text-decoration:underline}
-.hsheet__brand{display:flex;justify-content:space-between;font-size:.8rem;letter-spacing:.4px;text-transform:uppercase;margin:0 0 14px}
-.hsheet__title{font-family:"Palatino Linotype","Book Antiqua",Palatino,"URW Palladio L",Georgia,serif;font-weight:400;color:var(--gold);text-align:center;font-size:clamp(2.6rem,6vw,4rem);line-height:1;margin:0;letter-spacing:.5px}
-.hsheet__script{display:block;font-style:italic;color:var(--ink);font-size:clamp(1.15rem,2.2vw,1.5rem);margin-top:6px;letter-spacing:0}
-.hsheet__kind{text-align:center;margin:16px 0 2px;font-size:.98rem;letter-spacing:.3px}
-.hsheet__how{text-align:center;margin:0 0 14px;font-size:.86rem;opacity:.92;padding-bottom:14px;border-bottom:1px solid var(--rule)}
-.hsheet h4{font-family:"Palatino Linotype","Book Antiqua",Palatino,"URW Palladio L",Georgia,serif;font-weight:700;color:var(--gold);font-size:1.45rem;margin:16px 0 6px}
-.hsheet ul{list-style:none;margin:0;padding:0}
-.hsheet__item{display:grid;grid-template-columns:1fr auto;gap:2px 16px;padding:7px 0}
-.hsheet__name{font-family:"Palatino Linotype","Book Antiqua",Palatino,"URW Palladio L",Georgia,serif;font-weight:700;font-size:1.18rem;line-height:1.25}
-.hsheet__price{font-size:.95rem;white-space:nowrap;padding-top:3px;text-align:right}
-.hsheet__desc{grid-column:1/-1;font-size:.88rem;line-height:1.45;opacity:.95;max-width:46ch}
-.hsheet__group{margin:auto 0 0;padding-top:24px;text-align:center;font-size:.95rem}
-.hsheet__group p{margin:4px 0}
-.hsheet__group-q{font-size:1.02rem}
-.hsheet__small{font-size:.85rem;opacity:.92}
-.hsheet__foot{margin-top:22px;padding-top:14px;border-top:1px solid var(--rule);text-align:center;font-size:.98rem}
-.hsheet__foot p{margin:2px 0}
-.hsheets--1 .hsheet__group{margin-top:10px}
 
 /* Delivery & Social Caffè */
 .closing{display:grid;grid-template-columns:1fr 1fr;gap:30px}
@@ -200,15 +168,8 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
 .availability-card{padding:20px 22px;margin-top:18px}
 .availability-card h3{margin-bottom:10px}
 .mercato .chips{margin:8px 0 14px}
-.weeks{margin:8px 0 12px}
-.weeks article{padding:11px 12px}
 .market-photo{position:relative;min-height:240px}
 .market-photo img{position:absolute;inset:0;height:100%;object-fit:cover}
-.featured{margin-top:24px}
-.featured>img{padding:14px}
-.featured>div{padding:16px 26px}
-.featured h3{font-size:clamp(1.5rem,2.4vw,1.9rem);margin-bottom:6px}
-.featured p{margin:8px 0 4px}
 .duos{gap:18px;margin-top:0}
 .duos article{padding:20px 24px}
 .duos h3{margin:10px 0 6px}
@@ -237,17 +198,6 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
 .pair ul{margin:4px 0 10px}
 .pair li,.bottega li{padding:6px 0}
 .bottega article{padding:18px 24px}
-.holiday-copy{margin-bottom:20px}
-.holiday .deadline{margin:10px 0 8px}
-.holiday-tabs{margin-bottom:16px}
-.holiday-tabs button{padding:9px 20px}
-.hsheet{padding:clamp(18px,2.6vw,30px) clamp(18px,3vw,36px) 20px}
-.hsheet__kind{margin-top:10px}
-.hsheet__how{margin-bottom:8px;padding-bottom:10px}
-.hsheet h4{margin:10px 0 2px}
-.hsheet__item{padding:4px 0}
-.hsheet__group{padding-top:14px}
-.hsheet__foot{margin-top:14px;padding-top:10px}
 .closing{gap:20px}
 .closing article{padding:clamp(20px,3vw,30px)}
 .closing h2{margin-bottom:8px}
@@ -258,16 +208,11 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
 
 @media(max-width:900px){
 .tile{flex-basis:160px}
-.hsheets--2{grid-template-columns:minmax(0,600px)}
 }
 @media(max-width:700px){
-.market-strip span{display:block;margin:0 0 2px}
 .market-nav .container{justify-content:flex-start;gap:4px 24px}
-.weeks,.duos,.special-list,.pair,.closing,.availability .two-col{grid-template-columns:1fr}
+.duos,.special-list,.pair,.closing,.availability .two-col{grid-template-columns:1fr}
 .availability-card{padding:16px}
-.featured{grid-template-columns:110px 1fr}
-.featured>img{padding:12px}
-.featured>div{padding:14px 16px}
 .tiles{gap:16px 12px}
 .tile summary img{width:120px;height:92px}
 .market-photo{min-height:210px}
@@ -284,11 +229,8 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
 .special-list ul:first-child li:nth-last-child(2){border-bottom:0}
 .duos.bottega{grid-template-columns:1fr 1fr;gap:12px}
 .bottega article{padding:14px 16px}
-.hsheet__brand{font-size:.7rem}
-.hsheet__item{grid-template-columns:1fr}
-.hsheet__price{text-align:left;padding-top:0;white-space:normal}
 }
-@media(prefers-reduced-motion:reduce){.tile summary img,.market-nav a{transition:none}.tile:hover summary img,.tile[open] summary img{transform:none}}
+@media(prefers-reduced-motion:reduce){.stock__bar>span{transition:none}.tile summary img,.market-nav a{transition:none}.tile:hover summary img,.tile[open] summary img{transform:none}}
 </style>
 <div class="mercato">
 
@@ -297,12 +239,10 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
     <span class="label">Pasta &amp; Market · Whyte Avenue</span>
     <h1 id="market-h1">Il Mercato dei Ricordi</h1>
     <p>Fresh pasta made in our pastificio, and a few things we grew up finding in Italian kitchens.</p>
-    <div class="market-hours" id="hours-market-hero">{{MARKET_HOURS}}<p class="market-hours__open">Opens December 3.</p></div>
+    <div class="market-hours" id="hours-market-hero">{{MARKET_HOURS}}</div>
     <div class="btn-group"><a class="btn btn--terra" href="#long">Explore our pasta shapes</a><a class="btn btn--outline" href="#specialty">Pre-order for pickup</a></div>
   </div>
 </section>
-
-<div class="market-strip"><span>Christmas &amp; New Year's take-home menus</span><a href="#holidays">Holiday pre-orders close December 18 →</a></div>
 
 <nav class="market-nav" aria-label="Pasta shapes"><div class="container"><a href="#long">Long pasta</a><a href="#short">Short pasta</a><a href="#gnocchi">Gnocchi &amp; pasta sheets</a><a href="#filled">Filled pasta</a><a href="#specialty">Specialty pasta</a></div></nav>
 
@@ -314,28 +254,15 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
         <h2 id="avail-h">Fresh pasta, Thursday to Sunday</h2>
         <p><strong>Available during market hours, while stocked.</strong></p>
         <p>Keep refrigerated up to 2 days. Best frozen up to 60 days.</p>
-        <div class="availability-card m-card"><h3>Available at the market</h3><strong>Always on the shelf</strong>
-          <div class="chips"><span>Tagliatelle</span><span>Caserecce</span><span>Fresh Pasta Sheets</span></div>
-          <strong>Rotating pasta</strong>
-          <div class="weeks"><article><strong>This week · Dec 3–6</strong><p>Gnocchi · Radiatori · Paccheri · Ravioli Ricotta e Spinaci</p></article><article><strong>Dec 10–13</strong><p>Paccheri · Bucatini · Gigli</p></article><article><strong>Dec 17–20</strong><p>Coming soon</p></article></div>
-          <p>We publish the next two weeks in advance. The third week is announced soon.</p>
+        <div class="availability-card m-card"><h3>Available at the market</h3><strong>Always available, no pre-order</strong>
+          <div class="chips"><span>Tagliatelle</span><span>Caserecce</span><span>Radiatori</span><span>Fresh Pasta Sheets</span><span>House sauces</span></div>
+          <strong>Made to order</strong>
+          <div class="chips"><span>Spaghetti</span><span>Bucatini</span><span>Mafalde</span><span>Rigatoni</span><span>Fusilli</span><span>Paccheri</span><span>Gigli</span><span>Baked Lasagne</span></div>
+          <p>We make these fresh against your orders, so nothing goes to waste. Order by <span data-cutoff>Sunday</span> and pick up the following week, Thursday to Sunday. Each has a weekly limit: the bar shows what is left.</p>
         </div>
       </div>
       <div class="market-photo reveal"><img src="images/food/ravioli-making.jpg" alt="Ravioli being made by hand in the da Cecot pastificio" width="1600" height="2133" loading="lazy" decoding="async"></div>
     </div>
-    <article class="featured reveal"><img src="images/market/market-pasta-of-the-month.webp" alt="" width="191" height="158" loading="lazy" decoding="async"><div><span class="label">Pasta of the month</span><h3>Paccheri</h3><span class="pill egg">Egg Dough</span><p>Chosen for our Christmas seafood menu.</p><strong>In store</strong></div></article>
-  </div>
-</section>
-
-<section class="section holiday" id="holidays" style="--holiday-photo:url('images/market/market-holiday-background.webp')" aria-labelledby="holiday-h">
-  <div class="container">
-    <div class="holiday-copy text-center reveal">
-      <span class="label">Christmas &amp; New Year</span>
-      <h2 id="holiday-h">Holiday meals</h2>
-      <p class="deadline">Order by December 18</p>
-      <p>A 50% deposit confirms your order. The balance is due at pickup. To order, email <a href="mailto:info@dacecotfood.com">info@dacecotfood.com</a> or call <a href="tel:+18258884218">(825) 888-4218</a>.</p>
-    </div>
-{{HOLIDAY_MENUS}}
   </div>
 </section>
 
@@ -353,33 +280,33 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
 <section class="section section--cream catalogue" id="shop" aria-label="Pasta shapes">
   <div class="container">
 <section class="shape-group reveal" id="long"><h2>Long pasta</h2><div class="tiles"><details class="tile">
-    <summary><img src="images/market/market-shape-tagliatelle.webp" alt="" width="192" height="166" loading="lazy" decoding="async"><strong>Tagliatelle</strong></summary>
+    <summary><img src="images/market/market-shape-tagliatelle.webp" alt="" width="192" height="166" loading="lazy" decoding="async"><strong>Tagliatelle</strong><span class="tag">Always available</span></summary>
     <div class="detail"><span class="pill egg">Egg Dough</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Tagliatelle">Order for pickup</button></div></details><details class="tile">
-    <summary><img src="images/market/market-shape-spaghetti.webp" alt="" width="192" height="182" loading="lazy" decoding="async"><strong>Spaghetti</strong></summary>
+    <summary><img src="images/market/market-shape-spaghetti.webp" alt="" width="192" height="182" loading="lazy" decoding="async"><strong>Spaghetti</strong><span class="tag tag--order">Pre-order</span><span class="stock" data-stock="Spaghetti" hidden><span class="stock__bar" aria-hidden="true"><span data-stock-fill></span></span><span class="stock__text" data-stock-text></span></span></summary>
     <div class="detail"><span class="pill egg">Egg Dough</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Spaghetti">Order for pickup</button></div></details><details class="tile">
-    <summary><img src="images/market/market-shape-bucatini.webp" alt="" width="189" height="179" loading="lazy" decoding="async"><strong>Bucatini</strong></summary>
+    <summary><img src="images/market/market-shape-bucatini.webp" alt="" width="189" height="179" loading="lazy" decoding="async"><strong>Bucatini</strong><span class="tag tag--order">Pre-order</span><span class="stock" data-stock="Bucatini" hidden><span class="stock__bar" aria-hidden="true"><span data-stock-fill></span></span><span class="stock__text" data-stock-text></span></span></summary>
     <div class="detail"><span class="pill vegan">Vegan</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Bucatini">Order for pickup</button></div></details><details class="tile">
-    <summary><img src="images/market/market-shape-mafalde.webp" alt="" width="190" height="127" loading="lazy" decoding="async"><strong>Mafalde</strong></summary>
+    <summary><img src="images/market/market-shape-mafalde.webp" alt="" width="190" height="127" loading="lazy" decoding="async"><strong>Mafalde</strong><span class="tag tag--order">Pre-order</span><span class="stock" data-stock="Mafalde" hidden><span class="stock__bar" aria-hidden="true"><span data-stock-fill></span></span><span class="stock__text" data-stock-text></span></span></summary>
     <div class="detail"><span class="pill vegan">Vegan</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Mafalde">Order for pickup</button></div></details></div></section>
 <section class="shape-group reveal" id="short"><h2>Short pasta</h2><div class="tiles"><details class="tile">
-    <summary><img src="images/market/market-shape-rigatoni.webp" alt="" width="189" height="148" loading="lazy" decoding="async"><strong>Rigatoni</strong></summary>
+    <summary><img src="images/market/market-shape-rigatoni.webp" alt="" width="189" height="148" loading="lazy" decoding="async"><strong>Rigatoni</strong><span class="tag tag--order">Pre-order</span><span class="stock" data-stock="Rigatoni" hidden><span class="stock__bar" aria-hidden="true"><span data-stock-fill></span></span><span class="stock__text" data-stock-text></span></span></summary>
     <div class="detail"><span class="pill egg">Egg Dough</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Rigatoni">Order for pickup</button></div></details><details class="tile">
-    <summary><img src="images/market/market-shape-fusilli.webp" alt="" width="190" height="168" loading="lazy" decoding="async"><strong>Fusilli</strong></summary>
+    <summary><img src="images/market/market-shape-fusilli.webp" alt="" width="190" height="168" loading="lazy" decoding="async"><strong>Fusilli</strong><span class="tag tag--order">Pre-order</span><span class="stock" data-stock="Fusilli" hidden><span class="stock__bar" aria-hidden="true"><span data-stock-fill></span></span><span class="stock__text" data-stock-text></span></span></summary>
     <div class="detail"><span class="pill egg">Egg Dough</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Fusilli">Order for pickup</button></div></details><details class="tile">
-    <summary><img src="images/market/market-pasta-of-the-month.webp" alt="" width="191" height="158" loading="lazy" decoding="async"><strong>Paccheri</strong></summary>
+    <summary><img src="images/market/market-pasta-of-the-month.webp" alt="" width="191" height="158" loading="lazy" decoding="async"><strong>Paccheri</strong><span class="tag tag--order">Pre-order</span><span class="stock" data-stock="Paccheri" hidden><span class="stock__bar" aria-hidden="true"><span data-stock-fill></span></span><span class="stock__text" data-stock-text></span></span></summary>
     <div class="detail"><span class="pill egg">Egg Dough</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Paccheri">Order for pickup</button></div></details><details class="tile">
-    <summary><img src="images/market/market-shape-gigli.webp" alt="" width="450" height="363" loading="lazy" decoding="async"><strong>Gigli</strong></summary>
+    <summary><img src="images/market/market-shape-gigli.webp" alt="" width="450" height="363" loading="lazy" decoding="async"><strong>Gigli</strong><span class="tag tag--order">Pre-order</span><span class="stock" data-stock="Gigli" hidden><span class="stock__bar" aria-hidden="true"><span data-stock-fill></span></span><span class="stock__text" data-stock-text></span></span></summary>
     <div class="detail"><span class="pill egg">Egg Dough</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Gigli">Order for pickup</button></div></details><details class="tile">
-    <summary><img src="images/market/market-shape-radiatori.webp" alt="" width="192" height="175" loading="lazy" decoding="async"><strong>Radiatori</strong></summary>
+    <summary><img src="images/market/market-shape-radiatori.webp" alt="" width="192" height="175" loading="lazy" decoding="async"><strong>Radiatori</strong><span class="tag">Always available</span></summary>
     <div class="detail"><span class="pill vegan">Vegan</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Radiatori">Order for pickup</button></div></details><details class="tile">
-    <summary><img src="images/market/market-shape-caserecce.webp" alt="" width="192" height="152" loading="lazy" decoding="async"><strong>Caserecce</strong></summary>
+    <summary><img src="images/market/market-shape-caserecce.webp" alt="" width="192" height="152" loading="lazy" decoding="async"><strong>Caserecce</strong><span class="tag">Always available</span></summary>
     <div class="detail"><span class="pill vegan">Vegan</span><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Caserecce">Order for pickup</button></div></details></div></section>
 <!-- Gnocchi and filled pasta side by side (Haruun, 2026-12-01); Traditional Tortellini sits centred at the bottom as the pre-order feature, with Baked Lasagne beside it (Haruun, 2026-12-07). -->
 <div class="shape-pair">
 <section class="shape-group reveal" id="gnocchi"><h2>Gnocchi &amp; pasta sheets</h2><div class="tiles"><details class="tile">
     <summary><img src="images/market/market-shape-gnocchi.webp" alt="" width="252" height="160" loading="lazy" decoding="async"><strong>Gnocchi</strong></summary>
     <div class="detail"><span class="pill vegan">Vegan</span><p>Potatoes and flour. No egg. Sold frozen: keep frozen up to 60 days.</p></div></details><details class="tile">
-    <summary><img src="images/market/market-shape-fresh-pasta-sheets.webp" alt="" width="240" height="151" loading="lazy" decoding="async"><strong>Fresh Pasta Sheets</strong></summary>
+    <summary><img src="images/market/market-shape-fresh-pasta-sheets.webp" alt="" width="240" height="151" loading="lazy" decoding="async"><strong>Fresh Pasta Sheets</strong><span class="tag">Always available</span></summary>
     <div class="detail"><span class="pill egg">Egg Dough</span><p>Lasagna. Wider or longer on request.</p><button type="button" class="btn btn--terra btn--sm" data-order-open data-product="Fresh Pasta Sheets">Order for pickup</button></div></details></div></section>
 <section class="shape-group reveal" id="filled"><h2>Filled pasta</h2><div class="tiles"><details class="tile">
     <summary><img src="images/market/market-shape-ravioli-ricotta-e-spinaci.webp" alt="" width="160" height="112" loading="lazy" decoding="async"><strong>Ravioli Ricotta e Spinaci</strong></summary>
@@ -387,7 +314,7 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
     <summary><img src="images/market/market-shape-cappellacci.webp" alt="" width="152" height="112" loading="lazy" decoding="async"><strong>Cappellacci</strong></summary>
     <div class="detail"><span class="pill egg">Egg Dough</span><p><strong>By the portion</strong></p><p>House squash mix.</p><a class="btn btn--terra btn--sm" href="mailto:inquiries@dacecotfood.com?subject=Pasta%20Market%20pre-order%20inquiry%3A%20Cappellacci">Ask about a pre-order</a></div></details></div></section>
 </div>
-<div class="tortellini-row reveal"><article class="tortellini" aria-labelledby="tortellini-h"><img src="images/market/market-traditional-tortellini.webp" alt="" width="424" height="450" loading="lazy" decoding="async"><div><span class="label">Pre-order</span><h3 id="tortellini-h">Traditional Tortellini</h3><span class="pill egg">Egg Dough</span><p>Filling: pork loin, prosciutto crudo, mortadella, Parmigiano Reggiano, egg, nutmeg. Contains wheat, egg, milk.</p><p>Pre-order only. A 50% deposit confirms your order. The balance is due at pickup.</p><label class="broth"><input type="checkbox"> Add chicken broth (optional)</label><a class="btn btn--terra" href="mailto:inquiries@dacecotfood.com">Ask about a <span class="nowrap">pre-order</span></a></div></article><article class="tortellini" aria-labelledby="lasagne-h"><img src="images/market/market-lasagne-oven.svg" alt="" width="424" height="450" loading="lazy" decoding="async"><div><span class="label">Ready to bake at home</span><h3 id="lasagne-h">Baked Lasagne</h3><span class="pill egg">Egg Dough</span><p>Our fresh pasta sheets, layered in a tray. Ready to bake at home.</p><p>Ask what is available this week.</p><a class="btn btn--terra" href="mailto:inquiries@dacecotfood.com?subject=Pasta%20Market%20inquiry%3A%20Baked%20Lasagne">Ask about <span class="nowrap">baked lasagne</span></a></div></article></div>
+<div class="tortellini-row reveal"><article class="tortellini" aria-labelledby="tortellini-h"><img src="images/market/market-traditional-tortellini.webp" alt="" width="424" height="450" loading="lazy" decoding="async"><div><span class="label">Pre-order</span><h3 id="tortellini-h">Traditional Tortellini</h3><span class="pill egg">Egg Dough</span><p>Filling: pork loin, prosciutto crudo, mortadella, Parmigiano Reggiano, egg, nutmeg. Contains wheat, egg, milk.</p><p>Pre-order only. A 50% deposit confirms your order. The balance is due at pickup.</p><label class="broth"><input type="checkbox"> Add chicken broth (optional)</label><a class="btn btn--terra" href="mailto:inquiries@dacecotfood.com">Ask about a <span class="nowrap">pre-order</span></a></div></article><article class="tortellini" aria-labelledby="lasagne-h"><img src="images/market/market-lasagne-oven.svg" alt="" width="424" height="450" loading="lazy" decoding="async"><div><span class="label">Ready to bake at home</span><h3 id="lasagne-h">Baked Lasagne</h3><span class="pill egg">Egg Dough</span><p>Our fresh pasta sheets, layered in a tray. Ready to bake at home.</p><p>Always fresh, never frozen, so we make it to order. Order by <span data-cutoff>Sunday</span> for pickup the following week.</p><span class="stock" data-stock="Baked Lasagne" hidden><span class="stock__bar" aria-hidden="true"><span data-stock-fill></span></span><span class="stock__text" data-stock-text></span></span><button type="button" class="btn btn--terra" data-order-open data-product="Baked Lasagne">Order for pickup</button></div></article></div>
   </div>
 </section>
 
@@ -397,7 +324,20 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
       <span class="label" style="color:var(--terracotta);">Hand-cut · Hand-folded</span>
       <h2 id="specialty-h">Specialty pasta · Pre-order</h2>
       <p style="margin-top:10px;">All specialty pasta is hand-cut, and filled shapes are hand-folded. Please allow at least 48 hours. This is a minimum, not a guarantee: we confirm availability and your pickup date after we receive your request. We then send a Square payment link for a 50% deposit. Your order is confirmed once the deposit is received, and the balance is due at pickup.</p>
-      <div class="btn-wrap" style="margin-top:16px;"><a class="btn btn--terra" href="mailto:inquiries@dacecotfood.com">Ask about a pre-order</a></div>
+      <details class="request" id="specialty-request"><summary class="btn btn--terra">Request a pre-order</summary>
+        <form class="m-card" data-formsubmit data-subject="Specialty Pasta Request — da Cecot" aria-label="Specialty pasta request">
+          <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+          <div class="field"><label for="sp-type">Which pasta?</label><select id="sp-type" name="pasta_type" required><option value="">Choose a pasta…</option>{{SPECIALTY_OPTIONS}}</select></div>
+          <div class="form-row">
+            <div class="field"><label for="sp-name">Name</label><input type="text" id="sp-name" name="name" autocomplete="name" required></div>
+            <div class="field"><label for="sp-phone">Phone</label><input type="tel" id="sp-phone" name="phone" autocomplete="tel" required></div>
+          </div>
+          <div class="field"><label for="sp-notes">Tell us what you would like</label><textarea id="sp-notes" name="notes" rows="4" maxlength="3000" data-word-limit="300" aria-describedby="sp-count" placeholder="How much, for when, and any allergies."></textarea><p class="field__hint" id="sp-count" data-word-count>Up to 300 words</p></div>
+          <button type="submit" class="btn btn--terra" style="width:100%;">Send my request</button>
+          <div class="form-success" style="background:rgba(48,99,30,0.12); color:var(--brown); border-color:var(--deep-green);">Grazie! We have your request. We will call you to confirm availability and your pickup date.</div>
+          <div class="form-error" style="color:var(--brown);">Something went wrong. Please call us at (825) 888-4218 or email inquiries@dacecotfood.com.</div>
+        </form>
+      </details>
     </div>
     <div class="special-list reveal"><ul class="m-card"><li><strong>Pappardelle</strong> <span class="pill egg">Egg Dough</span></li><li><strong>Tagliatelle Paglia e Fieno</strong> <span class="pill egg">Egg Dough</span><p>Egg tagliatelle and spinach tagliatelle.</p></li><li><strong>Squid Ink Spaghetti</strong> <span class="pill egg">Egg Dough</span></li><li><strong>Garganelli</strong> <span class="pill egg">Egg Dough</span></li><li><strong>Orecchiette</strong> <span class="pill vegan">Vegan</span></li><li><strong>Trofie</strong> <span class="pill vegan">Vegan</span></li><li><strong>Busiate</strong> <span class="pill vegan">Vegan</span></li><li><strong>Strozzapreti</strong> <span class="pill vegan">Vegan</span></li></ul><ul class="m-card"><li><strong>Agnolotti del Plin</strong> <span class="pill egg">Egg Dough</span><p>Filling changes. Ask when you order.</p></li><li><strong>Casoncelli</strong> <span class="pill egg">Egg Dough</span><p>Filling changes. Ask when you order.</p></li><li><strong>Balanzoni</strong> <span class="pill egg">Egg Dough</span><p>Filling changes. Ask when you order.</p></li><li><strong>Squid Ink Raviolo</strong> <span class="pill egg">Egg Dough</span><p>Filling: baccalà (salt cod), lemon, salt, olive oil. Contains wheat, egg, fish.</p></li><li><strong>Culurgiones</strong> <span class="pill egg">Egg Dough</span><p>Traditional Sardinian pasta. Filling: potato, pecorino and mint. Contains wheat, egg, milk.</p></li></ul></div>
   </div>
@@ -405,10 +345,9 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
 
 <div class="wholesale-band"><div class="container"><p><strong>Wholesale inquiries.</strong> Restaurants, shops and caterers: ask about our fresh pasta for your business.</p><a class="btn btn--outline" href="#wholesale" style="color:var(--brown);border-color:var(--brown);">Wholesale inquiries</a></div></div>
 
-<section class="section section--cream" aria-label="House sauces and takeaway">
-  <div class="container pair">
-    <article class="m-card reveal"><img src="images/market/market-bolognese-ragu.webp" alt="Bolognese ragù" width="900" height="286" loading="lazy" decoding="async"><div><h2>House sauces</h2><span class="label" style="color:var(--terracotta);">8 oz containers</span><ul><li>Plasé · tomato sauce</li><li>Bolognese ragù</li><li>Salsa al Baffo</li></ul><p>Try our Plasé tomato sauce with Radiatori or Bolognese ragù with Tagliatelle.</p></div></article>
-    <article class="m-card reveal"><img src="images/market/market-lasagna-tray.webp" alt="Lasagna tray" width="900" height="287" loading="lazy" decoding="async"><div><h2>Takeaway</h2><span class="label" style="color:var(--terracotta);">Ready to reheat</span><p>Ask what's available to take home, from focaccia sandwiches to lasagna to reheat.</p></div></article>
+<section class="section section--cream" aria-labelledby="sauces-h">
+  <div class="container pair pair--one">
+    <article class="m-card reveal"><img src="images/market/market-bolognese-ragu.webp" alt="Bolognese ragù" width="900" height="286" loading="lazy" decoding="async"><div><h2 id="sauces-h">House sauces</h2><span class="label" style="color:var(--terracotta);">8 oz containers</span><ul><li>Plasé · tomato sauce</li><li>Bolognese ragù</li><li>Salsa al Baffo</li></ul><p>Try our Plasé tomato sauce with Radiatori or Bolognese ragù with Tagliatelle.</p></div></article>
   </div>
 </section>
 
@@ -428,7 +367,7 @@ html{scroll-padding-top:calc(var(--market-header-height,0px) + 64px)}
     <span class="label">Da Cecot Family Kitchen</span>
     <h2 id="visit-market-h">Visit the market</h2>
     <p style="margin-top:10px;">Da Cecot Family Kitchen, 8137 104 St NW, Edmonton.</p>
-    <p>December 28–30: Pasta Market, takeaway, and pre-order meal pickup.</p>
+    <p data-show-until="2026-12-30">December 28–30: Pasta Market and pre-order meal pickup.</p>
     <div class="btn-group" style="margin-top:18px;"><a class="btn btn--terra" href="tel:+18258884218">Call (825) 888-4218</a><a class="btn btn--outline" href="mailto:inquiries@dacecotfood.com">Email Da Cecot</a></div>
   </div>
 </section>
@@ -453,29 +392,6 @@ document.querySelectorAll('.tile').forEach(tile=>{
   summary.addEventListener('click',e=>{e.preventDefault();pinned=!pinned;tile.open=pinned});
   tile.addEventListener('keydown',e=>{if(e.key==='Escape'){pinned=false;tile.open=false;summary.focus()}});
 });
-</script>
-<script>
-(() => {
-  const tabs = document.querySelector('.holiday-tabs');
-  if (!tabs) return;
-  const buttons = [...tabs.querySelectorAll('[role="tab"]')];
-  const show = (btn, focus) => buttons.forEach((b) => {
-    const on = b === btn;
-    b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1;
-    document.getElementById(b.getAttribute('aria-controls')).hidden = !on;
-    if (on && focus) b.focus();
-  });
-  buttons.forEach((b, i) => {
-    b.addEventListener('click', () => show(b));
-    b.addEventListener('keydown', (e) => {
-      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-      if (d) { e.preventDefault(); show(buttons[(i + d + buttons.length) % buttons.length], true); }
-      else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); show(buttons[e.key === 'Home' ? 0 : buttons.length - 1], true); }
-    });
-  });
-  tabs.hidden = false;
-  show(buttons[0]);
-})();
 </script>
 <script>
 const marketHeader = document.querySelector('.header');

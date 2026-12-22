@@ -372,6 +372,10 @@ async function emailTests() {
      blackouts and the fully-booked Sundays; plain upcoming() does not, so it
      can hand back a date api/send.js then refuses — failing these tests for a
      reason that has nothing to do with the confirmation emails they check. */
+  /* The clock is set to November 25, 2026, when December's Sundays were open:
+     on December 21 only the 27th was left and this harness could not run. */
+  const RealDate = Date, FROZEN = RealDate.parse('2026-11-25T18:00:00Z');
+  global.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(FROZEN); } static now() { return FROZEN; } };
   const days = schedule.fromContent(require('../lib/cms/content'), { count: 6 }).filter((d) => !d.full && !d.closed);
   assert.ok(days.length >= 2, 'need two bookable Sundays to test 1st/2nd choice — is every shown Sunday blacked out or full?');
 

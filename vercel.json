@@ -6,7 +6,9 @@
     "api/admin/upload.js": { "maxDuration": 60 }
   },
   "rewrites": [
-    { "source": "/preview/shop", "destination": "/api/admin/auth?action=preview" }
+    { "source": "/preview/shop", "destination": "/api/admin/auth?action=preview" },
+    { "source": "/preview/pasta-at-home", "destination": "/api/admin/auth?action=preview&page=home" },
+    { "source": "/preview/lunch", "destination": "/api/admin/auth?action=preview&page=lunch" }
   ],
   "crons": [
     { "path": "/api/cron/reminders", "schedule": "0 16 * * *" }

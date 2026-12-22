@@ -251,10 +251,25 @@ ${HOLIDAY.menus.map((m) => `    <div class="holiday-panel" id="hm-${m.id}" role=
       </div>
     </div>`).join('\n')}`;
 }
+/* Holiday meals, on the Menu page since 2026-12-21. */
+function holidaySectionHtml() {
+  const html = fs.readFileSync(path.join(ROOT, '.claude', 'holiday-section.html'), 'utf8');
+  // Exactly one: a second mention (say, in the file's own comment) would take the
+  // menus and leave the real slot printed on the page.
+  if (html.split('{{HOLIDAY_MENUS}}').length !== 2) throw new Error('.claude/holiday-section.html must hold its {{HOLIDAY_MENUS}} slot exactly once');
+  return html.replace('{{HOLIDAY_MENUS}}', () => holidayMenusHtml());
+}
+/* The request form offers exactly the pastas in the specialty list above it. */
+function specialtyOptionsHtml(html) {
+  const list = html.slice(html.indexOf('<div class="special-list'));
+  const names = [...list.slice(0, list.indexOf('</div>')).matchAll(/<li><strong>([^<]+)<\/strong>/g)].map((m) => m[1]);
+  if (!names.length) throw new Error('the specialty pasta list is empty');
+  return names.concat('Something else').map((n) => '<option>' + n + '</option>').join('');
+}
 function marketContent(o) {
   const deliveryOn = DELIVERY_ON || !!(o && o.preview);
   const html = fs.readFileSync(path.join(ROOT, '.claude', 'market-content.html'), 'utf8');
-  ['{{MARKET_HOURS}}', '{{HOLIDAY_MENUS}}'].forEach((slot) => {
+  ['{{MARKET_HOURS}}', '{{SPECIALTY_OPTIONS}}'].forEach((slot) => {
     if (html.indexOf(slot) < 0) throw new Error('.claude/market-content.html lost its ' + slot + ' slot');
   });
   Object.keys(PRICE_LIST.PRICES).forEach((name) => {
@@ -267,7 +282,8 @@ function marketContent(o) {
   });
   const card = /<article class="m-card reveal" id="delivery">[\s\S]*?<\/article>/;
   if (!card.test(html)) throw new Error('.claude/market-content.html lost its Delivery card');
-  return (deliveryOn ? html.replace(card, () => DELIVERY_CARD_ON) : html).split('{{MARKET_HOURS}}').join(marketHoursHtml()).split('{{HOLIDAY_MENUS}}').join(holidayMenusHtml())
+  return (deliveryOn ? html.replace(card, () => (CART_LIVE || (o && o.preview) ? DELIVERY_CARD_CART : DELIVERY_CARD_ON)) : html).split('{{MARKET_HOURS}}').join(marketHoursHtml())
+    .replace('{{SPECIALTY_OPTIONS}}', () => specialtyOptionsHtml(html))
     .replace(/data-order-open data-product="([^"]+)">/g, (m, name) => MARKET_PAY[name] ? 'data-order-open data-product="' + name + '" data-pay="' + MARKET_PAY[name] + '">' : m)
     .replace(/<button type="button" class="btn btn--terra btn--sm" data-order-open data-product="([^"]+)"/g, (m, name) => tilePricesHtml(name) + m);
 }
@@ -309,6 +325,7 @@ const PASTA_PICKUP_DAYS = [4, 5, 6, 0]; // Thu, Fri, Sat, Sun
    Delivery. The server holds the same switch, so a page built before it was
    turned off cannot place a delivery order. */
 const DELIVERY_ON = content.bool('deliveryEnabled');
+const DELIVERY_CARD_CART = '<article class="m-card reveal" id="delivery"><h2>Delivery</h2><p>Fresh pasta, delivered by Uber courier on Wednesdays. Order by Sunday and choose Delivery at checkout: the fee for your address shows before you pay.</p></article>';
 const DELIVERY_CARD_ON = '<article class="m-card reveal" id="delivery"><h2>Delivery</h2><p>Fresh pasta, delivered by Uber courier Thursday to Sunday. Choose Delivery when you order: the fee for your address shows before you pay.</p></article>';
 const DELIVERY_FORM = DELIVERY_ON ? `
           <fieldset class="fulfil" data-fulfil>
@@ -331,10 +348,14 @@ const DELIVERY_FORM = DELIVERY_ON ? `
    has none. */
 const CART_PREVIEW = require('./cart-preview');
 const PRICE_LIST = require('../lib/delivery/price-list');
-function cartConfig() {
-  const pastaHours = {};
-  Object.keys(PICKUP_HOURS).forEach((d) => { pastaHours[d] = PASTA_PICKUP_DAYS.includes(Number(d)) ? PICKUP_HOURS[d] : []; });
-  return { hours: pastaHours, firstSundayClosed: FIRST_SUNDAY_CLOSED, closed: CLOSED_DATES, prices: PRICE_LIST.table(), trialLimit: PRICE_LIST.TRIAL_LIMIT, maxQty: 20 };
+const MARKET_CATALOG = require('../lib/market/catalog');
+const PREVIEW_PAGES = require('./preview-pages');
+const CART_LIVE = content.bool('cartEnabled');
+function cartConfig(shopId, mode) {
+  const shop = require('../lib/market/shops').get(shopId);
+  const preview = mode === 'preview';
+  return { shop: shopId, mode, pickup: shop.pickup, delivery: shop.delivery && (preview || DELIVERY_ON), subscribe: preview && shopId !== 'lunch',
+    prices: shop.prices.table(), trialLimit: PRICE_LIST.TRIAL_LIMIT, maxQty: 20 };
 }
 function orderFormHtml() {
   // Fresh pasta is sold Thursday to Sunday (the page says so; Mon and Tue are
@@ -359,7 +380,7 @@ function orderFormHtml() {
             <select id="om-size" name="size" data-order-size></select>
             <p class="field__hint" data-order-offer hidden>Intro offer: ${PRICE_LIST.TRIAL_NOTE}</p>
           </div>
-          <script id="pasta-prices" type="application/json">${JSON.stringify(PRICE_LIST.table())}</script>
+          <script id="pasta-prices" type="application/json">${JSON.stringify(MARKET_CATALOG.formTable())}</script>
           <div class="form-row">
             <div class="field"><label for="om-qty">Quantity</label><input type="number" id="om-qty" name="quantity" min="1" value="1" required></div>
             <div class="field"><label for="om-pickup" data-day-label>Day of pickup</label><input type="date" id="om-pickup" name="pickup_day" required></div>
@@ -792,7 +813,7 @@ const WINE_FROM = Math.min(...MENU.drinks.sections.filter((s) => /wine/i.test(s.
   .flatMap((s) => s.items).flatMap((i) => i.prices || []).filter((p) => p.size === '5 oz').map((p) => p.price));
 const slotNames = (pred) => menuSlots.filter(pred).map((m) => m.name.replace(' Menu', '')).join(', ').replace(/, ([^,]*)$/, ' and $1');
 
-const SPECIAL_DEC_A = ' — through December 31, 2026, our Christmas and New Year’s take-home menus on the Pasta &amp; Market page';
+const SPECIAL_DEC_A = ' — through December 31, 2026, our Christmas and New Year’s take-home menus';
 const menuFaqs = [
   { q: 'Where can I see the current da Cecot menus?', a: `Right on our menu page. The ${slotNames((m) => m.board)} menus are listed there in full with prices, and each one has a PDF to download. There is also a specialty menu that changes every month${MENU_SPECIAL_DEC ? SPECIAL_DEC_A : ''}. Menus change with the seasons and our handmade production.`,
     html: `Right on our menu page. The ${slotNames((m) => m.board)} menus are listed there in full with prices, and each one has a PDF to download. There is also a specialty menu that changes every month${MENU_SPECIAL_DEC ? '<span data-show-until="' + SPECIALTY.HOLIDAY_UNTIL + '">' + SPECIAL_DEC_A + '</span>' : ''}. Menus change with the seasons and our handmade production.` },
@@ -920,6 +941,8 @@ ${m.board
         <p class="text-center reveal" style="margin-top:30px; opacity:0.7; font-size:0.9rem;">Want to know what is on today? Call us at <a href="tel:${NAP.phoneHref}" style="color:var(--terracotta); font-weight:600;">${NAP.phone}</a> — we are happy to talk you through the kitchen.</p>
       </div>
     </section>
+
+${BUILD_TODAY <= SPECIALTY.HOLIDAY_UNTIL ? holidaySectionHtml() : ''}
 
 ${menuBoardHtml(MENU.pasta, 'linen')}
 
@@ -1295,11 +1318,12 @@ const pastaDoughGuide = `
 /* ---------- PASTA SHOP ----------
    Rendered twice: the public page, and (o.preview) the delivery + cart
    preview that only a signed-in site manager is served (cart-preview.js). */
-const shopPage = (o) => page({
+const withMarketJs = (html) => html.replace(/(<script src="js\/main\.js\?v=[^"]*"><\/script>)/, '$1\n  <script src="js/market.js?v=' + VERSION + '"></script>');
+const shopPage = (o) => withMarketJs(page({
   slug: 'pasta-shop',
   active: 'pasta-shop',
   title: 'Pasta & Market | Il Mercato dei Ricordi — da Cecot, Edmonton',
-  description: 'Shop fresh pasta, house sauces, takeaway meals and Italian pantry favourites at Da Cecot on Whyte Avenue in Edmonton.',
+  description: 'Shop fresh pasta, house sauces and Italian pantry favourites at Da Cecot on Whyte Avenue in Edmonton.',
   ogImage: IMG.product,
   schema: [
     breadcrumbSchema([{ slug: 'index', label: 'Home' }, { slug: 'pasta-shop', label: 'Pasta & Market' }])
@@ -1307,7 +1331,7 @@ const shopPage = (o) => page({
   body: `${breadcrumb([{ slug: 'index', label: 'Home' }, { slug: 'pasta-shop', label: 'Pasta & Market' }])}
 
 ${marketContent(o)}
-${o && o.preview ? CART_PREVIEW.cartHtml(cartConfig()) : orderFormHtml()}
+${o && o.preview ? CART_PREVIEW.cartHtml(cartConfig('market', 'preview')) : orderFormHtml() + (CART_LIVE ? CART_PREVIEW.cartHtml(cartConfig('market', 'live')) : '')}
     <section class="section section--olive" id="wholesale" aria-labelledby="shop-wholesale-h">
       <div class="container">
         <div class="text-center narrow reveal" style="margin-bottom:40px;">
@@ -1365,14 +1389,20 @@ ${o && o.preview ? CART_PREVIEW.cartHtml(cartConfig()) : orderFormHtml()}
     </section>
 
 `
-});
-pages.push(shopPage());
+}));
+pages.push(CART_LIVE ? CART_PREVIEW.toLive(shopPage(), VERSION) : shopPage());
 
 /* The delivery + cart preview (Haruun, 2026-12-07): the same page with the
    delivery card on and a cart in place of the one-pasta form. Written as a
    module for lib/cms/handlers/preview.js to serve behind the site manager
    login, never as a public .html page. */
 fs.mkdirSync(path.join(ROOT, 'lib', 'preview'), { recursive: true });
+/* Pasta at Home and Lunch Delivery (preview-pages.js), the same way. */
+[[PREVIEW_PAGES.home, 'home-page.js'], [PREVIEW_PAGES.lunch, 'lunch-page.js']].forEach(([p, file]) => {
+  const html = page({ slug: p.slug, active: 'pasta-shop', title: p.title, description: p.title, body: p.body + CART_PREVIEW.cartHtml(cartConfig(p.shop, 'preview')) });
+  fs.writeFileSync(path.join(ROOT, 'lib', 'preview', file),
+    '/* GENERATED by .claude/build.js from .claude/preview-pages.js. Do not edit. */\nmodule.exports = ' + JSON.stringify(CART_PREVIEW.toPreview(html, VERSION)) + ';\n', 'utf8');
+});
 fs.writeFileSync(path.join(ROOT, 'lib', 'preview', 'shop-page.js'),
   ['/* GENERATED by .claude/build.js. Do not edit: the delivery + cart preview page. */',
     'module.exports = ' + JSON.stringify(CART_PREVIEW.toPreview(shopPage({ preview: true }), VERSION)) + ';',

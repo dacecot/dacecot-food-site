@@ -128,6 +128,45 @@ module.exports = async (req, res) => {
     }
   }
 
+  /* The weekly market (lib/market/, 2026-12-21).
+       market_stock  what is left of each pre-order pasta (the bars). Public.
+       cart_days     the days and times an order can be for. Public.
+       cart_review   the public cart's order, checked, with the total. Places nothing.
+       cart_checkout the real checkout: stock, order, Square. Public only when
+                     the site manager's cart switch is on; a preview page pays
+                     with Square's sandbox and needs a session.
+       lunch_stock / lunch_set  the Lunch Delivery preview. Session only. */
+  if (pre && ['market_stock', 'cart_days', 'cart_review', 'cart_checkout', 'lunch_stock', 'lunch_set'].indexOf(pre.action) > -1) {
+    const checkout = require('../lib/market/checkout');
+    const preview = pre.preview === true || /^lunch_/.test(pre.action);
+    if (preview && !require('../lib/cms/auth').getSession(req)) {
+      return res.status(401).json({ success: false, error: 'Sign in to the site manager to use the preview.' });
+    }
+    try {
+      const rl = require('../lib/cms/ratelimit');
+      const pay = pre.action === 'cart_checkout' || pre.action === 'cart_review';
+      const lim = await rl.hit((pay ? 'pay:' : 'market:') + rl.clientIp(req), pay ? { limit: 20, windowSec: 600 } : { limit: 240, windowSec: 600 });
+      if (!lim.ok) return res.status(429).json({ success: false, error: 'Too many tries. Please wait a few minutes, or call us at (825) 888-4218.' });
+      res.setHeader('Cache-Control', 'no-store');
+      if (pre.action === 'market_stock') return res.status(200).json(Object.assign({ success: true }, await checkout.stockNow(preview ? 'preview' : 'live')));
+      if (pre.action === 'lunch_set') {
+        const day = (await checkout.lunchNow()).day;
+        if (!day) return res.status(409).json({ success: false, error: 'There is no lunch in the next two weeks.' });
+        await require('../lib/market/shops').setPortions(day, pre.portions || {});
+      }
+      if (/^lunch_/.test(pre.action)) return res.status(200).json(Object.assign({ success: true }, await checkout.lunchNow()));
+      const out = pre.action === 'cart_days' ? require('../lib/delivery/cart').daysFor(pre)
+        : pre.action === 'cart_review' ? await checkout.reviewLive(pre)
+          : await checkout.place(pre, preview ? 'preview' : 'live');
+      if (!out.ok) return res.status(out.status).json({ success: false, error: out.error });
+      delete out.ok; delete out.status;
+      return res.status(200).json(Object.assign({ success: true }, out));
+    } catch (e) {
+      console.error('market action failed', pre.action, e && e.stack || e);
+      return res.status(502).json({ success: false, error: 'Something went wrong on our side, and nothing was charged. Please try again in a minute, or call us at (825) 888-4218.' });
+    }
+  }
+
   /* The cart preview (lib/delivery/cart.js; Haruun, 2026-12-07). A DRY RUN for
      a signed-in site manager only: it checks the order and answers with the
      lines, Uber's fee and the totals. Returned here, before anything below
@@ -418,10 +457,37 @@ module.exports = async (req, res) => {
         if (o.trial && qty > priceList.TRIAL_LIMIT) return res.status(400).json({ success: false, error: 'The trial pack is one per customer. Please order one, or choose a regular size for more.' });
         data.size = o.size;
         data.price = priceList.money(o.cents);
+      } else if (require('../lib/market/catalog').formOptions(data.item).some((x) => x.size === String(data.size || '').trim())) {
+        data.size = String(data.size).trim();   // a size with no price yet (Spaghetti)
       } else {
         delete data.size;
       }
     }
+  }
+
+  /* A pasta made to order (lib/market/catalog.js): it is for next week's
+     market days only, and it takes its share of the weekly limit. The limit
+     check fails open like the other guards: Erika confirms every one of these
+     orders by hand, so a database hiccup must not turn a guest away. */
+  const preorderId = require('crypto').randomUUID();
+  if (!delivery && data.item != null && require('../lib/market/catalog').preorder(data.item)) {
+    const cal = require('../lib/market/calendar');
+    const days = cal.marketDays(require('../lib/cms/content'), [{ item: data.item }], 'pickup');
+    if (!days.some((d) => d.iso === String(data.pickup_day || '').trim())) {
+      return res.status(409).json({ success: false, error: String(data.item).trim() + ' is made to order. Orders placed by Sunday are ready the following week' + (days.length ? ': ' + days.map((d) => d.label).join('; ') + '.' : '.') });
+    }
+    let stock = { ok: true };
+    try { stock = await require('../lib/market/checkout').takeForForm(preorderId, data); }
+    catch (e) { console.error('weekly limit check failed (allowing through)', e && e.message); }
+    if (!stock.ok) return res.status(stock.status).json({ success: false, error: stock.error });
+  }
+
+  /* Specialty pasta request (2026-12-21): a phone number, a pasta from the
+     list and up to 300 words. */
+  if (/^Specialty Pasta Request/i.test(String(data._subject || ''))) {
+    const missing = [['name', 'name'], ['phone', 'phone number'], ['pasta_type', 'pasta']].filter((k) => !String(data[k[0]] == null ? '' : data[k[0]]).trim()).map((k) => k[1]);
+    if (missing.length) return res.status(400).json({ success: false, error: 'Please fill in your ' + missing.join(', ') + '.' });
+    if (String(data.notes || '').trim().split(/\s+/).length > 300) return res.status(400).json({ success: false, error: 'Please keep your notes to 300 words.' });
   }
 
   // A delivery order that is not on record cannot be paid for or sent, so for
@@ -455,7 +521,7 @@ module.exports = async (req, res) => {
     const ordersStore = require('../lib/orders/store');
     const { normalize } = require('../lib/orders/submission');
     await ordersStore.init();
-    const rec = await ordersStore.record(normalize(data));
+    const rec = await ordersStore.record(Object.assign(normalize(data), { id: preorderId }));
     submissionId = rec && rec.id;
     // Raise a notification for Erika's bell (+ push, when enabled). Best-effort.
     try { await notifyNewSubmission(rec); } catch (e) { console.error('notify failed (non-blocking)', e && e.message); }
@@ -536,7 +602,7 @@ module.exports = async (req, res) => {
     const showClassDates = isClass && !!classFirst && !data.drop_in_date;
 
     // Detail rows shown back to the customer — order, booking AND reservation fields.
-    const detailKeys = ['item', 'size', 'quantity', 'class_date', 'class_date_2', 'drop_in_date', 'reservation_date', 'reservation_time', 'party_size', 'guests', 'pickup_day', 'pickup_time', 'delivery_day', 'delivery_time', 'delivery_address', 'delivery_unit', 'delivery_postal', 'delivery_fee', 'order_total', 'allergies', 'notes'];
+    const detailKeys = ['item', 'size', 'quantity', 'class_date', 'class_date_2', 'drop_in_date', 'reservation_date', 'reservation_time', 'party_size', 'guests', 'pasta_type', 'pickup_day', 'pickup_time', 'delivery_day', 'delivery_time', 'delivery_address', 'delivery_unit', 'delivery_postal', 'delivery_fee', 'order_total', 'allergies', 'notes'];
     const detailRows = detailKeys
       .filter((k) => !(showClassDates && (k === 'class_date' || k === 'class_date_2')))
       .filter((k) => String(data[k] == null ? '' : data[k]).trim() !== '')

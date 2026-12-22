@@ -98,6 +98,8 @@ module.exports = async (req, res) => {
   // Only remind orders that have a payment link and haven't already been reminded/paid.
   const due = candidates.filter((s) =>
     s.payment_link_url &&
+    // A cart checkout left unpaid has given its stock back (lib/market/checkout.js).
+    !(s.details && s.details.checkout === 'cart') &&
     s.payment_status !== 'reminded' &&
     s.payment_status !== 'paid'
   );

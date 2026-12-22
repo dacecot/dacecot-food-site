@@ -284,6 +284,7 @@
           .then(function (r) {
             if (r.success === 'true' || r.success === true) {
               if (successEl) successEl.classList.add('show');
+              document.dispatchEvent(new Event('dacecot:ordered'));
               form.querySelectorAll('input:not([type=hidden]):not([type=radio]), textarea, select').forEach(function (f) { f.value = ''; });
               var go = serverPay ? (typeof r.pay_url === 'string' && /^https:\/\//.test(r.pay_url) ? r.pay_url : '') : payUrl;
               if (go) {
@@ -433,9 +434,10 @@
         omTime.disabled = false;
         if (omPickNote) omPickNote.textContent = pw(true) + ' during our opening hours on your chosen day.';
       }
+      var pickTodayISO = '';
       if (omDay) {
         var pickToday = new Date();
-        omDay.min = pickToday.getFullYear() + '-' + String(pickToday.getMonth() + 1).padStart(2, '0') + '-' + String(pickToday.getDate()).padStart(2, '0');
+        pickTodayISO = omDay.min = pickToday.getFullYear() + '-' + String(pickToday.getMonth() + 1).padStart(2, '0') + '-' + String(pickToday.getDate()).padStart(2, '0');
         omDay.addEventListener('change', updatePickup);
       }
 
@@ -454,9 +456,9 @@
       var applySize = function () {
         var opts = sizeOpts(), pick = null;
         for (var i = 0; i < opts.length; i++) if (omSize && opts[i].size === omSize.value) pick = opts[i];
-        if (omPrice) omPrice.textContent = pick ? money(pick.cents) + ' each' : '';
+        if (omPrice) omPrice.textContent = pick && pick.cents != null ? money(pick.cents) + ' each' : pick ? 'We confirm the price with you' : '';
         omForm.dataset.subject = 'Pasta Shop Order: ' + omCurrent + (pick ? ', ' + pick.size : '');
-        if (pick) omForm.dataset.price = money(pick.cents); else delete omForm.dataset.price;
+        if (pick && pick.cents != null) omForm.dataset.price = money(pick.cents); else delete omForm.dataset.price;
         if (omQty) {
           // The trial pack is one per customer.
           omQty.max = pick && pick.trial ? '1' : '';
@@ -473,7 +475,7 @@
         if (omProduct) omProduct.value = product;
         var opts = sizeOpts();
         if (omSize) {
-          omSize.innerHTML = opts.map(function (o) { return '<option value="' + o.size + '">' + o.size + ' · ' + money(o.cents) + '</option>'; }).join('');
+          omSize.innerHTML = opts.map(function (o) { return '<option value="' + o.size + '">' + o.size + (o.cents == null ? '' : ' · ' + money(o.cents)) + '</option>'; }).join('');
           omSize.required = opts.length > 0;
           omSize.disabled = !opts.length;
         }
@@ -484,8 +486,17 @@
         else { delete omForm.dataset.payUrl; if (omNote) omNote.style.display = 'none'; if (omSubmit) omSubmit.textContent = 'Send My Order'; }
         omForm.querySelectorAll('.form-success, .form-error').forEach(function (e) { e.classList.remove('show'); });
         if (omQuote) omQuote.textContent = omQuoteHint;
+        /* Made to order: only next week's market days (the server's list,
+           js/market.js). Without the list the server still checks the day. */
+        var mk = window.dacecotMarket, made = mk && mk.items && mk.items[product] && mk.pickup && mk.pickup.length;
+        if (omDay) {
+          omDay.min = made ? mk.pickup[0] : pickTodayISO;
+          omDay.max = made ? mk.pickup[mk.pickup.length - 1] : '';
+          if (omDay.value && (omDay.value < omDay.min || (omDay.max && omDay.value > omDay.max))) omDay.value = '';
+        }
         applyFulfil();
         updatePickup();
+        if (made && omPickNote && !omDay.value) omPickNote.textContent = 'Made to order: pickup is next week, Thursday to Sunday.';
         orderModal.hidden = false;
         document.body.classList.add('nav-open');
       };

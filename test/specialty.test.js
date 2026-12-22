@@ -32,9 +32,9 @@ const PDF = 'menus/specialty/january-menu-1a2b3c4d.pdf';
 /* ---------- the menu card ---------- */
 test('December with no upload: the card goes to the holiday menus on Pasta & Market', () => {
   const s = S.slot(content({}), '2026-12-01');
-  assert.strictEqual(s.href, 'pasta-shop.html#holidays');
+  assert.strictEqual(s.href, '#holidays');
   assert.ok(!s.newTab);
-  assert.strictEqual(S.slot(content({}), '2026-12-31').href, 'pasta-shop.html#holidays');
+  assert.strictEqual(S.slot(content({}), '2026-12-31').href, '#holidays');
 });
 
 test('January with no upload: the card says coming soon and links nothing', () => {
@@ -63,7 +63,7 @@ test('a PDF path that is not one of our uploads is ignored by the card', () => {
    and a skipped month left last month's menu up. */
 test('a PDF for next month waits for the 1st; a past month comes down to coming soon', () => {
   const jan = content({ specialtyMenuPdf: PDF, specialtyMenuMonth: '2027-01' });
-  assert.strictEqual(S.slot(jan, '2026-12-28').href, 'pasta-shop.html#holidays', 'the January PDF replaced the holiday menus in December');
+  assert.strictEqual(S.slot(jan, '2026-12-28').href, '#holidays', 'the January PDF replaced the holiday menus in December');
   assert.strictEqual(S.slot(jan, '2027-01-31').href, PDF);
   assert.strictEqual(S.slot(jan, '2027-02-01').href, undefined, 'January\'s menu is still up in February');
   const feb = content({ specialtyMenuPdf: PDF, specialtyMenuMonth: '2027-02' });

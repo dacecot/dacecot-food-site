@@ -49,24 +49,16 @@ process.env.UBER_DIRECT_CLIENT_ID = 'cid'; process.env.UBER_DIRECT_CLIENT_SECRET
 
 const guest = require('../lib/account/guest');
 
-/* The next open Thursday and a time inside market hours. */
-function nextThursday() {
-  const p = R.todayISO().split('-').map(Number);
-  for (let i = 1; i < 60; i++) {
-    const d = new Date(Date.UTC(p[0], p[1] - 1, p[2] + i));
-    const iso = d.toISOString().slice(0, 10);
-    const wins = hours.windows(content, 'market')[d.getUTCDay()] || [];
-    if (d.getUTCDay() === 4 && wins.length && !hours.isClosedOn(content, iso)) return { iso, minutes: wins[0][0] + 60 };
-  }
-  throw new Error('no open Thursday in the next 60 days');
-}
-function fmtTime(m) { const h = Math.floor(m / 60), mm = m % 60; return ((h % 12) || 12) + ':' + String(mm).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM'); }
+/* Rigatoni is made to order (2026-12-21), so this cart is for next week: the
+   first pickup day the site itself offers, and a time on it. */
+const calendar = require('../lib/market/calendar');
+const made = (f) => { const d = calendar.marketDays(content, [{ item: 'Rigatoni' }], f)[0]; return { iso: d.iso, time: d.times[2] }; };
 const addDays = (iso, n) => { const p = iso.split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2] + n)).toISOString().slice(0, 10); };
-const when = nextThursday();
+const when = made('pickup'), wed = made('delivery');
 const order = (over) => Object.assign({
   action: 'account_subscribe', cadence: 'weekly',
   items: [{ item: 'Tagliatelle', size: '450 g', quantity: 2 }, { item: 'Rigatoni', size: '175 g', quantity: 1 }],
-  fulfillment: 'pickup', day: when.iso, time: fmtTime(when.minutes),
+  fulfillment: 'pickup', day: when.iso, time: when.time,
   name: 'Anna Rossi', phone: '780-555-0100'
 }, over || {});
 
@@ -116,12 +108,14 @@ t('subscription: checked like a real order (rhythm, cart, day, address)', () => 
   bad({ cadence: '' }, 400, 'how often');
   bad({ items: [] }, 400, 'empty');
   bad({ name: '' }, 400, 'name');
-  bad({ day: addDays(when.iso, 4) }, 409, 'pickup Thursday to Sunday');
-  bad({ day: '2020-01-02' }, 400, 'passed');
-  bad({ time: '11:00 PM' }, 409, 'market hours');
-  bad({ fulfillment: 'delivery' }, 400, 'street address');
-  bad({ fulfillment: 'delivery', delivery_address: '10123 82 Avenue NW', delivery_postal: 'M5H 2N2' }, 422, 'Edmonton');
-  const del = guest.readSubscription(order({ fulfillment: 'delivery', delivery_address: '10123 82 Avenue NW', delivery_postal: 't6e1z9' }));
+  bad({ day: addDays(when.iso, 4) }, 409, 'one of these pickup days');
+  bad({ day: '2020-01-02' }, 409, 'one of these pickup days');
+  bad({ time: '11:00 PM' }, 409, 'times shown');
+  bad({ fulfillment: 'delivery' }, 409, 'one of these delivery days');
+  const toHome = { fulfillment: 'delivery', day: wed.iso, time: wed.time };
+  bad(toHome, 400, 'street address');
+  bad(Object.assign({}, toHome, { delivery_address: '10123 82 Avenue NW', delivery_postal: 'M5H 2N2' }), 422, 'Edmonton');
+  const del = guest.readSubscription(order(Object.assign({}, toHome, { delivery_address: '10123 82 Avenue NW', delivery_postal: 't6e1z9' })));
   assert.deepStrictEqual(del.subscription.address, { street: '10123 82 Avenue NW', unit: '', postal: 'T6E 1Z9' });
 });
 

@@ -13,7 +13,7 @@ module.exports = async (req, res) => {
   // the handler sees the rewritten URL, the original one, or only req.query,
   // so the preview is recognised by any of the three.
   if (!action && req.query && typeof req.query.action === 'string') action = req.query.action;
-  if (!action && /^\/preview\/shop\/?$/.test((req.url || '').split('?')[0])) action = 'preview';
+  if (!action && /^\/preview\/(shop|pasta-at-home|lunch)\/?$/.test((req.url || '').split('?')[0])) action = 'preview';
   if (action === 'preview') return require('../../lib/cms/handlers/preview')(req, res);
   if (action === 'login') return login(req, res);
   if (action === 'logout') return logout(req, res);

@@ -7,6 +7,7 @@
    Square / Resend that RECORDS every request, so each test can assert what was
    (and was not) sent. Nothing leaves the machine. */
 const assert = require('assert');
+process.env.MARKET_HOLDS_FILE = require('path').join(require('os').tmpdir(), 'dacecot-holds-' + process.pid + '.json');
 const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');
@@ -301,6 +302,8 @@ async function handlerTests() {
     /* Erika's prices (2026-12-07): the server prices a pickup order from
        lib/delivery/price-list.js by pasta and size; the browser's price is
        never used. */
+    // Rigatoni and Spaghetti are made to order since 2026-12-21: next week only.
+    const nextWeek = require('../lib/market/calendar').marketDays(content, [{ item: 'Rigatoni' }], 'pickup')[0].iso;
     const pickupOrder = (over) => order(Object.assign({ fulfillment: 'pickup', pickup_day: when.iso, pickup_time: fmtTime(when.minutes), delivery_day: undefined, delivery_time: undefined }, over));
     await ta('pickup prices: 2 × Tagliatelle 450 g = $25.90 from Erika\'s list, whatever price the browser sent', async () => {
       fresh(); switchOn = false;
@@ -312,11 +315,11 @@ async function handlerTests() {
     });
     await ta('pickup prices: Rigatoni 1 kg = $24.95; the trial pack is $3.50', async () => {
       fresh(); switchOn = false;
-      let r = await call(send, { body: pickupOrder({ _subject: 'Pasta Shop Order: Rigatoni', item: 'Rigatoni', size: '1 kg', quantity: '1' }) });
+      let r = await call(send, { body: pickupOrder({ _subject: 'Pasta Shop Order: Rigatoni', item: 'Rigatoni', size: '1 kg', quantity: '1', pickup_day: nextWeek }) });
       assert.strictEqual(r._s, 200, JSON.stringify(r._j));
       assert.strictEqual(stored()[0].amount_cents, 2495);
       fresh();
-      r = await call(send, { body: pickupOrder({ _subject: 'Pasta Shop Order: Rigatoni', item: 'Rigatoni', size: '175 g trial pack', quantity: '1' }) });
+      r = await call(send, { body: pickupOrder({ _subject: 'Pasta Shop Order: Rigatoni', item: 'Rigatoni', size: '175 g trial pack', quantity: '1', pickup_day: nextWeek }) });
       assert.strictEqual(r._s, 200, JSON.stringify(r._j));
       assert.strictEqual(stored()[0].amount_cents, 350);
     });
@@ -333,13 +336,13 @@ async function handlerTests() {
       await bad({ size: '175 g trial pack' }, /choose a size/);
       assert.strictEqual(stored().length, 0, 'a refused order was stored');
     });
-    await ta('pickup prices: a pasta Erika has not priced (Spaghetti) goes through with no price and no size', async () => {
+    await ta('pickup prices: a pasta Erika has not priced (Spaghetti) goes through with a size and no price', async () => {
       fresh(); switchOn = false;
-      const r = await call(send, { body: pickupOrder({ _subject: 'Pasta Shop Order: Spaghetti', item: 'Spaghetti', size: '450 g', price: '$9.99' }) });
+      const r = await call(send, { body: pickupOrder({ _subject: 'Pasta Shop Order: Spaghetti', item: 'Spaghetti', size: '450 g', price: '$9.99', pickup_day: nextWeek }) });
       assert.strictEqual(r._s, 200, JSON.stringify(r._j));
       const o = stored()[0];
       assert.ok(o.amount_cents == null, 'an amount was made up for an unpriced pasta: ' + o.amount_cents);
-      assert.strictEqual(o.details.size, undefined);
+      assert.strictEqual(o.details.size, '450 g', 'the kitchen cannot tell how much to make');
     });
 
     /* ----- site manager: Send courier ----- */

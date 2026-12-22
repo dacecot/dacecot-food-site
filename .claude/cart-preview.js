@@ -83,6 +83,8 @@ const CSS = `
    closures the order form already uses, and each pasta's price in cents
    (lib/delivery/price-list.js: each pasta's sizes and prices, Erika 2026-12-07). */
 function cartHtml(config) {
+  const live = config.mode === 'live';
+  const both = config.pickup && config.delivery;
   return `
     <div class="order-modal cart" data-cart hidden>
       <div class="order-modal__backdrop" data-cart-close></div>
@@ -100,10 +102,10 @@ function cartHtml(config) {
         </div>
 
         <form data-cart-step="checkout" data-cart-form aria-label="Checkout" hidden>
-          <fieldset class="fulfil">
-            <legend>Pickup or delivery?</legend>
-            <label><input type="radio" name="fulfillment" value="pickup" checked> Pickup at the market</label>
-            <label><input type="radio" name="fulfillment" value="delivery"> Delivery by Uber</label>
+          <fieldset class="fulfil"${both ? '' : ' hidden'}>
+            <legend>Pickup or delivery?</legend>${config.pickup ? `
+            <label><input type="radio" name="fulfillment" value="pickup" checked> Pickup at the market</label>` : ''}${config.delivery ? `
+            <label><input type="radio" name="fulfillment" value="delivery"${config.pickup ? '' : ' checked'}> Delivery by Uber</label>` : ''}
           </fieldset>
           <div class="fulfil__delivery" data-cart-delivery hidden>
             <div class="field"><label for="ct-addr">Street address</label><input type="text" id="ct-addr" name="delivery_address" autocomplete="address-line1" maxlength="120" placeholder="10123 82 Avenue NW"></div>
@@ -113,22 +115,22 @@ function cartHtml(config) {
             </div>
             <p class="field__hint">Delivered by Uber courier in the Edmonton area. The fee for your address shows on the next step, before you pay.</p>
           </div>
-          <fieldset class="fulfil">
+          <fieldset class="fulfil"${config.subscribe ? '' : ' hidden'}>
             <legend>One time, or a subscription?</legend>
             <label><input type="radio" name="cadence" value="once" checked> One time</label>
-            ${Object.keys(CADENCES).map((k) => '<label><input type="radio" name="cadence" value="' + k + '"> ' + CADENCES[k].label + '</label>').join('\n            ')}
+            ${!config.subscribe ? '' : Object.keys(CADENCES).map((k) => '<label><input type="radio" name="cadence" value="' + k + '"> ' + CADENCES[k].label + '</label>').join('\n            ')}
           </fieldset>
           <p class="field__hint cart__sub-note" data-cart-guest-note>Checking out as a guest: no account needed for a one-time order.</p>
           <p class="field__hint cart__sub-note" data-cart-sub-note hidden>Your order repeats on the same weekday and time, starting on the day you choose. You can skip an order, pause or cancel from your account.</p>
           <div class="form-row">
-            <div class="field"><label for="ct-day" data-cart-day-label>Day of pickup</label><input type="date" id="ct-day" name="day" required></div>
+            <div class="field"><label for="ct-day" data-cart-day-label>Day of pickup</label><select id="ct-day" name="day" required disabled><option value="">Loading the days…</option></select></div>
             <div class="field">
               <label for="ct-time" data-cart-time-label>Pickup time</label>
               <select id="ct-time" name="time" required disabled><option value="">Choose a day first…</option></select>
             </div>
           </div>
-          <p class="field__hint" data-cart-when-note>Fresh pasta is ready Thursday to Sunday, in market hours.</p>
-          <div class="field"><label for="ct-allergies">Any allergies?</label><input type="text" id="ct-allergies" name="allergies" placeholder="Nuts, dairy, none…"></div>
+          <p class="field__hint" data-cart-when-note></p>
+          <div class="field"><label for="ct-allergies">Food allergies, celiac disease or other dietary restrictions</label><input type="text" id="ct-allergies" name="allergies" maxlength="300" placeholder="Type None if there are none" required></div>
           <div class="field"><label for="ct-notes">Notes <span style="font-weight:400;opacity:0.7;">(optional)</span></label><textarea id="ct-notes" name="notes" placeholder="Anything we should know about your order."></textarea></div>
           <div class="form-row">
             <div class="field"><label for="ct-name">Name</label><input type="text" id="ct-name" name="name" autocomplete="name" required></div>
@@ -141,15 +143,17 @@ function cartHtml(config) {
         </form>
 
         <div data-cart-step="review" hidden>
-          <p class="cart__notice"><strong>Preview only.</strong> No order was placed, nothing was emailed and no card was charged.</p>
+          ${live ? '' : '<p class="cart__notice"><strong>Preview only.</strong> No order was placed, nothing was emailed and no card was charged. The button below opens Square in test mode, which takes test cards only.</p>'}
           <ul class="cart__lines" data-review-lines></ul>
           <dl class="cart__totals" data-review-totals></dl>
           <p class="cart__when" data-review-when></p>
-          <button type="button" class="btn btn--terra" style="width:100%;" data-cart-back>Back to the cart</button>
+          <button type="button" class="btn btn--terra" style="width:100%;" data-cart-pay>Pay with Square</button>
+          <p class="cart__error" data-cart-pay-error role="alert"></p>
+          <button type="button" class="cart__link" data-cart-back>Back to the cart</button>
         </div>
       </div>
     </div>
-    <div class="order-modal cart acct" data-account hidden>
+${live ? '' : `    <div class="order-modal cart acct" data-account hidden>
       <div class="order-modal__backdrop" data-account-close></div>
       <div class="order-modal__panel" role="dialog" aria-modal="true" aria-labelledby="acct-title">
         <button type="button" class="order-modal__close" data-account-close aria-label="Close">&times;</button>
@@ -194,13 +198,41 @@ function cartHtml(config) {
         </div>
       </div>
     </div>
-    <p class="cart__added" data-cart-added role="status" hidden></p>
+`}    <p class="cart__added" data-cart-added role="status" hidden></p>
     <script id="cart-config" type="application/json">${JSON.stringify(config).replace(/</g, '\\u003c')}</script>`;
 }
 
 function must(html, needle, what) {
   if (html.indexOf(needle) < 0) throw new Error('cart preview: the page lost ' + what);
   return html;
+}
+
+const CART_BTN = '<button type="button" class="cart-btn" data-cart-open aria-label="Open your cart">' + CART_ICON +
+  '<span class="cart-btn__count" data-cart-count hidden>0</span></button>\n      ';
+
+/* The PUBLIC Pasta & Market page with the cart switched on (site manager →
+   Delivery → "Use the cart with online payment"). Only pastas with a price go
+   in the cart; the others keep their order form. No accounts, no subscription. */
+function toLive(html, version) {
+  must(html, '<button class="nav-toggle"', 'its menu button');
+  const out = html
+    .replace(/<button type="button" class="btn btn--terra btn--sm" data-order-open data-product="([^"]+)"( data-pay="[^"]*")?>Order for pickup<\/button>/g,
+      (m, name) => (PRICE_LIST.options(name).length ? sizePicker(name) + '<button type="button" class="btn btn--terra btn--sm" data-cart-add data-product="' + name + '">Add to cart</button>' : m))
+    .replace('<button class="nav-toggle"', () => CART_BTN + '<button class="nav-toggle"')
+    .replace('</head>', () => '  <style>' + CSS + '</style>\n</head>')
+    .replace(/(<script src="js\/main\.js\?v=[^"]*"><\/script>)/, '$1\n  <script src="js/cart.js?v=' + version + '"></script>');
+  return must(out, 'data-cart-add', 'every Add to cart button');
+}
+
+/* Erika, 2026-12-08: both new pages sit in a Pasta & Market dropdown and as
+   buttons near the top of the market page. On the previews only, for now. */
+const PREVIEW_NAV = [['/preview/shop', 'Pasta & Market'], ['/preview/pasta-at-home', 'Pasta at Home'], ['/preview/lunch', 'Lunch Delivery']];
+function previewNav(html) {
+  const link = /<li><a href="pasta-shop\.html"( class="active" aria-current="page")?>Pasta &amp; Market<\/a><\/li>/;
+  if (!link.test(html)) throw new Error('cart preview: the page lost its Pasta & Market link');
+  return html.replace(link, () => '<li class="has-dropdown"><button class="dropdown-toggle active" aria-expanded="false" aria-haspopup="true">Pasta &amp; Market <span class="caret">▾</span></button><ul class="dropdown-menu">' +
+    PREVIEW_NAV.map((p) => '<li><a href="' + p[0] + '">' + p[1].replace('&', '&amp;') + '</a></li>').join('') + '</ul></li>')
+    .replace('<a class="btn btn--outline" href="#specialty">Pre-order for pickup</a></div>', '<a class="btn btn--outline" href="/preview/pasta-at-home">Pasta at Home</a><a class="btn btn--outline" href="/preview/lunch">Lunch Delivery</a></div>');
 }
 
 /* The preview page, ready to be served from /preview/shop. `html` is the
@@ -213,19 +245,19 @@ function toPreview(html, version) {
   must(html, '<body>', 'its body tag');
   must(html, 'js/main.js?v=', 'its main script');
 
-  let out = html
+  let out = previewNav(html)
     .replace('<meta name="robots" content="index, follow">', '<meta name="robots" content="noindex, nofollow">')
     // Every pasta's button adds to the cart instead of opening the one-pasta form.
     .replace(/data-order-open data-product="([^"]+)"( data-pay="[^"]*")?>Order for pickup<\/button>/g,
       (m, name) => 'data-cart-add data-product="' + name + '">Add to cart</button>')
+    .replace('<html lang="en">', '<html lang="en" data-preview>')
     .replace(/<button type="button" class="btn btn--terra btn--sm" data-cart-add data-product="([^"]+)"/g, (m, name) => sizePicker(name) + m)
     .replace('<button class="nav-toggle"',
       '<button type="button" class="cart-btn acct-btn" data-account-open aria-label="Your account">' + ACCOUNT_ICON +
       '<span class="acct-btn__dot" data-account-dot hidden></span></button>\n      ' +
-      '<button type="button" class="cart-btn" data-cart-open aria-label="Open your cart">' + CART_ICON +
-      '<span class="cart-btn__count" data-cart-count hidden>0</span></button>\n      <button class="nav-toggle"')
+      CART_BTN + '<button class="nav-toggle"')
     .replace('</head>', '  <style>' + CSS + '</style>\n</head>')
-    .replace('<body>', '<body>\n  <div class="preview-bar" role="note">Preview: delivery, the cart and guest accounts, as guests will see them. Only you can open this page, and orders placed here are not sent.</div>')
+    .replace('<body>', '<body>\n  <div class="preview-bar" role="note">Preview: delivery, the cart and guest accounts, as guests will see them. Only you can open this page. Payments here are Square test payments, and no order is sent.</div>')
     .replace(/(<script src="js\/main\.js\?v=[^"]*"><\/script>)/, '$1\n  <script src="js/cart.js?v=' + version + '"></script>');
 
   if (out.indexOf('data-order-open') > -1) throw new Error('cart preview: a pasta still opens the one-pasta order form');
@@ -239,4 +271,4 @@ function toPreview(html, version) {
   return out;
 }
 
-module.exports = { cartHtml, toPreview, CSS };
+module.exports = { cartHtml, toPreview, toLive, CSS };

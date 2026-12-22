@@ -1,11 +1,11 @@
 /* ============================================================
-   da Cecot — Christmas and New Year's take-home menus (Pasta & Market).
+   da Cecot — Christmas and New Year's take-home menus (Menu page).
    Transcribed from Erika's menu pages (images/market/market-christmas-menu-
    page-1-of-2.webp, -page-2-of-2.webp, market-new-year-s-menu-page-1-of-1.webp).
    Haruun, 2026-12-01: drawn on the page as text in her design, titles in
    normal case, and without "Proposed prices in CAD".
 
-   build.js renders these into .claude/market-content.html ({{HOLIDAY_MENUS}});
+   build.js renders these into holiday-section.html ({{HOLIDAY_MENUS}});
    test/build-output.test.js checks every name and price on the page against
    this file. A price is a number; `per` prints as "/ per", `serves` as
    "· serves …".

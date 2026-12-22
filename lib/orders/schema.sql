@@ -52,3 +52,19 @@ CREATE TABLE IF NOT EXISTS site_events (
   slug    text
 );
 CREATE INDEX IF NOT EXISTS idx_site_events_day ON site_events (day);
+
+-- Stock taken by market orders (lib/market/holds.js): grams, pieces or lunch
+-- portions, per bucket and period. What is left = the limit minus the live rows.
+CREATE TABLE IF NOT EXISTS market_holds (
+  id         bigserial   PRIMARY KEY,
+  order_id   text        NOT NULL,
+  bucket     text        NOT NULL,   -- 'pickup' | 'delivery' | 'lunch' | 'test:...'
+  period     text        NOT NULL,   -- the order week's Monday, or the lunch day
+  item       text        NOT NULL,
+  amount     integer     NOT NULL,
+  status     text        NOT NULL,   -- 'held' | 'kept' | 'released'
+  expires_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_market_holds_period ON market_holds (bucket, period, item);
+CREATE INDEX IF NOT EXISTS idx_market_holds_order  ON market_holds (order_id);

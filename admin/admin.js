@@ -1542,6 +1542,7 @@
           bits.push('Deliver to ' + d.delivery_address + (d.delivery_unit ? ', unit ' + d.delivery_unit : '') + ', ' + d.delivery_postal);
           if (d.delivery_fee_cents != null) bits.push((d.staff_delivery ? 'Delivery fee added to the order ' : 'Delivery fee paid ') + money(d.delivery_fee_cents));
         }
+        if (d.pasta_type) bits.push('Pasta: ' + d.pasta_type);
         if (d.school) bits.push(d.school + (d.grades ? ', ' + d.grades : '') + (d.students ? ', ' + d.students + ' students' : ''));
         if (d.preferred_dates) bits.push('Dates: ' + d.preferred_dates);
         if (d.allergies && d.allergies.toLowerCase() !== 'none') bits.push('Allergies: ' + d.allergies);

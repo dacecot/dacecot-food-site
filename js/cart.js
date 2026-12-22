@@ -1,13 +1,12 @@
 /* ============================================================
-   da Cecot — the cart on the delivery + cart PREVIEW page.
+   da Cecot — the cart. Runs on the previews (/preview/…, a signed-in site
+   manager) and, once the cart switch is on, on the public Pasta & Market page.
 
-   Loaded only by the preview (lib/preview/shop-page.js, served to a signed-in
-   site manager). Several pastas in one order: add from a tile, change the
-   quantities in the cart, choose pickup or delivery, then review. The review
-   is the server's answer (lib/delivery/cart.js): the same checks a real order
-   gets and Uber's live fee for the address, with nothing placed, emailed or
-   charged. No number shown here is worked out in the browser except the
-   running subtotal, and that only when every pasta has a price.
+   Add from a tile, change the quantities, choose pickup or delivery and a day,
+   review, then pay on Square's own page. The days, the totals, Uber's fee and
+   what is left all come from the server (lib/market/). No number shown here is
+   worked out in the browser except the running subtotal, and that only when
+   every item has a price.
    ============================================================ */
 (function () {
   'use strict';
@@ -16,15 +15,16 @@
 
   var cfg = {};
   try { cfg = JSON.parse(document.getElementById('cart-config').textContent) || {}; } catch (e) { cfg = {}; }
-  var PRICES = cfg.prices || {}, HOURS = cfg.hours || {}, CLOSED = cfg.closed || [];
-  var FIRST_SUN = !!cfg.firstSundayClosed, MAX = cfg.maxQty || 20, TRIAL_MAX = cfg.trialLimit || 1, KEY = 'dacecot_cart_preview';
+  var PRICES = cfg.prices || {}, SHOP = cfg.shop || 'market', PREVIEW = cfg.mode !== 'live';
+  var MAX = cfg.maxQty || 20, TRIAL_MAX = cfg.trialLimit || 1, KEY = 'dacecot_cart_' + (PREVIEW ? 'preview_' : '') + SHOP;
 
   function $(sel, el) { return (el || root).querySelector(sel); }
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function money(c) { return '$' + (c / 100).toFixed(2); }
   /* PRICES = { pasta: [{ size, cents, trial }] } from lib/delivery/price-list.js. */
   function sizes(name) { var o = PRICES[name]; return Array.isArray(o) ? o : []; }
-  function opt(name, size) { var o = sizes(name); for (var i = 0; i < o.length; i++) if (o[i].size === size) return o[i]; return null; }
+  // A box or a lunch dish comes in one size, '', and its line is kept without one.
+  function opt(name, size) { var o = sizes(name); for (var i = 0; i < o.length; i++) if ((o[i].size || '') === (size || '')) return o[i]; return null; }
   function price(name, size) { var o = opt(name, size); return o && typeof o.cents === 'number' && o.cents > 0 ? o.cents : null; }
   function isTrial(l) { var o = opt(l.item, l.size); return !!(o && o.trial); }
   function label(l) { return l.size ? l.item + ', ' + l.size : l.item; }
@@ -47,6 +47,7 @@
   var checkoutBtn = $('[data-cart-checkout]'), titleEl = $('[data-cart-title]');
   var form = $('[data-cart-form]'), errEl = $('[data-cart-error]'), reviewBtn = $('[data-cart-review]');
   var toast = document.querySelector('[data-cart-added]'), toastTimer = null;
+  var payBtn = $('[data-cart-pay]'), payErr = $('[data-cart-pay-error]'), reviewed = null;
 
   function renderCount() {
     var n = count();
@@ -90,7 +91,7 @@
         sumEl.appendChild(document.createTextNode('Subtotal '));
         sumEl.appendChild(el('strong', '', money(cart.reduce(function (s, l) { return s + price(l.item, l.size) * l.quantity; }, 0))));
       } else {
-        sumEl.textContent = 'Some pastas in your cart have no price yet, so there is no subtotal to show.';
+        sumEl.textContent = 'Something in your cart has no price yet, so there is no subtotal to show.';
       }
     }
   }
@@ -180,7 +181,7 @@
       if (tile) { tile.open = false; var s = tile.querySelector('summary'); if (s) s.focus(); }
     });
   });
-  checkoutBtn.addEventListener('click', function () { if (cart.length) { errEl.textContent = ''; show('checkout'); } });
+  checkoutBtn.addEventListener('click', function () { if (cart.length) { errEl.textContent = ''; show('checkout'); loadDays(); } });
 
   /* ---- checkout: pickup or delivery, day and time ---- */
   var fulfil = form.querySelectorAll('[name="fulfillment"]');
@@ -195,44 +196,44 @@
     ['delivery_address', 'delivery_postal'].forEach(function (n) { var f = form.querySelector('[name="' + n + '"]'); if (f) f.required = del; });
     $('[data-cart-day-label]').textContent = del ? 'Day of delivery' : 'Day of pickup';
     $('[data-cart-time-label]').textContent = del ? 'Delivery time' : 'Pickup time';
-    updateTimes();
+    if (cart.length && !root.hidden) loadDays();
   }
-  function fmt(m) {
-    var h = Math.floor(m / 60), mm = m % 60, ap = h < 12 ? 'AM' : 'PM', hh = h % 12;
-    if (hh === 0) hh = 12;
-    return hh + ':' + String(mm).padStart(2, '0') + ' ' + ap;
-  }
-  function setTimes(label, note) {
-    timeIn.textContent = '';
-    var o = el('option', '', label); o.value = '';
-    timeIn.appendChild(o);
-    timeIn.disabled = true;
-    whenNote.textContent = note;
+  /* The days this cart can be for, from the server (lib/market/calendar.js):
+     something made to order is ready the week after it is ordered. */
+  var DAYS = [], daysAsked = 0;
+  function option(value, text) { var o = el('option', '', text); o.value = value; return o; }
+  function loadDays() {
+    var ask = ++daysAsked, keep = dayIn.value;
+    dayIn.disabled = timeIn.disabled = true;
+    dayIn.textContent = ''; dayIn.appendChild(option('', 'Loading the days…'));
+    api({ action: 'cart_days', shop: SHOP, items: cart, fulfillment: word() }).then(function (r) {
+      if (ask !== daysAsked) return;
+      if (!r || r.success !== true) throw new Error((r && r.error) || '');
+      DAYS = r.days || [];
+      dayIn.textContent = '';
+      dayIn.appendChild(option('', DAYS.length ? 'Choose a day' : 'No day open right now'));
+      DAYS.forEach(function (d) { dayIn.appendChild(option(d.iso, d.label)); });
+      dayIn.disabled = !DAYS.length;
+      dayIn.value = DAYS.some(function (d) { return d.iso === keep; }) ? keep : DAYS.length === 1 ? DAYS[0].iso : '';
+      updateTimes();
+    }).catch(function (e) {
+      if (ask !== daysAsked) return;
+      dayIn.textContent = ''; dayIn.appendChild(option('', 'The days could not be loaded'));
+      whenNote.textContent = (e && e.message) || 'Please check your connection and try again, or call us at (825) 888-4218.';
+    });
   }
   function updateTimes() {
-    var v = dayIn.value;
-    if (!v) return setTimes('Choose a day first…', 'Fresh pasta is ready Thursday to Sunday, in market hours.');
-    if (CLOSED.indexOf(v) > -1) return setTimes('Closed. Choose another day', 'We are closed that day. Please choose another for ' + word() + '.');
-    var p = v.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), dow = d.getDay();
-    var firstSun = FIRST_SUN && dow === 0 && d.getDate() <= 7;
-    var wins = HOURS[dow] || [];
-    if (!wins.length || firstSun) {
-      return setTimes('Closed. Choose another day', firstSun
-        ? 'We are closed the first Sunday of every month. Please choose another day.'
-        : 'No pasta ' + word() + ' that day. Please choose Thursday to Sunday.');
-    }
+    var d = null, keep = timeIn.value;
+    DAYS.forEach(function (x) { if (x.iso === dayIn.value) d = x; });
     timeIn.textContent = '';
-    var first = el('option', '', 'Select a time'); first.value = '';
-    timeIn.appendChild(first);
-    wins.forEach(function (w) {
-      for (var t = w[0]; t <= w[1]; t += 30) { var o = el('option', '', fmt(t)); o.value = fmt(t); timeIn.appendChild(o); }
-    });
-    timeIn.disabled = false;
-    whenNote.textContent = (isDelivery() ? 'Delivery' : 'Pickup') + ' during market hours on your chosen day.';
+    timeIn.appendChild(option('', d ? 'Select a time' : 'Choose a day first…'));
+    if (d) d.times.forEach(function (t) { timeIn.appendChild(option(t, t)); });
+    timeIn.disabled = !d;
+    if (d && d.times.indexOf(keep) > -1) timeIn.value = keep;
+    whenNote.textContent = SHOP === 'market' && window.dacecotMarket && cart.some(function (l) { return window.dacecotMarket.items[l.item]; })
+      ? 'Your cart has pasta we make to order, so it is ready the week after you order.' : '';
   }
   for (var i = 0; i < fulfil.length; i++) fulfil[i].addEventListener('change', applyFulfil);
-  var now = new Date();
-  dayIn.min = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
   dayIn.addEventListener('change', updateTimes);
 
   /* ---- review: the server's answer, shown as given ---- */
@@ -255,7 +256,7 @@
       var dt = el('dt', total ? 'is-total' : '', label), dd = el('dd', total ? 'is-total' : '', value);
       totals.appendChild(dt); totals.appendChild(dd);
     }
-    row('Pasta', r.subtotal || 'Prices not set yet');
+    row(SHOP === 'lunch' ? 'Lunch' : 'Pasta', r.subtotal || 'Prices not set yet');
     if (r.fulfillment === 'delivery') row('Delivery by Uber', r.fee || '');
     if (r.total) row('Total', r.total, true);
     else if (r.fulfillment === 'delivery' && r.fee) row('Total', 'Pasta + ' + r.fee, true);
@@ -265,6 +266,8 @@
       if (r.minutes) text += ' Uber estimates about ' + r.minutes + ' minutes once the courier is sent.';
     }
     when.textContent = text;
+    payBtn.hidden = r.total_cents == null;
+    payErr.textContent = r.total_cents == null ? 'Remove what has no price yet to pay for the rest.' : '';
   }
 
   form.addEventListener('submit', function (e) {
@@ -278,7 +281,7 @@
       close(); acctOpen();
       return;
     }
-    var payload = { action: sub ? 'account_subscribe' : 'cart_preview', items: cart, fulfillment: word() };
+    var payload = { action: sub ? 'account_subscribe' : PREVIEW ? 'cart_preview' : 'cart_review', shop: SHOP, items: cart, fulfillment: word() };
     new FormData(form).forEach(function (v, k) { if (k !== 'fulfillment') payload[k] = v; });
     var label = reviewBtn.textContent;
     reviewBtn.disabled = true; reviewBtn.textContent = sub ? 'Starting your subscription…' : isDelivery() ? 'Asking Uber for the fee…' : 'Checking…';
@@ -290,12 +293,34 @@
       .then(function (r) { return r.json(); })
       .then(function (r) {
         if (r && r.success === true && sub) { setAccount(r); close(); acctOpen(); }
-        else if (r && r.success === true) { renderReview(r); show('review'); }
-        else errEl.textContent = (r && typeof r.error === 'string' && r.error) || 'The preview could not check that order. Please try again.';
+        else if (r && r.success === true) { reviewed = payload; renderReview(r); show('review'); }
+        else errEl.textContent = (r && typeof r.error === 'string' && r.error) || 'We could not check that order. Please try again.';
       })
-      .catch(function () { errEl.textContent = 'The preview could not check that order. Please try again.'; })
+      .catch(function () { errEl.textContent = 'We could not check that order. Please try again.'; })
       .finally(function () { reviewBtn.disabled = false; reviewBtn.textContent = label; });
   });
+
+  /* ---- pay: the server takes the stock, stores the order and answers with
+     Square's page for exactly the total just shown ---- */
+  payBtn.addEventListener('click', function () {
+    if (!reviewed) return;
+    var body = {}, label = payBtn.textContent;
+    Object.keys(reviewed).forEach(function (k) { body[k] = reviewed[k]; });
+    body.action = 'cart_checkout'; body.preview = PREVIEW;
+    payErr.textContent = '';
+    payBtn.disabled = true; payBtn.textContent = 'Opening Square…';
+    api(body).then(function (r) {
+      if (r && r.success === true && /^https:\/\//.test(r.pay_url || '')) { window.location.href = r.pay_url; return; }
+      payErr.textContent = (r && typeof r.error === 'string' && r.error) || 'We could not open the checkout. Please try again.';
+      payBtn.disabled = false; payBtn.textContent = label;
+      document.dispatchEvent(new Event('dacecot:ordered'));
+    }).catch(function () {
+      payErr.textContent = 'We could not open the checkout. Please try again.';
+      payBtn.disabled = false; payBtn.textContent = label;
+    });
+  });
+  // Coming back with the browser's Back button must not find a dead button.
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { payBtn.disabled = false; payBtn.textContent = 'Pay with Square'; } });
 
   /* ---- one time, or a subscription ---- */
   var cadIn = form.querySelectorAll('[name="cadence"]'), subNote = $('[data-cart-sub-note]');
@@ -454,6 +479,13 @@
       acctOpen();
     }
     api({ action: 'account_me' }).then(setAccount).catch(function () {});
+  }
+
+  // Back from Square after paying: the cart has done its job.
+  if (/[?&]paid=1(&|$)/.test(location.search)) {
+    cart = []; save();
+    if (toast) { toast.textContent = PREVIEW ? 'Test payment done. No real card was charged.' : 'Grazie! Your confirmation is on its way by email.'; toast.hidden = false; }
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
   }
 
   renderCount();

@@ -37,22 +37,10 @@ const count = (hay, needle) => hay.split(needle).length - 1;
 const PREVIEW = require('../lib/preview/shop-page.js');
 const PUBLIC_PAGES = fs.readdirSync(ROOT).filter((f) => /\.html$/.test(f));
 
-/* The next Thursday the market is open, and a time inside its hours. */
-function nextThursday() {
-  const today = R.todayISO();
-  const p = today.split('-').map(Number);
-  for (let i = 1; i < 60; i++) {
-    const d = new Date(Date.UTC(p[0], p[1] - 1, p[2] + i));
-    const iso = d.toISOString().slice(0, 10);
-    const wins = hours.windows(content, 'market')[d.getUTCDay()] || [];
-    if (d.getUTCDay() === 4 && wins.length && !hours.isClosedOn(content, iso)) return { iso, minutes: wins[0][0] + 60 };
-  }
-  throw new Error('no open Thursday in the next 60 days');
-}
-function fmtTime(m) {
-  const h = Math.floor(m / 60), mm = m % 60, ap = h < 12 ? 'AM' : 'PM';
-  return ((h % 12) || 12) + ':' + String(mm).padStart(2, '0') + ' ' + ap;
-}
+/* This cart has Rigatoni, made to order since 2026-12-21, so it is for next
+   week: pickup from Thursday, delivery on the Wednesday. */
+const calendar = require('../lib/market/calendar');
+const made = (f) => { const d = calendar.marketDays(content, [{ item: 'Rigatoni' }], f)[0]; return { iso: d.iso, time: d.times[2] }; };
 
 /* ---------- the cart's rules ---------- */
 t('cart: the same pasta twice is one line; empty, zero, too many are refused with a sentence', () => {
@@ -113,7 +101,7 @@ t('prices: the list is Erika\'s email of 2026-12-07, and every priced pasta has 
 t('preview page: delivery card on, a cart button, every pasta adds to the cart, none opens the old form', () => {
   assert.ok(PREVIEW.includes('<meta name="robots" content="noindex, nofollow">'), 'the preview page can be indexed');
   assert.ok(!PREVIEW.includes('Delivery is coming soon'), 'the preview still says delivery is coming soon');
-  assert.ok(PREVIEW.includes('delivered by Uber courier Thursday to Sunday'), 'the preview has no delivery card');
+  assert.ok(PREVIEW.includes('delivered by Uber courier on Wednesdays'), 'the preview has no delivery card');
   assert.strictEqual(count(PREVIEW, 'data-cart-open'), 1, 'the header needs exactly one cart button');
   assert.ok(/data-cart-open aria-label="[^"]+"/.test(PREVIEW), 'the cart button has no name for a screen reader');
   const live = count(read('pasta-shop.html'), 'data-order-open data-product=');
@@ -146,8 +134,8 @@ t('preview page: the cart is told no price that is not on the list', () => {
   const cfg = JSON.parse(m[1]);
   assert.deepStrictEqual(cfg.prices, priceList.table());
   assert.strictEqual(cfg.trialLimit, 1);
-  assert.ok(cfg.hours && Object.keys(cfg.hours).length === 7, 'the cart has no pickup hours');
-  [1, 2, 3].forEach((d) => assert.deepStrictEqual(cfg.hours[d], [], 'the cart offers pasta on a day it is not sold (day ' + d + ')'));
+  assert.strictEqual(cfg.mode, 'preview');
+  assert.ok(!('hours' in cfg), 'the page carries its own list of days: they come from the server (cart_days), or a page built last week offers last week');
 });
 
 t('public pages: no cart, no cart script, no link to the preview, and the market page is unchanged', () => {
@@ -163,11 +151,43 @@ t('public pages: no cart, no cart script, no link to the preview, and the market
   assert.ok(shop.includes('>Order for pickup</button>'), 'the public market page lost its Order for pickup buttons');
   assert.ok(!read('sitemap.xml').includes('preview'), 'the sitemap lists the preview');
   assert.ok(!fs.existsSync(path.join(ROOT, 'preview')), 'a public /preview folder exists');
+  ['pasta-at-home', 'lunch-delivery', 'lunch'].forEach((p) => assert.ok(!fs.existsSync(path.join(ROOT, p + '.html')), p + ' is a public page'));
+});
+
+t('the new previews: noindex, every product on sale, prices only from shops.js, and what is still open is said', () => {
+  const shops = require('../lib/market/shops');
+  const pages = { home: require('../lib/preview/home-page.js'), lunch: require('../lib/preview/lunch-page.js') };
+  Object.keys(pages).forEach((id) => {
+    const html = pages[id];
+    assert.ok(html.includes('content="noindex, nofollow"') && html.includes('preview-bar'), id);
+    const list = id === 'home' ? shops.BOXES : shops.DISHES;
+    assert.strictEqual(count(html, 'data-cart-add data-product='), list.length);
+    const shown = (html.slice(html.indexOf('<div class="pv">'), html.indexOf('data-cart hidden')).match(/\$\d+\.\d\d/g) || []).sort();
+    assert.deepStrictEqual(shown, list.filter((p) => p.cents).map((p) => '$' + (p.cents / 100).toFixed(2)).sort(), id + ' shows a price nobody gave');
+    assert.deepStrictEqual(html.match(/\b(?:href|src)="(?!https?:|\/|#|mailto:|tel:|data:)[^"]+"/g) || [], []);
+  });
+  assert.ok(/Ingredients and allergens:<\/strong> to be added by the kitchen/.test(pages.home), 'the allergens gap is not said on the page');
+  assert.ok(!pages.lunch.includes('value="pickup"'), 'lunch is delivery only');
+});
+
+t('public market page with the cart switch ON: priced pastas go in the cart, the rest keep their form, no accounts, no preview', () => {
+  const pre = path.join(require('os').tmpdir(), 'dacecot-cart-on-' + process.pid + '.js');
+  fs.writeFileSync(pre, 'const c=require(' + JSON.stringify(path.join(ROOT, 'lib', 'cms', 'content.js')) + ');const b=c.bool;c.bool=(k)=>k==="cartEnabled"?true:b(k);');
+  let html;
+  try { execFileSync(process.execPath, ['-r', pre, path.join('.claude', 'build.js')], { cwd: ROOT, stdio: 'pipe' }); html = read('pasta-shop.html'); }
+  finally { fs.unlinkSync(pre); execFileSync(process.execPath, [path.join('.claude', 'build.js')], { cwd: ROOT, stdio: 'pipe' }); }
+  const names = (re) => [...html.matchAll(re)].map((m) => m[1]).sort();
+  assert.deepStrictEqual(names(/data-cart-add data-product="([^"]+)"/g), Object.keys(priceList.PRICES).sort());
+  assert.deepStrictEqual(names(/data-order-open data-product="([^"]+)"/g), ['Baked Lasagne', 'Fresh Pasta Sheets', 'Spaghetti']);
+  ['data-account', 'class="preview-bar"', 'Preview only', 'name="cadence" value="weekly"', '/preview/', 'value="delivery"'].forEach((n) => assert.ok(!html.includes(n), 'the public cart page contains ' + n));
+  assert.ok(html.includes('data-cart-pay') && /js\/cart\.js\?v=/.test(html) && html.includes('content="index, follow"'));
+  assert.ok(!read('pasta-shop.html').includes('data-cart'), 'the rebuild left the cart on the page');
 });
 
 t('vercel.json: /preview/shop is handed to the site manager auth function, and no function was added', () => {
   const v = JSON.parse(read('vercel.json'));
   assert.deepStrictEqual((v.rewrites || []).filter((r) => r.source === '/preview/shop'), [{ source: '/preview/shop', destination: '/api/admin/auth?action=preview' }]);
+  ['pasta-at-home', 'lunch'].forEach((p) => assert.ok((v.rewrites || []).some((r) => r.source === '/preview/' + p && /^\/api\/admin\/auth\?action=preview&page=/.test(r.destination)), '/preview/' + p + ' goes nowhere'));
   const fns = [];
   (function walk(dir) {
     fs.readdirSync(dir, { withFileTypes: true }).forEach((e) => {
@@ -231,11 +251,11 @@ t('vercel.json: /preview/shop is handed to the site manager auth function, and n
 
   const send = require('../api/send.js');
   const authFn = require('../api/admin/auth.js');
-  const when = nextThursday();
+  const when = made('pickup'), wed = made('delivery');
   const order = (over) => Object.assign({
     action: 'cart_preview',
     items: [{ item: 'Tagliatelle', size: '450 g', quantity: 2 }, { item: 'Rigatoni', size: '175 g', quantity: 1 }],
-    fulfillment: 'delivery', day: when.iso, time: fmtTime(when.minutes),
+    fulfillment: 'delivery', day: wed.iso, time: wed.time,
     delivery_address: '10123 82 Avenue NW', delivery_unit: '204', delivery_postal: 't6e 1z9',
     name: 'Anna Rossi', phone: '780-555-0100', email: 'anna@example.invalid'
   }, over || {});
@@ -270,6 +290,12 @@ t('vercel.json: /preview/shop is handed to the site manager auth function, and n
         assert.strictEqual(r._body, PREVIEW, 'the page served is not the page the build made');
         assert.ok(/text\/html/.test(r._h['content-type'] || ''));
         assert.strictEqual(r._h['cache-control'], 'no-store');
+      }
+      for (const [url, file] of [['/preview/pasta-at-home', 'home-page'], ['/api/admin/auth?action=preview&page=home', 'home-page'], ['/preview/lunch', 'lunch-page'], ['/api/admin/auth?action=preview&page=lunch', 'lunch-page']]) {
+        const signedOut = await call(authFn, { method: 'GET', url });
+        assert.strictEqual(signedOut._s, 401, url + ' opens without a login');
+        const r = await call(authFn, { method: 'GET', url, headers: signedIn });
+        assert.ok(r._body === require('../lib/preview/' + file + '.js'), url + ' served another page');
       }
       const post = await call(authFn, { method: 'POST', url: '/preview/shop', headers: signedIn });
       assert.strictEqual(post._s, 405);
@@ -342,7 +368,7 @@ t('vercel.json: /preview/shop is handed to the site manager auth function, and n
 
     await ta('checkout, pickup: no address needed and Uber is not asked', async () => {
       calls = []; storeTouched = 0;
-      const r = await call(send, { body: order({ fulfillment: 'pickup', delivery_address: '', delivery_postal: '' }), headers: signedIn });
+      const r = await call(send, { body: order({ fulfillment: 'pickup', day: when.iso, time: when.time, delivery_address: '', delivery_postal: '' }), headers: signedIn });
       assert.strictEqual(r._s, 200, JSON.stringify(r._j));
       assert.strictEqual(r._j.fulfillment, 'pickup');
       assert.strictEqual(r._j.fee, null);
@@ -356,12 +382,11 @@ t('vercel.json: /preview/shop is handed to the site manager auth function, and n
         assert.strictEqual(r._s, status, JSON.stringify(over) + ' → ' + r._s + ' ' + JSON.stringify(r._j));
         assert.ok(new RegExp(word, 'i').test(r._j.error), 'refusal does not say why: ' + r._j.error);
       };
-      const p = when.iso.split('-').map(Number);
-      const monday = new Date(Date.UTC(p[0], p[1] - 1, p[2] + 4)).toISOString().slice(0, 10);
-      await bad({ day: monday }, 409, 'Thursday to Sunday');
-      await bad({ day: monday, fulfillment: 'pickup' }, 409, 'pickup');
-      await bad({ day: '2020-01-02' }, 400, 'passed');
-      await bad({ time: '11:00 PM' }, 409, 'market hours');
+      const monday = calendar.add(wed.iso, -2);
+      await bad({ day: monday }, 409, 'one of these delivery days: Wednesday');
+      await bad({ day: monday, fulfillment: 'pickup' }, 409, 'one of these pickup days: Thursday');
+      await bad({ day: '2020-01-02' }, 409, 'one of these');
+      await bad({ time: '11:00 PM' }, 409, 'times shown');
       await bad({ delivery_postal: 'M5H 2N2' }, 422, 'Edmonton');
       await bad({ delivery_address: 'Whyte Avenue' }, 400, 'street address');
       await bad({ items: [] }, 400, 'empty');
